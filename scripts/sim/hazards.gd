@@ -1,9 +1,10 @@
 class_name Hazards
 extends RefCounted
 ## Regras de capítulo do Beta (plano mestre 4.8, 5.2 e 6.4), fora da Sim para ela caber no limite de
-## tamanho: Gravity Breach (com o bônus Redemoinho: raspões valem em dobro), prédios que sobem como
-## cobertura e bloqueiam balas, cápsulas de resgate com combo, faixas que o Leviathan Protocol aprende
-## e a escolha do final no voo.
+## tamanho: Gravity Breach (com o bônus Redemoinho: raspões valem em dobro), escolta atlante (AllyEscort),
+## cápsulas de resgate com combo, faixas que o Leviathan Protocol aprende e a escolha do final no voo.
+## Os prédios de cobertura (op "cover", que sobem do fundo e bloqueiam todas as balas) saíram do roteiro na 1.38.0,
+## trocados pela escolta; ficam aqui só para os replays antigos, que guardam a missão inteira com eles.
 
 const BREACH_PLAYER_SHARE := 0.4
 const FLIP_FRAMES := 240
@@ -26,6 +27,8 @@ static func on_event(sim: Sim, ev: Dictionary) -> bool:
 			sim.covers.append({"x": float(ev.get("x", 0.5)) * Playfield.FIELD.x, "w": w,
 					"h": float(ev.get("height", 120.0)), "age": 0, "life": int(float(ev.get("duration", 8.0)) * 60.0)})
 			sim.emit(&"cover", {"x": float(ev.get("x", 0.5)) * Playfield.FIELD.x})
+		&"escort":
+			sim.allies.start(sim, ev)
 		&"capsule":
 			sim.pickups.append({"kind": &"capsule", "pos": Vector2(float(ev.get("x", 0.5)) * Playfield.FIELD.x, -12.0),
 					"vel": Vector2(0, 40), "frames": 0})

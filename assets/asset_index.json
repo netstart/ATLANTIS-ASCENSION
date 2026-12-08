@@ -300,12 +300,6 @@
   "sha256": "8464189de8c8c893ada01b36ad44a6a013889948ec828f0b71841dc5b5139268"
  },
  {
-  "file": "assets/art/generated/pickups/capsule.png",
-  "source": "tools/gen_sprites.py",
-  "license_id": "atlantis_generated",
-  "sha256": "60e9febad592ac409f722267e37efb9918684d1bdcc5c263a2bc3c2961b6211e"
- },
- {
   "file": "assets/art/generated/pickups/log.png",
   "source": "tools/gen_sprites.py",
   "license_id": "atlantis_generated",
@@ -1108,6 +1102,12 @@
   "source": "tools/gen_hd_ships.py",
   "license_id": "millionthvector_spaceships",
   "sha256": "5238d024aaaad13eb47541b236cb7250fe4a753e391ac4e0098513d2f5a1454d"
+ },
+ {
+  "file": "assets/art/hd/pickups/rescue_pod.png",
+  "source": "tools/gen_rescue_pod.py",
+  "license_id": "atlantis_generated",
+  "sha256": "2fa623294cc8be6a3a8a842858d36f447d0e0b377dc7ce303f3a17bfaf15f57b"
  },
  {
   "file": "assets/art/hd/player/amphitrite_base.png",

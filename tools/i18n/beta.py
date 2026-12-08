@@ -58,6 +58,9 @@ STRINGS = {
     # --- HUD e rádio --------------------------------------------------------------------------------
     "hud.gravity_breach": ["GRAVITY BREACH!", "GRAVITY BREACH!", "¡GRAVITY BREACH!", "GRAVITY BREACH!", "GRAVITY BREACH !",
                            "ГРАВИПРОРЫВ!", "GRAVITY BREACH!", "グラビティ・ブリーチ！", "중력 붕괴!", "重力裂變！", "重力裂变！"],
+    "hud.ally_escort": ["ESCOLTA ATLANTE!", "ATLANTEAN ESCORT!", "¡ESCOLTA ATLANTE!", "ATLANTISCHE ESKORTE!",
+                        "ESCORTE ATLANTE !", "АТЛАНТСКИЙ ЭСКОРТ!", "PENGAWAL ATLANTIS!", "アトランティス護衛艦隊！",
+                        "아틀란티스 호위함대!", "亞特蘭提斯護航！", "亚特兰蒂斯护航！"],
     "hud.capsule_combo": ["Resgate x%d!", "Rescue x%d!", "¡Rescate x%d!", "Rettung x%d!", "Sauvetage x%d !", "Спасение x%d!",
                           "Penyelamatan x%d!", "救出 x%d！", "구조 x%d!", "救援 x%d！", "救援 x%d！"],
     "hud.boss_learn": ["Ele mudou de posição. Está te estudando.", "It moved. It's studying you.", "Se movió. Te está estudiando.",

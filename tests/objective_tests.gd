@@ -166,7 +166,7 @@ func _intercept(check: Callable) -> void:
 ## em ordem, com um resgate, e nenhum em cima de chefe ou perigo.
 func _schedule(check: Callable) -> void:
 	var bad: Array[String] = []
-	var blockers := ["boss", "miniboss", "lightning", "gravity_breach", "cover", "capsule", "ocean_shift", "current",
+	var blockers := ["boss", "miniboss", "lightning", "gravity_breach", "escort", "capsule", "ocean_shift", "current",
 			"wind"]
 	for path: String in DirAccess.get_files_at("res://data/stages"):
 		if not path.ends_with(".json"):

@@ -619,7 +619,8 @@
     "modifications": "",
     "files": [
       "assets/art/generated/*",
-      "assets/art/hd/sea/*"
+      "assets/art/hd/sea/*",
+      "assets/art/hd/pickups/*"
     ],
     "sha256": {
       "license_file": "1ab2072c77bfa02b09e6c8bc14df394dea29fb7fde887901b599deff059b9ef3",

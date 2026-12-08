@@ -53,8 +53,6 @@ const TIDE_COLOR := Color(0.45, 1.0, 0.95, 0.55)
 ## Colunas de perigo por tipo (lava do cap. 4, gelo do 6, detritos do 8).
 const HAZARD_COLORS := {"lava": Color(1.0, 0.45, 0.15, 0.95), "icefall": Color(0.75, 0.95, 1.0, 0.9),
 		"debris": Color(0.7, 0.7, 0.75, 0.9)}
-const COVER_COLOR := Color(0.16, 0.2, 0.3, 0.95)
-const COVER_TRIM := Color(0.45, 0.85, 1.0, 0.8)
 ## Rastro da nave Ascendida: uma centelha a cada WAKE_STEP s, WAKE_LEN delas.
 const WAKE_STEP := 0.05
 const WAKE_LEN := 9
@@ -129,7 +127,6 @@ var _ghost_art: Dictionary = {}
 var _nozzles: Array[Vector2] = []
 var _shield: Texture2D
 var _log: Texture2D
-var _capsule: Texture2D
 ## Objetivos de fase: mira dos alvos, atlantes nas bolhas e relíquia.
 var _objectives := ObjectiveView.new()
 var _sea_view := SeaView.new()
@@ -189,7 +186,6 @@ func setup(p_sim: Sim) -> void:
 	_medal = SpriteBank.generated("pickups/medal")
 	_pearl = SpriteBank.generated("pickups/pearl")
 	_log = SpriteBank.generated("pickups/log")
-	_capsule = SpriteBank.generated("pickups/capsule")
 	_objectives.setup()
 	dark = bool(sim.mission.get("dark", false))
 	var paint := Store.tint_of(String(sim.loadout.get("cosmetic", "")))
@@ -664,6 +660,9 @@ func _draw_shadows(ci: CanvasItem) -> void:
 		_shadow(ci, SpriteBank.ship(e.sprite), e.pos, s, rise, PI)
 	for esc: Dictionary in sim.escorts:
 		_shadow(ci, SpriteBank.ship(StringName(String(esc["sprite"]))), esc["pos"], 0.6, 1.0, 0.0)
+	for s: Dictionary in sim.allies.ships:
+		var ally := AllyArt.art_of(s)
+		_shadow(ci, ally, s["pos"], AllyArt.scale_of(ally), 1.8, float(s["bank"]) * AllyArt.BANK_ROT)
 	if sim.boss != null:
 		var b := sim.boss
 		var scale := float(b.def.get("scale", 1.0))
@@ -698,6 +697,7 @@ func _shadow(ci: CanvasItem, ship: Dictionary, pos: Vector2, scale: float, heigh
 
 ## Naves HD (inimigos, chefe, escoltas) com filtro linear; a pixel art vai em _draw_items.
 func _draw_entities(ci: CanvasItem) -> void:
+	AllyArt.draw(ci, sim, time)
 	_draw_enemies(ci, true)
 	if sim.boss != null:
 		_draw_boss(ci, sim.boss)
@@ -750,8 +750,7 @@ func _draw_items(ci: CanvasItem) -> void:
 				_tex_centered(ci, _glow, p, 0.9 + 0.2 * sin(time * 6.0), Color(0.4, 1.0, 0.9, 0.5))
 				_tex_centered(ci, _log, p, 1.0)
 			&"capsule":
-				_tex_centered(ci, _glow, p, 0.8 + 0.2 * sin(time * 8.0), Color(1.0, 0.85, 0.4, 0.55))
-				_tex_centered(ci, _capsule, p, 1.0)
+				RescuePodArt.draw(ci, p, time)
 			_:
 				_tex_centered(ci, _pearl, p, 1.0)
 	SecondaryArt.draw(ci, sim, time)
@@ -980,12 +979,7 @@ func _bank_transform(ci: CanvasItem, at: Vector2, bank: float, scale: float) -> 
 # --- Efeitos -------------------------------------------------------------------------------------
 
 func _draw_fx_below(ci: CanvasItem) -> void:
-	for c: Dictionary in sim.covers:
-		var r := Hazards.cover_rect(c, sim.field.y)
-		ci.draw_rect(r, COVER_COLOR)
-		ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), COVER_TRIM)
-		for wy: int in range(int(r.position.y) + 8, int(r.end.y) - 4, 12):
-			ci.draw_rect(Rect2(r.position.x + 5.0, wy, r.size.x - 10.0, 2.0), Color(1.0, 0.85, 0.5, 0.35))
+	HazardArt.covers(ci, sim)
 	if sim.breach_frames > 0:
 		HazardArt.breach(ci, sim, time)
 	for b: Dictionary in sim.beams:
@@ -1043,6 +1037,7 @@ func _draw_duel(ci: CanvasItem, b: SimBoss) -> void:
 ## das explosões, brilho dos feixes e anéis de choque. Soma luz, nunca escurece; o filtro linear deixa
 ## os clarões macios por cima da pixel art.
 func _draw_fx_add(ci: CanvasItem) -> void:
+	AllyArt.shield(ci, sim, _glow)
 	var pl := sim.player
 	var flicker := 0.85 + 0.15 * sin(time * 50.0)
 	if pl.alive:

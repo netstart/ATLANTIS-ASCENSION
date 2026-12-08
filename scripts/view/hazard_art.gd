@@ -57,3 +57,13 @@ static func dark(ci: CanvasItem, sim: Sim, time: float, ring: Texture2D) -> void
 	if ring != null:
 		var size := ring.get_size() * (1.0 + ping * 9.0)
 		ci.draw_texture_rect(ring, Rect2(p - size * 0.5, size), false, Color(0.4, 1.0, 0.9, 0.5 * (1.0 - ping)))
+
+
+## Prédios de cobertura (op "cover"): só nos replays antigos do capítulo 5 (a escolta atlante, AllyArt, os trocou).
+static func covers(ci: CanvasItem, sim: Sim) -> void:
+	for c: Dictionary in sim.covers:
+		var r := Hazards.cover_rect(c, sim.field.y)
+		ci.draw_rect(r, Color(0.16, 0.2, 0.3, 0.95))
+		ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(0.45, 0.85, 1.0, 0.8))
+		for wy: int in range(int(r.position.y) + 8, int(r.end.y) - 4, 12):
+			ci.draw_rect(Rect2(r.position.x + 5.0, wy, r.size.x - 10.0, 2.0), Color(1.0, 0.85, 0.5, 0.35))

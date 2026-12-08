@@ -122,18 +122,9 @@
 			"t": 20.05
 		},
 		{
-			"op": "cover",
-			"x": 0.25,
-			"height": 160,
+			"op": "escort",
 			"duration": 10,
 			"t": 23.55
-		},
-		{
-			"op": "cover",
-			"x": 0.75,
-			"height": 140,
-			"duration": 10,
-			"t": 24.55
 		},
 		{
 			"op": "weather",

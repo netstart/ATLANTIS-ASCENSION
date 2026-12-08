@@ -140,3 +140,4 @@ static func clear() -> void:
 	ShipLivery.clear()
 	ShipArt.clear()
 	ShipIcon.clear()
+	RescuePodArt.clear()

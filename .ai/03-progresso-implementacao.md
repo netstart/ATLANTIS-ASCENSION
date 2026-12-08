@@ -821,3 +821,18 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   do app e da chave de upload no projeto do Cloud `atlantis-ascension`). O SDK do Play Games entra só nos builds
   Android. Falta 👤 os testadores, publicar o projeto do Play Games e atualizar "Segurança dos dados"
   (`docs/store/play-console.md`, "Play Games Services e ranking").
+- ✅ `1.38.0` Escolta atlante no capítulo 5 (no lugar dos prédios de cobertura, retângulos listrados que subiam do fundo
+  e seguravam todas as balas): op `escort` do roteiro (`tools/gen_missions.py`, 10 s, uma por missão do capítulo 5).
+  Duas naves do próprio hangar (`AllyEscort.SHIPS`: Titan, Atlas, Ram, Trident, sem repetir a que o jogador ou a ala
+  pilota) entram pelas bordas em 1 s, voam ao lado da nave (44 de distância, nunca a menos de 34; no co-op, do meio
+  das naves vivas) e saem inclinando para fora e subindo em 1,2 s. O casco (elipse 12 × 21) segura as balas inimigas
+  com brilho de escudo; as do jogador passam. Rajada dourada para cima a cada 40 passos, 15% do dano por segundo da
+  arma da nave por cruzador, contada como tiro do jogador. Desenho (`AllyArt`): arte HD do hangar com as peças do
+  nível 6, 48 de altura, chama e sombra; faixa "Escolta atlante!" (11 idiomas) e a trompa dos reforços uma terça
+  acima. Sim em `scripts/sim/ally_escort.gd`; o op `cover` fica só para replays antigos (guardam a missão inteira),
+  então a `SimRevision` não sobe. A chegada da escolta bloqueia objetivos como os prédios (mesmos horários).
+  Testes: `tests/escort_tests.gd`.
+  Cápsula de resgate redesenhada (antes um retângulo 12 × 16 que parecia calculadora): casulo HD próprio
+  (`tools/gen_rescue_pod.py`, `assets/art/hd/pickups/rescue_pod.png`, 4 quadros) com cúpula de vidro, atlante acenando,
+  aro dourado, aletas e farol vermelho; no jogo (`scripts/view/rescue_pod_art.gd`) balança, pisca o farol e solta dois
+  anéis ciano. Cerca de 19 × 31 na tela; coleta, raio e pontos iguais.

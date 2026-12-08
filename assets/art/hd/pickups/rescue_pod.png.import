@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ph5fckjjh1ni"
-path="res://.godot/imported/capsule.png-120222ed68d41f3dae0d7f43ff60577d.ctex"
+uid="uid://de30skrtd6yod"
+path="res://.godot/imported/rescue_pod.png-a1e98596caba22d0e4a88058c8e9b871.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/generated/pickups/capsule.png"
-dest_files=["res://.godot/imported/capsule.png-120222ed68d41f3dae0d7f43ff60577d.ctex"]
+source_file="res://assets/art/hd/pickups/rescue_pod.png"
+dest_files=["res://.godot/imported/rescue_pod.png-a1e98596caba22d0e4a88058c8e9b871.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

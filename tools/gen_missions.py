@@ -293,8 +293,8 @@ CHAPTER_MUSIC = {
 BACKDROP = {4: "volcanic", 5: "city", 6: "ice", 7: "stratosphere", 8: "orbit", 9: "core"}
 MOMENT = {
     4: hazard("lava", [0.2, 0.8, 0.5, 0.35, 0.65]),
-    5: [(0.0, {"op": "cover", "x": 0.25, "height": 160, "duration": 10}),
-        (1.0, {"op": "cover", "x": 0.75, "height": 140, "duration": 10})],
+    # Escolta atlante (scripts/sim/ally_escort.gd): dois cruzadores aliados voam ao lado da nave por 10 s.
+    5: [(0.0, {"op": "escort", "duration": 10})],
     6: hazard("icefall", [0.3, 0.7, 0.5, 0.15, 0.85], gap=2.0, width=20),
     7: [(0.0, {"op": "gravity_breach", "dx": 1, "dy": 0, "strength": 30, "duration": 10})],
     8: hazard("debris", [0.25, 0.75, 0.5, 0.4, 0.6], gap=2.0, width=22),
@@ -540,10 +540,12 @@ def add_weather(mission_id: str, out: dict, length: float) -> None:
 # entram só em trechos de ondas: longe de chefes, perigos, falas, bênçãos, registros, cápsulas e glifos.
 # Sem chão (céu e espaço) a jaula vira a cápsula-prisão à deriva.
 GROUNDLESS = {"stratosphere", "orbit", "core"}
-OBJECTIVE_BLOCKERS = {"boss", "miniboss", "lightning", "gravity_breach", "cover", "capsule", "ocean_shift", "current",
+OBJECTIVE_BLOCKERS = {"boss", "miniboss", "lightning", "gravity_breach", "escort", "capsule", "ocean_shift", "current",
                       "wind", "blessing", "module", "dialogue", "end"}
 # Folga (s de fase) entre um objetivo e qualquer bloqueio, e entre dois objetivos.
 OBJECTIVE_MARGIN = 1.5
+# Chegada da escolta atlante (s de fase) sem objetivo começando em cima, como os dois prédios de antes (t e t + 1).
+ESCORT_ARRIVAL = 1.0
 OBJECTIVE_GAP = 4.0
 # Começo mais cedo (o objetivo da missão fica 5 s na tela) e espaço livre antes do fim.
 OBJECTIVE_FIRST = 10.0
@@ -587,7 +589,7 @@ def _objective_slot(o: dict, busy: list, placed: list, length: float, aim: float
     best = None
     t = OBJECTIVE_FIRST
     while t + dur <= length - OBJECTIVE_TAIL:
-        free = all(not (t - OBJECTIVE_MARGIN <= b <= t + dur + OBJECTIVE_MARGIN) for b in busy)
+        free = all(b1 < t - OBJECTIVE_MARGIN or b0 > t + dur + OBJECTIVE_MARGIN for b0, b1 in busy)
         apart = all(t + dur + OBJECTIVE_GAP <= p or t >= p + d + OBJECTIVE_GAP for p, d in placed)
         if free and apart and (best is None or abs(t - aim) < abs(best - aim)):
             best = t
@@ -599,8 +601,10 @@ def add_objectives(mission_id: str, spec: dict, out: dict) -> None:
     chapter = spec["chapter"]
     rng = random.Random(f"objectives:{mission_id}")
     length = out["length_s"]
-    busy = [e["t"] for e in out["events"] if e["op"] in OBJECTIVE_BLOCKERS
-            or e["op"] == "wave" and (e.get("enemy") == "glyph" or e.get("escort"))]
+    # Bloqueios são trechos (começo, fim): a escolta atlante ocupa a chegada dos cruzadores (ESCORT_ARRIVAL); os
+    # outros, só o instante.
+    busy = [(e["t"], e["t"] + (ESCORT_ARRIVAL if e["op"] == "escort" else 0.0)) for e in out["events"]
+            if e["op"] in OBJECTIVE_BLOCKERS or e["op"] == "wave" and (e.get("enemy") == "glyph" or e.get("escort"))]
     kinds = ["rescue"] + rng.sample(["sabotage", "intercept"], 2)
     want = 3 if chapter >= 4 else 2
     placed = []

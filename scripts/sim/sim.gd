@@ -130,6 +130,8 @@ var power_fx: Array[Dictionary] = []
 var outro := SimOutro.new()
 ## Objetivos de fase (resgate, sabotagem, interceptação; SimObjectives, revisão 4).
 var objectives := SimObjectives.new()
+## Escolta atlante do capítulo 5: dois cruzadores aliados ao lado da nave (AllyEscort, op "escort").
+var allies := AllyEscort.new()
 ## Abismo Infinito: profundidade atual (0 fora do modo); acelera as balas e multiplica os pontos.
 var abyss_depth: int = 0
 ## Segunda nave do co-op local (null no jogo solo) e se o Elo de Maré está ligado neste passo.
@@ -355,6 +357,7 @@ func step(input: SimInput, input2: SimInput = null) -> void:
 	enemy_bullets.step(STEP * powers.time_scale, bounds, gravity + breach_dir + weather.bullet_accel(),
 			Specials.frozen(self) or powers.frozen)
 	player_bullets.step(STEP, bounds, breach_dir * Hazards.BREACH_PLAYER_SHARE)
+	allies.step(self)
 	if tide_frames > 0:
 		pearls_from(enemy_bullets.cancel_near(player.pos, TIDE_RADIUS))
 	_beams_step()
@@ -678,7 +681,7 @@ func on_stage_event(ev: Dictionary) -> void:
 			abyss_depth = int(ev.get("depth", abyss_depth + 1))
 			scoring.point_mult = _abyss_points * (1.0 + 0.05 * (abyss_depth - 1))
 			emit(&"abyss", {"depth": abyss_depth})
-		&"gravity_breach", &"cover", &"capsule":
+		&"gravity_breach", &"cover", &"capsule", &"escort":
 			Hazards.on_event(self, ev)
 		&"weather":
 			weather.start(self, ev)

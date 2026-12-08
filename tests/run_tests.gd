@@ -17,6 +17,7 @@ const SeaTests := preload("res://tests/sea_tests.gd")
 const RankingTests := preload("res://tests/ranking_tests.gd")
 const LanTests := preload("res://tests/lan_tests.gd")
 const SecondaryTests := preload("res://tests/secondary_tests.gd")
+const EscortTests := preload("res://tests/escort_tests.gd")
 const ScriptGate := preload("res://tests/script_gate.gd")
 const SEMVER := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
 
@@ -91,6 +92,7 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: ranking", "weight": 0.05, "run": func(c: Callable) -> void: RankingTests.new().run_unit(c)},
 		{"name": "Regras: coop LAN", "weight": 0.8, "run": func(c: Callable) -> void: LanTests.new().run_unit(c)},
 		{"name": "Regras: secundárias", "weight": 0.05, "run": func(c: Callable) -> void: SecondaryTests.new().run_unit(c)},
+		{"name": "Regras: escolta", "weight": 0.1, "run": func(c: Callable) -> void: EscortTests.new().run_unit(c)},
 	]
 
 

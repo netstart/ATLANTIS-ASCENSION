@@ -868,6 +868,11 @@ func _on_event(ev: Dictionary) -> void:
 				_hud.show_radio_text(tr("hud.capsule_combo") % int(ev["combo"]), UiTheme.GOLD)
 		&"cover":
 			AudioManager.play("kenney_ocean_shift", 1.4, 0.0, -10.0)
+		&"ally_escort":
+			# A trompa dos reforços uma terça maior acima: chegada amiga, não alarme.
+			AudioManager.play("fx_horn", 1.26, 0.0, -3.0)
+			AudioManager.play("kenney_ocean_shift", 1.6, 0.0, -12.0)
+			_hud.show_banner(tr("hud.ally_escort"))
 		&"abyss":
 			AudioManager.play("kenney_ocean_shift", 0.5 + 0.01 * float(ev["depth"]), 0.0, -6.0)
 			_hud.show_banner(tr("hud.depth") % int(ev["depth"]))

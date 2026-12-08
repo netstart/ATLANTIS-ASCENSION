@@ -81,6 +81,7 @@ func _begin(sim: Sim) -> void:
 	sim.missiles.clear()
 	sim.drones.clear()
 	sim.covers.clear()
+	sim.allies.clear()
 	sim.escorts.clear()
 	sim.breach_frames = 0
 	sim.breach_dir = Vector2.ZERO
