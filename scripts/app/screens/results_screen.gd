@@ -4,7 +4,8 @@ extends Screen
 ## faltou, números da partida, créditos ganhos e "Tentar de novo" sem anúncio.
 ##
 ## Redesenho 1.6 (docs/design/ui-style.md): um cartão de vidro sobre a água dourada do fundo e uma
-## revelação em etapas (faixa → a subida na Carta (1.43, ResultsClimb) → pontos contando → números →
+## revelação em etapas (faixa → a subida na Carta (1.43, ResultsClimb) → pontos contando → números → o melhor
+## momento (1.45, MomentCard: o clipe do maior feito começa a tocar) →
 ## estrelas carimbadas uma a uma com som subindo → recorde → recompensas caindo). É o momento de
 ## pagamento da partida: cada etapa tem o próprio som e 250–350 ms de respiro. Um toque ou qualquer
 ## tecla pula para o estado final.
@@ -52,6 +53,7 @@ var _credits: Label
 var _grade: GradeSeal
 var _climb: ResultsClimb
 var _mastery: ResultsMastery
+var _moment: MomentCard
 var _defeat: DefeatPanel
 var _chest: TideChestPanel
 var _credits_pill: PanelContainer
@@ -183,6 +185,9 @@ func _build() -> void:
 		var caption := _centered(UiTheme.label("", UiTheme.SMALL_SIZE, UiTheme.TEXT_DIM, true))
 		col.add_child(caption)
 		_stat_captions.append(caption)
+	# Melhor momento (1.45): o clipe do maior feito da partida, logo abaixo dos números dela.
+	_moment = MomentCard.new()
+	_box.add_child(_moment)
 	_credits_pill = PanelContainer.new()
 	var pill := UiTheme.pill_box(UiTheme.GOLD)
 	pill.bg_color = Color(UiTheme.GOLD, 0.14)
@@ -249,6 +254,8 @@ func on_show(app: Node) -> void:
 	_kill_reveal()
 	_revealing = false
 	_declined.clear()
+	_moment.setup(moment_of(result, app.get("last_moment") if app != null else null), UiFx.reduced(),
+			GfxQuality.level(), bool(Settings.get_value("reduce_flashes")), String(Settings.get_value("colorblind")))
 	# Pacote inicial: um cartão discreto, uma única vez (a marca é gravada ao mostrar).
 	_offer_now = Iap.starter_offer_due(SaveManager.data, result)
 	if _offer_now:
@@ -308,6 +315,7 @@ func refresh_texts() -> void:
 		_stat_captions[i].text = captions[i]
 		if not _revealing:
 			_stat_values[i].text = Locale.format_number(_stat(i))
+	_moment.refresh_texts()
 	_credits.text = tr("results.credits") % Locale.format_number(int(result.get("credits", 0)))
 	_double.visible = int(result.get("credits", 0)) > 0 and not bool(result.get("doubled", false))
 	_double_pearls.visible = Modes.daily_pearls_doublable(SaveManager.data, result)
@@ -339,6 +347,17 @@ func refresh_texts() -> void:
 	for node: Label in bolds:
 		_bold(node)
 	relayout()
+
+
+## O clipe do melhor momento que é desta partida (o resumo "moment" do resultado aponta o auge e o tipo); o replay
+## e um resultado sem feito notável não têm clipe.
+static func moment_of(r: Dictionary, clip: MomentClip) -> MomentClip:
+	var info: Dictionary = r.get("moment", {})
+	if clip == null or clip.is_empty() or info.is_empty() or bool(r.get("replay", false)):
+		return null
+	if int(info.get("peak", -1)) != clip.peak or String(info.get("kind", "")) != String(clip.kind):
+		return null
+	return clip
 
 
 ## Linhas das recompensas além dos créditos: oricalco, pérolas, fragmentos, aeronaves, asas,
@@ -538,6 +557,9 @@ func _start_reveal() -> void:
 	_sequence.tween_interval(STEP + 0.15)
 	_sequence.tween_callback(_step_stats)
 	_sequence.tween_interval(STEP)
+	if _moment.visible:
+		_sequence.tween_callback(_step_moment)
+		_sequence.tween_interval(STEP)
 	var got: Array = result.get("stars", [])
 	var earned := 0
 	for i: int in range(4):
@@ -575,6 +597,9 @@ func _finish_reveal() -> void:
 	_defeat.finish()
 	_climb.finish()
 	_mastery.finish()
+	# Pular a revelação não pula o clipe: ele toca uma vez quando estiver à vista (o botão do cartão para).
+	if _moment.visible and not _moment.played():
+		_moment.arm()
 	var primary := _continue if bool(result.get("cleared", false)) else _retry
 	if is_visible_in_tree() and primary.is_visible_in_tree():
 		primary.grab_focus.call_deferred()
@@ -591,7 +616,7 @@ func _kill_reveal() -> void:
 
 
 func _reveal_nodes() -> Array[CanvasItem]:
-	var nodes: Array[CanvasItem] = [_subtitle, _title, _climb, _mastery, _score, _record, _rule, _credits_pill,
+	var nodes: Array[CanvasItem] = [_subtitle, _title, _climb, _mastery, _moment, _score, _record, _rule, _credits_pill,
 			_double, _double_pearls, _retry, _rematch, _continue, _grade, _defeat, _chest]
 	for icon: Control in _star_icons:
 		nodes.append(icon)
@@ -655,6 +680,12 @@ func _step_stats() -> void:
 		_counters.append(UiFx.count_up(_stat_values[i], _stat(i), STAT_COUNT,
 				func(v: int) -> String: return Locale.format_number(v)))
 	AudioManager.play_ui("kenney_ui_tab")
+
+
+## Melhor momento: o cartão aparece e o clipe começa assim que estiver à vista (o auge passa em câmera lenta).
+func _step_moment() -> void:
+	_fade(_moment, 0.25)
+	_moment.arm()
 
 
 ## Estrela ganha: carimbo com som de medalha subindo um tom a cada uma. Estrela perdida: só aparece,

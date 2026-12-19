@@ -2,7 +2,8 @@ extends RefCounted
 ## Coop em rede local (scripts/net): regras da sala e da codificação de entrada, o fator de coop (SimCurve) e o
 ## enlace de verdade, com duas LanSession e duas Sim no mesmo processo em 127.0.0.1 (ENet), com latência e perda
 ## simuladas: aperto de mão, recusas, espera quando falta a entrada, hashes iguais ao fim de uma missão e encerramento
-## limpo em saída, queda e dessincronia. Chamado por tests/run_tests.gd (sem autoloads).
+## limpo em saída, queda e dessincronia; a Bifurcação de uma m2 (1.45, SimFork) escolhida igual nos dois aparelhos.
+## Chamado por tests/run_tests.gd (sem autoloads).
 ##
 ## Os testes de enlace abrem portas fixas (LanRoom): ficam todos numa unidade só, para duas fatias em paralelo nunca
 ## abrirem a mesma sala.
@@ -21,7 +22,7 @@ var _tables: Dictionary = {}
 
 
 func units() -> Array[Dictionary]:
-	return [{"name": "Coop LAN: sala, lockstep e enlace", "weight": 8.0, "run": _link}]
+	return [{"name": "Coop LAN: sala, lockstep e enlace", "weight": 12.0, "run": _link}]
 
 
 ## Regras rápidas (sem rede).
@@ -262,11 +263,11 @@ func _pair(latency: int = 0, loss: float = 0.0) -> Array[LanSession]:
 
 
 ## Começa a corrida nos dois e devolve a Sim de cada lado, montada só com o pacote que aquele lado recebeu.
-func _start(pair: Array[LanSession]) -> Array[Sim]:
+func _start(pair: Array[LanSession], mission: String = "c1m1") -> Array[Sim]:
 	var packs := [{}, {}]
 	for i: int in range(2):
 		pair[i].started.connect(func(pack: Dictionary) -> void: packs[i] = pack)
-	pair[0].start(pair[0].pack_for(Sim.default_loadout(&"falcon"), ["c1m1"], 7))
+	pair[0].start(pair[0].pack_for(Sim.default_loadout(&"falcon"), [mission], 7))
 	_pump(pair, func() -> bool: return pair[1].state == LanSession.State.PLAYING)
 	var sims: Array[Sim] = []
 	for i: int in range(2):
@@ -307,6 +308,7 @@ func _link(check: Callable) -> void:
 	LanRoom.test_shift = PORT_SHIFT
 	_handshake(check)
 	_lockstep(check)
+	_fork_lockstep(check)
 	_endings(check)
 	LanRoom.test_shift = 0
 
@@ -429,6 +431,31 @@ func _lockstep(check: Callable) -> void:
 	pair[1].leave(&"done")
 	check.call(pair[1].state == LanSession.State.IDLE and pair[1].error == &"" and ended[0] == &"",
 			"Fim: a sala fecha nos dois sem aviso de erro")
+	_drop(pair)
+
+
+## Bifurcação (1.45) em rede: c1m2 até 2 s de roteiro depois da linha dos portões; a equipe escolhe pela posição no
+## passo do roteiro, então os dois aparelhos abrem, decidem e rodam o mesmo ramo no mesmo passo, com o hash trocado a
+## cada HASH_EVERY passos sem divergir.
+func _fork_lockstep(check: Callable) -> void:
+	var pair := _pair()
+	var sims := _start(pair, "c1m2")
+	var bots: Array[BotPilot] = [BotPilot.new(), BotPilot.new()]
+	var end := Time.get_ticks_msec() + 120000
+	var past := func(s: Sim) -> bool:
+		return s.stage.fork.branch != &"" and s.stage.frame > s.stage.fork.decide_frame + 120
+	while not (past.call(sims[0]) and past.call(sims[1])) and not sims[0].finished \
+			and Time.get_ticks_msec() < end and pair[0].state == LanSession.State.PLAYING:
+		if _frame(pair, sims, bots) == 0:
+			OS.delay_msec(1)
+	var a := sims[0].stage.fork
+	var b := sims[1].stage.fork
+	check.call(past.call(sims[0]) and past.call(sims[1]) and a.branch == b.branch and a.side == b.side
+			and a.decide_frame == b.decide_frame and pair[0].error == &"" and pair[1].error == &"",
+			"Lockstep: a Bifurcação da c1m2 escolhe o mesmo ramo nos dois (%s, lado %d)" % [a.branch, a.side])
+	for s: LanSession in pair:
+		s.leave(&"done")
+	_pump(pair, func() -> bool: return pair[0].state == LanSession.State.IDLE and pair[1].state == LanSession.State.IDLE)
 	_drop(pair)
 
 

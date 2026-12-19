@@ -27,6 +27,17 @@ achievement.stars_30,30 estrelas,30 Stars,30 estrellas,30 Sterne,30 étoiles,30 
 achievement.survivor,Sobrevivente,Survivor,Superviviente,Überlebender,Survivant,Выживший,Penyintas,サバイバー,생존자,倖存者,幸存者
 achievement.tidebreaker,Quebra-mar,Breakwater,Rompeolas,Wellenbrecher,Brise-lames,Волнолом,Pemecah Ombak,防波堤,방파제,防波堤,防波堤
 achievement.untouchable,Intocável,Untouchable,Intocable,Unberührbar,Intouchable,Неприкасаемый,Tak Tersentuh,アンタッチャブル,무적,無傷,无伤
+best.boss,Chefe derrubado,Boss down,Jefe derribado,Boss besiegt,Boss abattu,Босс повержен,Bos tumbang,ボス撃破,보스 격파,擊敗頭目,击败头目
+best.chain,Maior corrente ×%d,Best chain ×%d,Mejor cadena ×%d,Beste Kette ×%d,Meilleure chaîne ×%d,Лучшая цепь ×%d,Rantai terbaik ×%d,最大チェイン ×%d,최대 체인 ×%d,最高連鎖 ×%d,最高连锁 ×%d
+best.close_call,Golpe final por um fio,Final blow by a hair,Golpe final por un pelo,"Todesstoß, haarscharf",Coup de grâce de justesse,Решающий удар на волоске,"Pukulan terakhir, nyaris",紙一重でとどめ,아슬아슬한 결정타,千鈞一髮的致命一擊,千钧一发的致命一击
+best.final_blow,Golpe final,Final blow,Golpe final,Todesstoß,Coup de grâce,Решающий удар,Pukulan terakhir,とどめの一撃,결정타,致命一擊,致命一击
+best.flawless,Golpe final sem dano,Flawless final blow,Golpe final sin daño,Todesstoß ohne Schaden,Coup de grâce sans dégât,Решающий удар без урона,Pukulan terakhir tanpa luka,ノーダメージでとどめ,무피해 결정타,無傷致命一擊,无伤致命一击
+best.golden,Corrente Dourada perfeita,Perfect Golden Current,Corriente Dorada perfecta,Perfekte Goldene Strömung,Courant doré parfait,Идеальное Золотое течение,Arus Emas sempurna,完璧な黄金の海流,완벽한 황금 해류,完美黃金洋流,完美黄金洋流
+best.graze,Raspão de %s s,%s s graze streak,Roce de %s s,%s s Streifserie,Frôlement de %s s,Касания %s с,Serempet %s dtk,%s秒のかすり,%s초 그레이즈,擦彈 %s 秒,擦弹 %s 秒
+best.replay,Rever,Replay,Repetir,Nochmal,Revoir,Повтор,Ulangi,もう一度,다시 보기,重播,重播
+best.skip,Pular,Skip,Saltar,Überspringen,Passer,Пропустить,Lewati,スキップ,건너뛰기,略過,跳过
+best.title,Melhor momento,Best moment,Mejor momento,Bester Moment,Meilleur moment,Лучший момент,Momen terbaik,ベストシーン,베스트 장면,精彩瞬間,精彩瞬间
+best.wall,Muralha perfeita,Perfect wall,Muralla perfecta,Perfekte Wall,Muraille parfaite,Идеальная стена,Tembok sempurna,完璧な壁突破,완벽한 장벽 돌파,完美突破巨牆,完美突破巨墙
 blessing.abyss_bombs,Paiol,Magazine,Polvorín,Munitionslager,Soute,Арсенал,Gudang Bom,弾薬庫,탄약고,彈藥庫,弹药库
 blessing.abyss_bombs_desc,+2 bombas,+2 bombs,+2 bombas,+2 Bomben,+2 bombes,+2 бомбы,+2 bom,ボム+2,폭탄 +2,炸彈+2,炸弹+2
 blessing.abyss_bubble,Bolha de reserva,Spare Bubble,Burbuja de reserva,Ersatzblase,Bulle de réserve,Запасной пузырь,Gelembung Cadangan,予備バブル,예비 거품,備用泡泡,备用泡泡
@@ -389,6 +400,13 @@ hud.current,CORRENTE!,CURRENT!,¡CORRIENTE!,STRÖMUNG!,COURANT !,ТЕЧЕНИЕ!
 hud.depth,Profundidade %d,Depth %d,Profundidad %d,Tiefe %d,Profondeur %d,Глубина %d,Kedalaman %d,深度 %d,깊이 %d,深度 %d,深度 %d
 hud.depth_best,Recorde %d,Best %d,Récord %d,Rekord %d,Record %d,Рекорд %d,Rekor %d,最高 %d,최고 %d,最佳 %d,最佳 %d
 hud.duel,TOQUE RÁPIDO!,TAP FAST!,¡TOCA RÁPIDO!,SCHNELL TIPPEN!,TAPEZ VITE !,ЖМИ БЫСТРЕЕ!,KETUK CEPAT!,連打！,연타!,快速點擊！,快速点击！
+hud.fork_calm,Corrente Calma,Calm Current,Corriente Calma,Ruhige Strömung,Courant calme,Тихое течение,Arus Tenang,穏やかな海流,잔잔한 해류,平靜洋流,平静洋流
+hud.fork_calm_desc,Ondas mais leves,Lighter waves,Oleadas más ligeras,Leichtere Wellen,Vagues plus légères,Волны полегче,Gelombang lebih ringan,敵の波が軽い,약한 적 무리,敵潮較輕,敌潮较轻
+hud.fork_deep,Corrente Funda,Deep Current,Corriente Profunda,Tiefe Strömung,Courant profond,Глубинное течение,Arus Dalam,深い海流,깊은 해류,深層洋流,深层洋流
+hud.fork_deep_desc,"Muralha extra · pérolas ×1,5",Extra Wall · pearls ×1.5,"Muralla extra · perlas ×1,5","Extra-Wall · Perlen ×1,5","Muraille en plus · perles ×1,5","Ещё стена · жемчуг ×1,5","Tembok ekstra · mutiara ×1,5",壁が追加・真珠×1.5,장벽 추가 · 진주 ×1.5,額外巨牆・珍珠×1.5,额外巨墙・珍珠×1.5
+hud.fork_gate_calm,Calma,Calm,Calma,Ruhig,Calme,Тихо,Tenang,穏やか,잔잔,平靜,平静
+hud.fork_gate_deep,Funda,Deep,Profunda,Tief,Profond,Глубь,Dalam,深海,심해,深層,深层
+hud.fork_hint,Escolha um portão,Pick a gate,Elige una puerta,Wähle ein Tor,Choisis une porte,Выбери врата,Pilih gerbang,ゲートを選べ,관문을 골라라,選擇一道門,选择一道门
 hud.formation,+FORMAÇÃO,+FORMATION,+FORMACIÓN,+FORMATION,+FORMATION,+СТРОЙ,+FORMASI,+編隊,+편대,+編隊,+编队
 hud.give_up,Encerrar,End run,Terminar,Beenden,Terminer,Завершить,Akhiri,終了,종료,結束,结束
 hud.glyph,Glifo %d de %d,Glyph %d of %d,Glifo %d de %d,Glyphe %d von %d,Glyphe %d sur %d,Глиф %d из %d,Glif %d dari %d,グリフ %d / %d,글리프 %d / %d,符文 %d / %d,符文 %d / %d
@@ -569,6 +587,7 @@ map.chapter6,Capítulo 6 · Geleira,Chapter 6 · Glacier,Capítulo 6 · Glaciar,
 map.chapter7,Capítulo 7 · Estratosfera,Chapter 7 · Stratosphere,Capítulo 7 · Estratosfera,Kapitel 7 · Stratosphäre,Chapitre 7 · Stratosphère,Глава 7 · Стратосфера,Bab 7 · Stratosfer,第7章・成層圏,7장 · 성층권,第7章・平流層,第7章・平流层
 map.chapter8,Capítulo 8 · Órbita,Chapter 8 · Orbit,Capítulo 8 · Órbita,Kapitel 8 · Orbit,Chapitre 8 · Orbite,Глава 8 · Орбита,Bab 8 · Orbit,第8章・軌道,8장 · 궤도,第8章・軌道,第8章・轨道
 map.chapter9,Capítulo 9 · Núcleo,Chapter 9 · Core,Capítulo 9 · Núcleo,Kapitel 9 · Kern,Chapitre 9 · Noyau,Глава 9 · Ядро,Bab 9 · Inti,第9章・中枢,9장 · 핵,第9章・核心,第9章・核心
+map.fork,Bifurcação,Fork,Bifurcación,Gabelung,Bifurcation,Развилка,Percabangan,分岐,갈림길,分歧,分歧
 map.grade,Nota %s,Grade %s,Nota %s,Note %s,Note %s,Оценка %s,Nilai %s,評価 %s,등급 %s,評價 %s,评价 %s
 map.locked,Bloqueado,Locked,Bloqueado,Gesperrt,Verrouillé,Закрыто,Terkunci,ロック中,잠김,未解鎖,未解锁
 map.route_abyss,"Rota do abismo · pontos x1,5",Abyss route · score x1.5,"Ruta del abismo · puntos x1,5","Abgrundroute · Punkte x1,5","Route de l'abîme · points x1,5","Путь бездны · очки x1,5","Rute jurang · poin x1,5",深淵ルート・スコア1.5倍,심연 경로 · 점수 x1.5,深淵航線・分數x1.5,深渊航线・分数x1.5
@@ -847,6 +866,8 @@ section.c10m1.4,Luz Abissal,Abyssal Glow,Luz Abisal,Abyssales Leuchten,Lueur Aby
 section.c10m2.1,Esponjas de Vidro,Glass Sponges,Esponjas de Vidrio,Glasschwämme,Éponges de Verre,Стеклянные губки,Spons Kaca,ガラスの海綿,유리 해면,玻璃海綿,玻璃海绵
 section.c10m2.2,Campo Bioluminoso,Glowing Meadow,Pradera Luminosa,Leuchtende Wiese,Champ Luminescent,Светящееся поле,Ladang Berpendar,光る海原,발광 들판,螢光原野,萤光原野
 section.c10m2.3,Pressão Máxima,Crushing Pressure,Presión Máxima,Höchstdruck,Pression Maximale,Предельное давление,Tekanan Puncak,極限水圧,극한 수압,極限水壓,极限水压
+section.c10m2.3c,Pressão Branda,Easing Pressure,Presión Suave,Nachlassender Druck,Pression Douce,Ослабшее давление,Tekanan Reda,和らぐ水圧,누그러진 수압,舒緩水壓,舒缓水压
+section.c10m2.3d,Abismo sem Fundo,Bottomless Abyss,Abismo sin Fondo,Bodenloser Abgrund,Abîme sans Fond,Бездонный провал,Jurang Tak Berdasar,底なしの淵,끝없는 심연,無底深淵,无底深渊
 section.c10m2.4,Flor do Fundo,Bloom of the Deep,Flor del Fondo,Blüte der Tiefe,Fleur des Profondeurs,Цветок глубин,Bunga Kedalaman,深海の花,심해의 꽃,深海之花,深海之花
 section.c10m3.1,Ovos Hadais,Hadal Clutch,Huevos Hadales,Hadal-Gelege,Œufs Hadaux,Кладка бездны,Telur Hadal,海溝の卵,초심해의 알,深淵卵群,深渊卵群
 section.c10m3.2,Ninhada,The Brood,La Nidada,Die Brut,La Couvée,Выводок,Kawanan Tetas,孵った群れ,새끼 떼,孵化幼群,孵化幼群
@@ -859,6 +880,8 @@ section.c1m1.4,Luz da Superfície,Surface Light,Luz de la Superficie,Licht der O
 section.c1m2.1,Águas de Fuligem,Sooty Waters,Aguas de Hollín,Rußwasser,Eaux de Suie,Воды копоти,Perairan Jelaga,煤けた海,그을음 바다,煤煙之海,煤烟之海
 section.c1m2.2,Pilares em Brasa,Smoldering Pylons,Pilares en Brasa,Glühende Pfeiler,Piliers de Braise,Тлеющие опоры,Pilar Membara,燻る支柱,불씨 기둥,燃燼支柱,燃烬支柱
 section.c1m2.3,Convés Partido,Broken Deck,Cubierta Rota,Geborstenes Deck,Pont Brisé,Расколотая палуба,Dek Patah,裂けた甲板,부서진 갑판,斷裂甲板,断裂甲板
+section.c1m2.3c,Convés à Deriva,Drifting Deck,Cubierta a la Deriva,Treibendes Deck,Pont à la Dérive,Дрейфующая палуба,Dek Terapung,漂う甲板,떠도는 갑판,漂流甲板,漂流甲板
+section.c1m2.3d,Porão Inundado,Flooded Hold,Bodega Inundada,Gefluteter Laderaum,Cale Inondée,Затопленный трюм,Palka Terendam,浸水した船倉,침수된 선창,淹沒船艙,淹没船舱
 section.c1m2.4,Rumo ao Horizonte,To the Horizon,Hacia el Horizonte,Zum Horizont,Vers l'Horizon,К горизонту,Menuju Cakrawala,水平線へ,수평선 너머로,奔向地平線,奔向地平线
 section.c1m3.1,Canal Profundo,Deep Channel,Canal Profundo,Tiefer Kanal,Canal Profond,Глубокий канал,Kanal Dalam,深き水路,깊은 수로,深水渠道,深水渠道
 section.c1m3.2,Correnteza Viva,Live Current,Corriente Viva,Strom unter Spannung,Courant Vif,Живое течение,Arus Hidup,帯電の奔流,전류의 물살,帶電激流,带电激流
@@ -871,6 +894,8 @@ section.c2m1.4,Limiar Dourado,Golden Threshold,Umbral Dorado,Goldene Schwelle,Se
 section.c2m2.1,Bosque de Algas,Kelp Grove,Bosque de Algas,Tanghain,Bosquet d'Algues,Роща ламинарий,Hutan Kelp,海藻の森,해초 숲,海藻林,海藻林
 section.c2m2.2,Recife Florido,Blooming Reef,Arrecife en Flor,Blühendes Riff,Récif en Fleur,Цветущий риф,Karang Mekar,花咲く礁,꽃핀 산호초,繁花礁,繁花礁
 section.c2m2.3,Estufa Perdida,Lost Hothouse,Invernadero Perdido,Verlorenes Glashaus,Serre Perdue,Забытая оранжерея,Rumah Kaca Hilang,失われた温室,잃어버린 온실,失落溫室,失落温室
+section.c2m2.3c,Estufa Serena,Serene Hothouse,Invernadero Sereno,Stilles Glashaus,Serre Sereine,Тихая оранжерея,Rumah Kaca Tenang,静かな温室,고요한 온실,靜謐溫室,静谧温室
+section.c2m2.3d,Raízes Profundas,Deep Roots,Raíces Profundas,Tiefe Wurzeln,Racines Profondes,Глубокие корни,Akar Dalam,深き根,깊은 뿌리,深處之根,深处之根
 section.c2m2.4,Clareira de Luz,Glade of Light,Claro de Luz,Lichtung,Clairière de Lumière,Поляна света,Padang Cahaya,光の差す森,빛의 빈터,光之林隙,光之林隙
 section.c2m3.1,Galeria Inundada,Flooded Gallery,Galería Inundada,Geflutete Galerie,Galerie Noyée,Затопленная галерея,Galeri Banjir,水没した回廊,침수된 회랑,淹沒迴廊,淹没回廊
 section.c2m3.2,Ninho de Tentáculos,Tentacle Nest,Nido de Tentáculos,Tentakelnest,Nid de Tentacules,Гнездо щупалец,Sarang Tentakel,触手の巣,촉수 둥지,觸手巢穴,触手巢穴
@@ -883,6 +908,8 @@ section.c3m1.4,Fresta no Céu,Break in the Clouds,Claro en el Cielo,Wolkenlücke
 section.c3m2.1,Espiral Externa,Outer Spiral,Espiral Exterior,Äußere Spirale,Spirale Extérieure,Внешняя спираль,Spiral Luar,外縁の渦,바깥 소용돌이,外圍螺旋,外围螺旋
 section.c3m2.2,Muralha de Vento,Rampart of Wind,Muralla de Viento,Windmauer,Muraille de Vent,Стена ветра,Benteng Angin,風の城壁,바람의 성벽,風之城牆,风之城墙
 section.c3m2.3,Calmaria Falsa,False Calm,Falsa Calma,Trügerische Stille,Calme Trompeur,Обманчивый штиль,Tenang Palsu,偽りの凪,거짓 고요,虛假寧靜,虚假宁静
+section.c3m2.3c,Calmaria Branda,Gentle Lull,Calma Suave,Sanfte Flaute,Accalmie Douce,Мягкое затишье,Teduh Lembut,穏やかな凪,잔잔한 고요,溫和靜風,温和静风
+section.c3m2.3d,Calmaria Traiçoeira,Treacherous Lull,Calma Traicionera,Tückische Flaute,Accalmie Perfide,Коварное затишье,Teduh Licik,裏切りの凪,배신의 고요,險惡靜風,险恶静风
 section.c3m2.4,Olho Aberto,The Eye Opens,El Ojo se Abre,Das Auge öffnet sich,L'Œil s'Ouvre,Око открыто,Mata Terbuka,眼が開く,눈이 열리다,風眼洞開,风眼洞开
 section.c3m3a.1,Poço Sombrio,Shadow Well,Pozo Sombrío,Schattenbrunnen,Puits d'Ombre,Сумрачный колодец,Sumur Kelam,影の井戸,그림자 우물,幽影深井,幽影深井
 section.c3m3a.2,Trilha Submersa,Sunken Trail,Senda Sumergida,Versunkener Pfad,Sentier Immergé,Подводная тропа,Jalur Bawah Air,水底の小径,물밑 오솔길,水底小徑,水底小径
@@ -899,6 +926,8 @@ section.c4m1.4,Coluna de Fogo,Pillar of Fire,Columna de Fuego,Feuersäule,Colonn
 section.c4m2.1,Bigorna Negra,Black Anvil,Yunque Negro,Schwarzer Amboss,Enclume Noire,Чёрная наковальня,Landasan Hitam,黒い鉄床,검은 모루,黑鐵砧,黑铁砧
 section.c4m2.2,Fornalha Viva,Living Furnace,Horno Vivo,Lebende Esse,Fournaise Vive,Живое горнило,Tungku Hidup,生ける炉,살아있는 용광로,活體熔爐,活体熔炉
 section.c4m2.3,Martelo Rubro,Crimson Hammer,Martillo Carmesí,Roter Hammer,Marteau Pourpre,Багровый молот,Palu Merah,紅の鉄槌,붉은 망치,赤紅鐵鎚,赤红铁锤
+section.c4m2.3c,Forja Adormecida,Sleeping Forge,Forja Dormida,Schlafende Schmiede,Forge Endormie,Спящая кузня,Tempa Tertidur,眠る鍛冶場,잠든 대장간,沉睡熔爐,沉睡熔炉
+section.c4m2.3d,Veio de Magma,Magma Vein,Veta de Magma,Magmaader,Veine de Magma,Жила магмы,Urat Magma,マグマの鉱脈,마그마 광맥,岩漿礦脈,岩浆矿脉
 section.c4m2.4,Brasa ao Céu,Embers Skyward,Brasas al Cielo,Glut gen Himmel,Braises vers le Ciel,Искры в небо,Bara ke Langit,空へ舞う火の粉,하늘로 튀는 불티,星火升天,星火升天
 section.c4m3a.1,Fumarola Funda,Deep Fumarole,Fumarola Honda,Tiefe Fumarole,Fumerolle Profonde,Глубокая фумарола,Fumarol Dalam,深き噴気孔,깊은 분기공,深海噴氣孔,深海喷气孔
 section.c4m3a.2,Sopro Sulfúreo,Sulfur Breath,Aliento de Azufre,Schwefelatem,Souffle Soufré,Серное дыхание,Napas Belerang,硫黄の吐息,유황 숨결,硫磺吐息,硫磺吐息
@@ -915,6 +944,8 @@ section.c5m1.4,Letreiros Acesos,Signs Ablaze,Letreros Encendidos,Leuchtende Schi
 section.c5m2.1,Base das Torres,Foot of the Towers,Pie de las Torres,Fuß der Türme,Pied des Tours,Подножие башен,Kaki Menara,塔のふもと,탑 아래,塔樓腳下,塔楼脚下
 section.c5m2.2,Elevadores Expressos,Express Lifts,Ascensores Exprés,Expressaufzüge,Ascenseurs Express,Скоростные лифты,Lift Ekspres,高速エレベーター,고속 엘리베이터,高速電梯,高速电梯
 section.c5m2.3,Andares em Fuga,Floors Rushing By,Pisos en Fuga,Fliehende Stockwerke,Étages en Fuite,Убегающие этажи,Lantai Berkejaran,流れゆく階層,스치는 층들,樓層飛逝,楼层飞逝
+section.c5m2.3c,Andares Lentos,Slow Floors,Pisos Lentos,Langsame Etagen,Étages Lents,Медленные этажи,Lantai Pelan,ゆるやかな階層,느린 층계,緩行樓層,缓行楼层
+section.c5m2.3d,Poço do Elevador,Elevator Shaft,Hueco del Ascensor,Aufzugsschacht,Cage d'Ascenseur,Шахта лифта,Lorong Lift,エレベーター坑,승강기 통로,電梯豎井,电梯竖井
 section.c5m2.4,Cobertura Aberta,Open Rooftop,Azotea Abierta,Offenes Dach,Toit à Ciel Ouvert,Открытая крыша,Atap Terbuka,屋上へ,탁 트인 옥상,頂樓露台,顶楼露台
 section.c5m3a.1,Galerias Úmidas,Damp Tunnels,Galerías Húmedas,Feuchte Stollen,Galeries Humides,Сырые туннели,Terowongan Lembap,湿った坑道,축축한 지하도,潮濕隧道,潮湿隧道
 section.c5m3a.2,Bueiros Atlantes,Atlantean Drains,Alcantarillas Atlantes,Atlantische Kanäle,Égouts Atlantes,Атлантские стоки,Saluran Atlantis,古代の暗渠,아틀란티스 하수구,亞特蘭提斯暗渠,亚特兰蒂斯暗渠
@@ -931,6 +962,8 @@ section.c6m1.4,Aurora,Aurora,Aurora,Polarlicht,Aurore Boréale,Северное 
 section.c6m2.1,Salão Gelado,Frozen Hall,Salón Helado,Gefrorene Halle,Salle Gelée,Ледяной зал,Aula Beku,凍てつく大広間,얼어붙은 홀,冰封大廳,冰封大厅
 section.c6m2.2,Colunas de Neve,Snow Columns,Columnas de Nieve,Schneesäulen,Colonnes de Neige,Снежные колонны,Tiang Salju,雪の列柱,눈의 기둥,雪柱長廊,雪柱长廊
 section.c6m2.3,Degraus do Trono,Throne Steps,Escalones del Trono,Thronstufen,Marches du Trône,Ступени трона,Anak Tangga Takhta,玉座への階段,왕좌의 계단,王座階梯,王座阶梯
+section.c6m2.3c,Degraus de Neve,Snowy Steps,Escalones Nevados,Verschneite Stufen,Marches Enneigées,Снежные ступени,Tangga Bersalju,雪の階段,눈 덮인 계단,積雪台階,积雪台阶
+section.c6m2.3d,Cripta do Trono,Throne Crypt,Cripta del Trono,Thronkrypta,Crypte du Trône,Склеп трона,Kripta Takhta,玉座の地下墓所,왕좌의 지하묘,王座地窖,王座地窖
 section.c6m2.4,Coroa de Geada,Frost Crown,Corona de Escarcha,Frostkrone,Couronne de Givre,Корона инея,Mahkota Embun Beku,霜の冠,서리 왕관,霜之王冠,霜之王冠
 section.c6m3a.1,Gruta Azul,Blue Grotto,Gruta Azul,Blaue Grotte,Grotte Bleue,Голубой грот,Gua Biru,青の洞窟,푸른 동굴,蔚藍冰洞,蔚蓝冰洞
 section.c6m3a.2,Veias de Gelo,Ice Veins,Venas de Hielo,Eisadern,Veines de Glace,Ледяные жилы,Urat Es,氷の脈,얼음 줄기,冰脈,冰脉
@@ -947,6 +980,8 @@ section.c7m1.4,Borda Azul,Blue Edge,Borde Azul,Blauer Rand,Lisière Bleue,Син
 section.c7m2.1,Esquadrilha,Squadron,Escuadrilla,Staffel,Escadrille,Эскадрилья,Skuadron,飛行編隊,비행 편대,飛行中隊,飞行中队
 section.c7m2.2,Corrente de Jato,Jet Stream,Corriente en Chorro,Jetstream,Courant-Jet,Струйное течение,Arus Jet,ジェット気流,제트 기류,高空急流,高空急流
 section.c7m2.3,Duelo nas Alturas,Duel on High,Duelo en las Alturas,Duell in der Höhe,Duel en Altitude,Дуэль на высоте,Duel di Ketinggian,高空の決闘,고공 결투,高空對決,高空对决
+section.c7m2.3c,Céu de Brisa,Breezy Sky,Cielo de Brisa,Luftiger Himmel,Ciel de Brise,Лёгкий бриз,Langit Semilir,そよ風の空,산들바람 하늘,微風之空,微风之空
+section.c7m2.3d,Queda Livre,Free Fall,Caída Libre,Freier Fall,Chute Libre,Свободное падение,Terjun Bebas,自由落下,자유 낙하,自由落體,自由落体
 section.c7m2.4,Asas ao Sol,Wings to the Sun,Alas al Sol,Flügel zur Sonne,Ailes vers le Soleil,Крылья к солнцу,Sayap ke Matahari,太陽へ翔ぶ翼,태양을 향한 날개,振翅向陽,振翅向阳
 section.c7m3a.1,Salto no Vazio,Leap into the Void,Salto al Vacío,Sprung ins Leere,Saut dans le Vide,Прыжок в пустоту,Lompatan ke Hampa,虚空への跳躍,허공으로 도약,躍入虛空,跃入虚空
 section.c7m3a.2,Vento Contrário,Headwind,Viento en Contra,Gegenwind,Vent Contraire,Встречный ветер,Angin Haluan,向かい風,맞바람,迎面逆風,迎面逆风
@@ -963,6 +998,8 @@ section.c8m1.4,Sol Nascente,Sunrise,Amanecer,Sonnenaufgang,Lever de Soleil,Во�
 section.c8m2.1,Doca Externa,Outer Dock,Muelle Exterior,Außendock,Quai Extérieur,Внешний док,Dermaga Luar,外部ドック,외곽 도크,外部船塢,外部船坞
 section.c8m2.2,Anel de Defesa,Defense Ring,Anillo Defensivo,Abwehrring,Anneau Défensif,Кольцо обороны,Cincin Pertahanan,防衛リング,방어 고리,防禦環,防御环
 section.c8m2.3,Eclusa Estelar,Stellar Airlock,Esclusa Estelar,Sternenschleuse,Sas Stellaire,Звёздный шлюз,Pintu Bintang,星間エアロック,항성 에어록,星際氣閘,星际气闸
+section.c8m2.3c,Eclusa Silenciosa,Silent Airlock,Esclusa Silenciosa,Stille Schleuse,Sas Silencieux,Тихий шлюз,Ruang Kedap Sunyi,静かなエアロック,고요한 에어록,靜默氣閘,静默气闸
+section.c8m2.3d,Vácuo Profundo,Deep Vacuum,Vacío Profundo,Tiefes Vakuum,Vide Profond,Глубокий вакуум,Hampa Dalam,深き真空,깊은 진공,深層真空,深层真空
 section.c8m2.4,Portão Aberto,Open Gate,Puerta Abierta,Offenes Tor,Porte Ouverte,Врата открыты,Gerbang Terbuka,門を抜けて,관문 돌파,星門開啟,星门开启
 section.c8m3a.1,Sombra da Terra,Earth's Shadow,Sombra de la Tierra,Erdschatten,Ombre de la Terre,Тень Земли,Bayang Bumi,地球の影,지구의 그림자,地球陰影,地球阴影
 section.c8m3a.2,Silêncio Frio,Cold Silence,Silencio Frío,Kalte Stille,Silence Glacial,Холодная тишина,Sunyi Dingin,冷たい静寂,차가운 침묵,冰冷寂靜,冰冷寂静
@@ -979,6 +1016,8 @@ section.c9m1.4,Gravidade Zero,Zero Gravity,Gravedad Cero,Schwerelos,Apesanteur,�
 section.c9m2.1,Casca Externa,Outer Shell,Corteza Exterior,Äußere Hülle,Coque Externe,Внешняя оболочка,Cangkang Luar,外殻,외곽 껍질,外層殼體,外层壳体
 section.c9m2.2,Manto Fervente,Boiling Mantle,Manto Hirviente,Kochender Mantel,Manteau Bouillant,Кипящая мантия,Mantel Mendidih,煮えたぎるマントル,끓는 맨틀,沸騰地幔,沸腾地幔
 section.c9m2.3,Pulso do Núcleo,Core Pulse,Pulso del Núcleo,Kernpuls,Pouls du Noyau,Пульс ядра,Denyut Inti,核の鼓動,핵의 맥동,核心脈動,核心脉动
+section.c9m2.3c,Pulso Lento,Slow Pulse,Pulso Lento,Langsamer Puls,Pouls Lent,Медленный пульс,Denyut Pelan,ゆるやかな鼓動,느린 맥박,緩慢脈動,缓慢脉动
+section.c9m2.3d,Câmara Ardente,Burning Chamber,Cámara Ardiente,Glühende Kammer,Chambre Ardente,Пылающая камера,Bilik Membara,燃える炉室,불타는 방,熾熱腔室,炽热腔室
 section.c9m2.4,Outro Lado,The Far Side,El Otro Lado,Die andere Seite,L'Autre Rive,По ту сторону,Sisi Seberang,向こう側,저편,彼岸,彼岸
 section.c9m3.1,Rede Planetária,Planetary Grid,Red Planetaria,Planetares Netz,Réseau Planétaire,Планетарная сеть,Jaringan Planet,惑星網,행성망,行星網路,行星网络
 section.c9m3.2,Sinais do Protocolo,Protocol Signals,Señales del Protocolo,Protokollsignale,Signaux du Protocole,Сигналы протокола,Sinyal Protokol,プロトコルの信号,프로토콜 신호,協議訊號,协议信号

@@ -323,6 +323,13 @@
 			"t": 54.09
 		},
 		{
+			"op": "fork",
+			"duration": 5.0,
+			"left": "calm",
+			"right": "deep",
+			"t": 63.99
+		},
+		{
 			"op": "log",
 			"x": 0.4675724161218894,
 			"t": 66.09
@@ -330,8 +337,16 @@
 		{
 			"op": "section",
 			"index": 2,
-			"name_key": "section.c6m2.3",
-			"t": 69.08
+			"name_key": "section.c6m2.3c",
+			"t": 69.08,
+			"branch": "calm"
+		},
+		{
+			"op": "section",
+			"index": 2,
+			"name_key": "section.c6m2.3d",
+			"t": 69.08,
+			"branch": "deep"
 		},
 		{
 			"op": "capsule",
@@ -343,40 +358,141 @@
 			"t": 69.1
 		},
 		{
+			"op": "wall_warn",
+			"t": 71.09,
+			"branch": "deep"
+		},
+		{
 			"op": "capsule",
 			"x": 0.7,
 			"t": 72.09
 		},
 		{
-			"op": "wave",
-			"enemy": "glass_siren",
-			"formation": "single",
-			"count": 1,
-			"x": 0.75,
-			"path": "stop_go",
-			"params": {
-				"speed": 40,
-				"stop_y": 130,
-				"hold": 5
-			},
-			"from_depth": true,
-			"marked": true,
-			"t": 75.09
+			"op": "wall",
+			"duration": 7.0,
+			"t": 74.09,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
-			"enemy": "judge",
-			"formation": "single",
-			"count": 1,
-			"x": 0.75,
-			"path": "stop_go",
+			"enemy": "ice_fan",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
 			"params": {
-				"speed": 60,
-				"stop_y": 110,
-				"hold": 4
+				"amp": 80,
+				"freq": 0.5,
+				"speed": 60
 			},
-			"marked": true,
-			"t": 77.62
+			"wall": true,
+			"spacing": 80,
+			"t": 74.14,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "ice_fan",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 80,
+				"freq": 0.5,
+				"speed": 60
+			},
+			"spacing": 80,
+			"t": 75.09,
+			"branch": "calm"
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 75.14,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 36
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 76.14,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "ice_fan",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 80,
+				"freq": 0.5,
+				"speed": 60
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 77.14,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 70
+			},
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 77.62,
+			"branch": "calm"
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 78.14,
+			"branch": "deep"
 		},
 		{
 			"op": "weather",
@@ -387,19 +503,37 @@
 		},
 		{
 			"op": "wave",
-			"enemy": "glass_siren",
-			"formation": "single",
-			"count": 1,
-			"x": 0.65,
-			"path": "stop_go",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
 			"params": {
-				"speed": 40,
-				"stop_y": 130,
-				"hold": 5
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 36
 			},
-			"from_depth": true,
-			"marked": true,
-			"t": 80.09
+			"wall": true,
+			"spacing": 80,
+			"t": 79.14,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "ice_fan",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 80,
+				"freq": 0.5,
+				"speed": 60
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 80.14,
+			"branch": "deep"
 		},
 		{
 			"op": "blessing",
@@ -787,7 +921,7 @@
 	"objectives": [
 		{
 			"type": "intercept",
-			"x": 0.25,
+			"x": 0.75,
 			"speed": 94,
 			"hold": 2.85,
 			"t": 10.0
@@ -799,13 +933,6 @@
 			"speed": 49.0,
 			"pod": false,
 			"t": 33.5
-		},
-		{
-			"type": "intercept",
-			"x": 0.75,
-			"speed": 94,
-			"hold": 2.85,
-			"t": 74.0
 		}
 	]
 }

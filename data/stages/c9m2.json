@@ -11,7 +11,7 @@
 		"count": 120,
 		"text_key": "objective.grazes_120"
 	},
-	"length_s": 147.4,
+	"length_s": 151.7,
 	"events": [
 		{
 			"op": "section",
@@ -350,6 +350,13 @@
 			"t": 75.65
 		},
 		{
+			"op": "fork",
+			"duration": 5.0,
+			"left": "calm",
+			"right": "deep",
+			"t": 76.55
+		},
+		{
 			"op": "capsule",
 			"x": 0.7,
 			"t": 78.65
@@ -357,8 +364,16 @@
 		{
 			"op": "section",
 			"index": 2,
-			"name_key": "section.c9m2.3",
-			"t": 81.64
+			"name_key": "section.c9m2.3c",
+			"t": 81.64,
+			"branch": "calm"
+		},
+		{
+			"op": "section",
+			"index": 2,
+			"name_key": "section.c9m2.3d",
+			"t": 81.64,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -375,65 +390,56 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 81.65
+			"t": 81.65,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.65,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 115
+			},
+			"interval": 6,
+			"drop_last": "capsule",
+			"t": 81.65,
+			"branch": "calm"
 		},
 		{
 			"op": "checkpoint",
 			"t": 81.66
 		},
 		{
-			"op": "wave",
-			"enemy": "tide_wasp",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "dive",
-			"params": {
-				"side": 1,
-				"amp": 80,
-				"speed": 72
-			},
-			"mirror": true,
-			"drop_last": "orb",
-			"spacing": 36,
-			"t": 84.31
-		},
-		{
-			"op": "wave",
-			"enemy": "herald",
-			"formation": "single",
-			"count": 1,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 60,
-				"stop_y": 110,
-				"hold": 4
-			},
-			"marked": true,
-			"t": 86.92
-		},
-		{
-			"op": "gravity_breach",
-			"dx": 1,
-			"dy": 0,
-			"strength": 36,
-			"duration": 10,
-			"flip": true,
-			"t": 90.85
-		},
-		{
-			"op": "blessing",
-			"t": 103.35
-		},
-		{
 			"op": "wall_warn",
-			"t": 106.85
+			"t": 83.65,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "protocol_shard",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.2,
+				"speed": 34
+			},
+			"spacing": 120,
+			"t": 84.31,
+			"branch": "calm"
 		},
 		{
 			"op": "wall",
-			"duration": 9.0,
-			"t": 109.85
+			"duration": 7.0,
+			"t": 86.65,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -449,7 +455,8 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 109.9
+			"t": 86.7,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -466,7 +473,8 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 110.9
+			"t": 87.7,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -482,7 +490,8 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 111.9
+			"t": 88.7,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -498,7 +507,26 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 112.9
+			"t": 89.7,
+			"branch": "deep"
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 80,
+				"speed": 72
+			},
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 90.35,
+			"branch": "calm"
 		},
 		{
 			"op": "wave",
@@ -515,7 +543,8 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 113.9
+			"t": 90.7,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -531,7 +560,8 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 114.9
+			"t": 91.7,
+			"branch": "deep"
 		},
 		{
 			"op": "wave",
@@ -547,7 +577,46 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 115.9
+			"t": 92.7,
+			"branch": "deep"
+		},
+		{
+			"op": "gravity_breach",
+			"dx": 1,
+			"dy": 0,
+			"strength": 36,
+			"duration": 10,
+			"flip": true,
+			"t": 95.15
+		},
+		{
+			"op": "blessing",
+			"t": 107.65
+		},
+		{
+			"op": "wall_warn",
+			"t": 111.15
+		},
+		{
+			"op": "wall",
+			"duration": 9.0,
+			"t": 114.15
+		},
+		{
+			"op": "wave",
+			"enemy": "protocol_shard",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.2,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 120,
+			"t": 114.2
 		},
 		{
 			"op": "wave",
@@ -564,7 +633,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 116.9
+			"t": 115.2
 		},
 		{
 			"op": "wave",
@@ -580,13 +649,111 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 117.9
+			"t": 116.2
+		},
+		{
+			"op": "wave",
+			"enemy": "protocol_shard",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.2,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 120,
+			"t": 117.2
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 80,
+				"speed": 72
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 118.2
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 115
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 119.2
+		},
+		{
+			"op": "wave",
+			"enemy": "protocol_shard",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.2,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 120,
+			"t": 120.2
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 80,
+				"speed": 72
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 121.2
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.25,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 115
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 122.2
 		},
 		{
 			"op": "section",
 			"index": 3,
 			"name_key": "section.c9m2.4",
-			"t": 121.84
+			"t": 126.14
 		},
 		{
 			"op": "wave",
@@ -600,11 +767,11 @@
 				"stop_y": 120,
 				"hold": 4
 			},
-			"t": 121.85
+			"t": 126.15
 		},
 		{
 			"op": "checkpoint",
-			"t": 121.86
+			"t": 126.16
 		},
 		{
 			"op": "wave",
@@ -619,7 +786,7 @@
 				"hold": 4
 			},
 			"marked": true,
-			"t": 123.9
+			"t": 128.2
 		},
 		{
 			"op": "wave",
@@ -634,7 +801,7 @@
 				"speed": 34
 			},
 			"spacing": 120,
-			"t": 126.55
+			"t": 130.85
 		},
 		{
 			"op": "wave",
@@ -651,7 +818,7 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 128.6
+			"t": 132.9
 		},
 		{
 			"op": "wave",
@@ -668,21 +835,21 @@
 			"escort": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 129.3
+			"t": 133.6
 		},
 		{
 			"op": "miniboss",
 			"id": "elite_echo_twin_c9",
-			"t": 129.85
+			"t": 134.15
 		},
 		{
 			"op": "wall_warn",
-			"t": 129.9
+			"t": 134.2
 		},
 		{
 			"op": "wall",
 			"duration": 10.0,
-			"t": 132.9
+			"t": 137.2
 		},
 		{
 			"op": "wave",
@@ -698,7 +865,7 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 132.95
+			"t": 137.25
 		},
 		{
 			"op": "wave",
@@ -715,7 +882,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 133.95
+			"t": 138.25
 		},
 		{
 			"op": "wave",
@@ -731,7 +898,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 134.95
+			"t": 139.25
 		},
 		{
 			"op": "wave",
@@ -747,7 +914,7 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 135.95
+			"t": 140.25
 		},
 		{
 			"op": "wave",
@@ -764,7 +931,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 136.95
+			"t": 141.25
 		},
 		{
 			"op": "wave",
@@ -780,7 +947,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 137.95
+			"t": 142.25
 		},
 		{
 			"op": "wave",
@@ -796,7 +963,7 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 138.95
+			"t": 143.25
 		},
 		{
 			"op": "wave",
@@ -813,7 +980,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 139.95
+			"t": 144.25
 		},
 		{
 			"op": "wave",
@@ -829,7 +996,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 140.95
+			"t": 145.25
 		},
 		{
 			"op": "wave",
@@ -845,35 +1012,35 @@
 			},
 			"wall": true,
 			"spacing": 120,
-			"t": 141.95
+			"t": 146.25
 		},
 		{
 			"op": "end",
-			"t": 143.4
+			"t": 147.7
 		}
 	],
 	"objectives": [
+		{
+			"type": "intercept",
+			"x": 0.75,
+			"speed": 106,
+			"hold": 2.4,
+			"t": 14.0
+		},
 		{
 			"type": "rescue",
 			"count": 5,
 			"x": 0.3,
 			"speed": 53.5,
 			"pod": true,
-			"t": 37.0
+			"t": 38.0
 		},
 		{
 			"type": "intercept",
 			"x": 0.75,
 			"speed": 106,
 			"hold": 2.4,
-			"t": 80.5
-		},
-		{
-			"type": "intercept",
-			"x": 0.75,
-			"speed": 106,
-			"hold": 2.4,
-			"t": 121.0
+			"t": 97.0
 		}
 	]
 }

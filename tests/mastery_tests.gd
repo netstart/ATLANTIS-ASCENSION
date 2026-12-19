@@ -107,12 +107,12 @@ func run_unit(check: Callable) -> void:
 	_unit_sim(check)
 
 
-## Save v4 -> v5: "mastery" vazio, "seen.nodes" (v4) intacto, idempotente; valor corrompido vira vazio.
+## Save v4 -> v5 (e as seguintes): "mastery" vazio, "seen.nodes" (v4) intacto, idempotente; valor corrompido vira vazio.
 func _unit_save(check: Callable) -> void:
 	var old := {"version": 4, "seen": {"ships": ["falcon"], "nodes": ["c1m1", "c1m2"]},
 			"stats": {"kills": 1234}}
 	var migrated := SaveManager.migrate(old)
-	check.call(int(migrated["version"]) == 5 and SaveManager.VERSION == 5 and migrated["mastery"] == {}
+	check.call(int(migrated["version"]) == SaveManager.VERSION and SaveManager.VERSION >= 5 and migrated["mastery"] == {}
 			and migrated["seen"]["nodes"] == ["c1m1", "c1m2"] and float(migrated["stats"]["kills"]) == 1234.0,
 			"Save v5: maestria vazia, os nós vistos da v4 e os abates da carreira intactos")
 	migrated["mastery"]["pulsar"] = 77

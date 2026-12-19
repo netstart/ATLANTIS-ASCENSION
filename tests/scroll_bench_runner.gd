@@ -2,12 +2,14 @@ extends Node
 ## Benchmark de rolagem (docs/policies/testes.md). Sem --headless e sem VSync:
 ##   godot --path . res://tests/scroll_bench.tscn -- [--strict] [--res=305x678,960x540] [--out=bench.json]
 ## Em cada resolução: mapa (arrasto lento e piparote com inércia, parallax inteiro), Créditos e
-## Resultado (rolagem da lista). Só os quadros em movimento contam (FrameStats.motion_summary).
+## Resultado (rolagem da lista, com o clipe do melhor momento tocando). Só os quadros em movimento contam
+## (FrameStats.motion_summary).
 ## Critério com --strict: p95 ≤ 6 ms, nenhum quadro > 33 ms e nenhuma travada, por lista.
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
 const LayoutTests := preload("res://tests/layout_tests.gd")
+const BestMomentViewTests := preload("res://tests/best_moment_view_tests.gd")
 const WARMUP := 30
 const P95_MAX := 6.0
 const WORST_MAX := 33.4
@@ -77,9 +79,15 @@ func _resolution(r: Dictionary) -> void:
 	_add(r, "map_fling", stats)
 	app.last_result = {"mission": "c1m1", "cleared": true, "score": 123456, "stars": [true, true, false, true],
 			"kills": 90, "grazes": 40, "max_chain": 30, "medals": 8, "credits": 120}
+	# O resultado rola com o clipe do melhor momento tocando (o caso mais caro da tela).
+	app.last_moment = BestMomentViewTests.clip_of("chain")
+	app.last_result["moment"] = app.last_moment.summary()
 	for screen_name: StringName in [&"credits", &"results"]:
 		app.go(screen_name)
 		await _settle()
+		if screen_name == &"results":
+			app.screen(screen_name).call("_finish_reveal")
+			(app.screen(screen_name).find_child("BestMoment", true, false) as MomentCard).play(0.0)
 		var scroll := app.screen(screen_name).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 		stats = FrameStats.new()
 		var bar := scroll.get_v_scroll_bar()

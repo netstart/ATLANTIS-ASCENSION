@@ -32,9 +32,13 @@ extends RefCounted
 ##      sozinha para a nave e enche um anel; cada anel cheio é um nível com uma melhoria pequena (cadência, ímã,
 ##      largura do tiro, Corrente) e a cada 3 níveis entra a oferta de bênção, no lugar das bênçãos fixas do roteiro
 ##      da campanha.
+##  15: Bifurcação da m2 (1.45; SimFork): no fim do trecho II a corrente se divide em dois portões e o lado em que a
+##      nave (no co-op, a equipe) está quando a linha passa escolhe o trecho III, Corrente Calma (ondas mais leves) ou
+##      Corrente Funda (uma Muralha a mais e pérolas ×1,5 no trecho). Só os ops do lado escolhido rodam; na revisão 14
+##      ou menos, um roteiro com garfo roda o lado calmo, sem eventos.
 ## A saída da fase continua na marca "outro" da carga, anterior a este número (SimOutro).
 
-const CURRENT := 14
+const CURRENT := 15
 
 
 ## Revisão das regras de uma partida com esta carga.

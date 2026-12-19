@@ -11,7 +11,9 @@ const SimTests := preload("res://tests/sim_tests.gd")
 ## --rev roda com as regras de uma revisão antiga da Sim (SimRevision), para comparar o balanceamento.
 ## --hangar dá à nave o nível típico do hangar no capítulo da missão (Economy.TYPICAL_LEVEL, arredondado para baixo).
 ## No fim imprime o resumo por capítulo (linhas "Capítulo"). "res N@t1/t2/…" são os níveis de Ressonância da nave 1
-## (revisão 14, SimResonance) e o segundo de cada um; "bênçãos B" as escolhidas.
+## (revisão 14, SimResonance) e o segundo de cada um; "bênçãos B" as escolhidas. Nas m2 (Bifurcação, revisão 15,
+## SimFork) "ramo calm|deep" é o trecho III que rodou: o bot procura a Calma com semente par e a Funda com ímpar
+## (BotPilot.fork_wish); "RAMO ERRADO" marca a partida em que ele não chegou ao portão que queria.
 
 
 func _init() -> void:
@@ -52,9 +54,9 @@ func _init() -> void:
 			load["hull"] = bonus["hull"]
 		for seed: int in seeds:
 			var row := _run(mission, tables, load, seed, "--hits" in args)
-			print("%s s%d %.0fs %s danos %d casco_min %d abates %d res %d@%s bênçãos %d | %s" % [id, seed,
+			print("%s s%d %.0fs %s danos %d casco_min %d abates %d res %d@%s bênçãos %d%s | %s" % [id, seed,
 					row["seconds"], "ok" if row["cleared"] else "PERDEU", row["hits"], row["min_hull"], row["kills"],
-					(row["res"] as Array).size(), "/".join(row["res"]), row["blessings"], row["log"]])
+					(row["res"] as Array).size(), "/".join(row["res"]), row["blessings"], row["fork"], row["log"]])
 			var c: Dictionary = chapters.get(chapter, {"runs": 0, "seconds": 0.0, "hits": 0, "lost": 0, "last": 0,
 					"max_hits": 0})
 			c["runs"] = int(c["runs"]) + 1
@@ -106,5 +108,9 @@ func _run(mission: Dictionary, tables: Dictionary, load: Dictionary, seed: int, 
 			elif ev["type"] == &"boss_dead":
 				fights.append("%s %.0fs" % [ev["id"], (sim.frame - int(start.get(String(ev["id"]), 0))) / 60.0])
 	var r := sim.result()
+	var fork := ""
+	if SimFork.has_fork(mission) and sim.stage.fork.enabled:
+		fork = " ramo %s%s" % [r["fork"], "" if StringName(String(r["fork"])) == bot.fork_wish(sim) else " RAMO ERRADO"]
 	return {"seconds": float(r["seconds"]), "cleared": bool(r["cleared"]), "hits": hits, "min_hull": maxi(0, min_hull),
-			"kills": int(r.get("kills", 0)), "log": ", ".join(fights), "res": res, "blessings": blessings}
+			"kills": int(r.get("kills", 0)), "log": ", ".join(fights), "res": res, "blessings": blessings,
+			"fork": fork}

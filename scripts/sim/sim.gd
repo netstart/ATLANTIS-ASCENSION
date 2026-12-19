@@ -50,6 +50,8 @@ var tables: Dictionary = {}
 var loadout: Dictionary = {}
 var difficulty: StringName = &"normal"
 var rng: SimRng
+## Semente da partida (a do setup, sem o sal da missão): só leitura, o bot escolhe o lado da Bifurcação por ela.
+var run_seed: int = 0
 var frame: int = 0
 var player := SimPlayer.new()
 var scoring := Scoring.new()
@@ -200,6 +202,7 @@ func setup(p_mission: Dictionary, p_tables: Dictionary, p_loadout: Variant, seed
 		difficulty = &"normal"
 	field.y = clampf(float(loadout.get("field_h", Playfield.FIELD.y)), Playfield.FIELD.y, Playfield.MAX_HEIGHT)
 	bounds.size.y += field.y - Playfield.FIELD.y
+	run_seed = seed
 	rng = SimRng.new(seed + int(mission.get("seed_salt", 0)))
 	mods.apply(&"damage", float(loadout.get("damage", 0.0)))
 	mods.apply(&"hull", float(loadout.get("hull", 0)))
@@ -1105,7 +1108,7 @@ func collect(kind: StringName, frames: int, who: SimPlayer = null) -> void:
 			emit(&"medal", {"value": scoring.on_medal(), "pos": who.pos})
 		&"pearl":
 			scoring.on_pearl()
-			sea.on_pearl()
+			sea.on_pearl(stage.fork.deep_now(self))
 			emit(&"pearl", {"pos": who.pos})
 		&"bomb":
 			player.bombs = mini(player.bombs + 1, 4)
@@ -1152,26 +1155,9 @@ func stars() -> Array[bool]:
 	return SimResult.stars(self)
 
 
+## Resultado da missão (regras em SimResult, fora daqui só para a Sim caber no limite de linhas).
 func result() -> Dictionary:
-	return {
-		"mission": String(mission_id), "cleared": cleared, "score": scoring.score, "stars": stars(),
-		"kills": scoring.kills, "marked": [scoring.marked_killed, scoring.marked_total], "grazes": scoring.grazes,
-		"max_chain": scoring.max_chain, "medals": scoring.medals, "max_medal": scoring.max_medal,
-		"pearls": sea.pearls(scoring.pearls), "hull_lost": scoring.hull_lost, "bombs_used": scoring.bombs_used,
-		"seconds": frame * STEP, "miniboss_seconds": miniboss_seconds, "log_found": log_found,
-		"secret": String(secret_found), "blessings": mods.taken.duplicate(), "difficulty": String(difficulty),
-		"orichalcum": floori(scoring.medals / 2.0) + bosses_killed * 5 + objectives.orichalcum + stage.golden.orichalcum,
-		"bosses": bosses_killed, "objectives": objectives.results.duplicate(true),
-		"rescued": rescued, "max_capsule_combo": max_capsule_combo, "ending": String(ending), "revives": revives,
-		"lane": Hazards.favorite_lane(self), "bosses_met": bosses_met, "captured": captured, "depth": abyss_depth,
-		"drones": SimSquad.count(self), "sea_peak": sea.peak, "pearls_raw": scoring.pearls,
-		"weapon_kills": scoring.weapon_kills.duplicate(),
-		"section_grades": stage.sections.grades.duplicate(), "golden": stage.golden.summary(),
-		# Data do Diário jogado (Modes.daily), não a do fim (passar da meia-noite não muda o dia); vazio fora dele.
-		"daily": String(mission.get("daily", "")),
-		"progress": progress(), "boss_left": boss.hp / maxf(1.0, boss.max_hp) if boss != null and boss.is_final
-				else -1.0, "bombs_left": player.bombs, "cause": String(last_cause),
-	}
+	return SimResult.result(self)
 
 
 ## Quanto da missão já passou (0 a 1): tempo de fase sobre a duração; o chefe final conta o resto.
@@ -1188,6 +1174,11 @@ func progress() -> float:
 ## Hash do estado (teste de determinismo em 1x, 2x, 3x e em qualquer qualidade gráfica; SimHash).
 func state_hash() -> String:
 	return SimHash.of(self)
+
+
+## Lado da Bifurcação da m2 (revisão 15, SimFork): &"" sem garfo ou antes da escolha, &"calm" ou &"deep".
+func fork_branch() -> StringName:
+	return stage.fork.branch
 
 
 ## Estado do mar agora (SeaState.CALM a SeaState.FURY; antes da revisão 13, sempre calmo).

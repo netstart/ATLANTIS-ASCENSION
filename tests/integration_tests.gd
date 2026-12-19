@@ -38,6 +38,7 @@ const SectionViewTests := preload("res://tests/section_view_tests.gd")
 const PowerFeelTests := preload("res://tests/power_feel_tests.gd")
 const ResonanceViewTests := preload("res://tests/resonance_view_tests.gd")
 const GoldenCurrentViewTests := preload("res://tests/golden_current_view_tests.gd")
+const ForkViewTests := preload("res://tests/fork_view_tests.gd")
 const LiveGainTests := preload("res://tests/live_gain_tests.gd")
 const MusicViewTests := preload("res://tests/music_view_tests.gd")
 const RadioReactTests := preload("res://tests/radio_react_tests.gd")
@@ -47,6 +48,7 @@ const CartaTests := preload("res://tests/carta_tests.gd")
 const HangarRiseTests := preload("res://tests/hangar_rise_tests.gd")
 const ResultsClimbTests := preload("res://tests/results_climb_tests.gd")
 const MasteryTests := preload("res://tests/mastery_tests.gd")
+const BestMomentViewTests := preload("res://tests/best_moment_view_tests.gd")
 
 var _count: int = 0
 var _failures: int = 0
@@ -147,6 +149,8 @@ func _ready() -> void:
 		await ResonanceViewTests.new().run_view(self, _check)})
 	units.append({"name": "Corrente Dourada", "weight": 1.5, "run": func() -> void:
 		await GoldenCurrentViewTests.new().run_view(self, _check)})
+	units.append({"name": "Bifurcação", "weight": 2.0, "run": func() -> void:
+		await ForkViewTests.new().run_view(self, _check)})
 	units.append({"name": "Ganho ao vivo", "weight": 1.5, "run": func() -> void:
 		await LiveGainTests.new().run_view(self, _check)})
 	units.append({"name": "Ganho ao vivo (regras)", "weight": 3.0, "run": func() -> void:
@@ -174,6 +178,10 @@ func _ready() -> void:
 	units.append({"name": "Subida no resultado", "weight": 2.0, "run": func() -> void:
 		ResultsClimbTests.new().run_unit(_check)
 		await ResultsClimbTests.new().run_view(self, _check)})
+	var fork_view := ForkViewTests.new()
+	for c: Dictionary in cases:
+		units.append({"name": "Bifurcação na Carta [%s]" % c["label"], "weight": 0.3 * (c["langs"] as Array).size(),
+				"run": func() -> void: await fork_view.run_layout_case(self, _check, c)})
 	var climb := ResultsClimbTests.new()
 	for c: Dictionary in cases:
 		units.append({"name": "Subida no resultado [%s]" % c["label"], "weight": 0.3 * (c["langs"] as Array).size(),
@@ -186,6 +194,12 @@ func _ready() -> void:
 	for c: Dictionary in cases:
 		units.append({"name": "Maestria da arma [%s]" % c["label"], "weight": 0.4 * (c["langs"] as Array).size(),
 				"run": func() -> void: await mastery.run_layout_case(self, _check, c)})
+	units.append({"name": "Melhor momento", "weight": 4.0, "run": func() -> void:
+		await BestMomentViewTests.new().run_view(self, _check)})
+	var best := BestMomentViewTests.new()
+	for c: Dictionary in cases:
+		units.append({"name": "Melhor momento [%s]" % c["label"], "weight": 0.6 * (c["langs"] as Array).size(),
+				"run": func() -> void: await best.run_layout_case(self, _check, c)})
 	units.append({"name": "Menus de comando (regras)", "weight": 0.5, "run": func() -> void:
 		CommandTests.new().run(_check)
 		CampaignTests.new().run(_check)

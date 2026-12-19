@@ -9,6 +9,9 @@ extends Control
 ## sobe junto.
 ## Na 1.44 (item P): a janela da Corrente Dourada tingida de ouro no trilho, com um brilho de quatro pontas no começo;
 ## se o cardume não vier (trecho II com dano), o ouro apaga.
+## Na 1.45 (item S): a Bifurcação da m2 é um garfo no trilho, na passagem da linha dos portões: um galho menta à
+## esquerda (Corrente Calma) e um violeta à direita (Corrente Funda). A Muralha extra da Funda aparece apagada até a
+## escolha; depois o galho escolhido acende, o outro apaga, e a muralha some se o lado foi o calmo.
 ## Ao lado da nave, a altura na Carta da Ascensão (AscensionChart: o mesmo y do mapa). No Abismo Infinito, sem
 ## fim, vira um contador de profundidade sem teto, com o recorde.
 ##
@@ -35,6 +38,8 @@ const GHOST_ALPHA := 0.55
 const MILESTONES: Array[StringName] = [&"miniboss", &"boss", &"weather", &"capsule", &"end"]
 const COLORS := {&"miniboss": UiTheme.VIOLET, &"boss": UiTheme.CORAL, &"weather": UiTheme.CYAN,
 		&"capsule": UiTheme.MINT, &"end": UiTheme.GOLD}
+## Cores dos dois ramos da Bifurcação (as mesmas dos portões, ForkGates, e das marcas da Carta).
+const FORK_COLORS := {&"calm": UiTheme.MINT, &"deep": UiTheme.VIOLET}
 
 ## Altura e estrato ao lado da nave (no Abismo, a profundidade e o recorde).
 var label: Label
@@ -56,6 +61,10 @@ var _walls: Array[Dictionary] = []
 ## Corrente Dourada ({"at", "end"}, 0..1) e o estado dela na partida (0 à frente, 1 nadando ou nadou, -1 pulada).
 var _goldens: Array[Dictionary] = []
 var _golden_state: int = 0
+## Bifurcação: lugar do garfo (0..1; -1 sem garfo) e o ramo escolhido (&"" antes da escolha).
+var _fork_at: float = -1.0
+var _fork_branch: StringName = &""
+var _fork_left: StringName = &"calm"
 ## Fantasma do recorde (Game._ghost_sim; null = sem Fantasma) e o y do traço dele.
 var _ghost: Sim
 var _ghost_y: int = -1
@@ -151,16 +160,24 @@ func setup(sim: Sim, memory: Dictionary, abyss_best: int) -> void:
 	_walls.clear()
 	_goldens.clear()
 	_golden_state = 0
+	_fork_at = -1.0
+	_fork_branch = sim.stage.fork.branch
+	_fork_left = sim.stage.fork.left_branch
 	_ghost_y = -1
 	if _active and not _abyss:
 		for ev: Variant in sim.mission.get("events", []):
 			var e := ev as Dictionary
 			var kind := StringName(String(e.get("op", "")))
 			var at := clampf(float(e.get("t", 0.0)) / length, 0.0, 1.0)
-			if kind == &"section" and at > 0.01:
+			var branch := StringName(String(e.get("branch", "")))
+			if kind == &"section" and at > 0.01 and branch != &"deep":
 				_ticks.append(at)
 			elif kind == &"wall":
-				_walls.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0)})
+				_walls.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0),
+						"branch": branch})
+			elif kind == &"fork" and sim.stage.fork.enabled:
+				_fork_at = clampf((float(e.get("t", 0.0)) + float(e.get("duration", 0.0))) / length, 0.0, 1.0)
+				_fork_left = StringName(String(e.get("left", "calm")))
 			elif kind == &"golden_current" and sim.stage.golden.enabled:
 				_goldens.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0)})
 			elif kind in MILESTONES:
@@ -269,6 +286,9 @@ func _refresh_climb(sim: Sim) -> void:
 	var state := 1 if golden.opened else (-1 if golden.offered else 0)
 	if state != _golden_state:
 		_golden_state = state
+		queue_redraw()
+	if sim.stage.fork.branch != _fork_branch:
+		_fork_branch = sim.stage.fork.branch
 		queue_redraw()
 	_p = maxf(_p, sim.progress())
 	var y := roundi(_bottom - _p * (_bottom - _top))
@@ -436,7 +456,13 @@ func _draw() -> void:
 		var ty := _mark_y(at)
 		draw_line(Vector2(_x - half + 1.0, ty), Vector2(_x + half - 1.0, ty), Color(UiTheme.WHITE, 0.55), 1.0)
 	for w: Dictionary in _walls:
-		_draw_wall(_mark_y(float(w["at"])), _mark_y(float(w["end"])), k)
+		var branch := StringName(w["branch"])
+		if branch == &"" or _fork_at < 0.0:
+			_draw_wall(_mark_y(float(w["at"])), _mark_y(float(w["end"])), k)
+		elif _fork_branch == &"" or _fork_branch == branch:
+			_draw_wall(_mark_y(float(w["at"])), _mark_y(float(w["end"])), k, 1.0 if _fork_branch == branch else 0.35)
+	if _fork_at >= 0.0:
+		_draw_fork(_mark_y(_fork_at), k)
 	for g: Dictionary in _goldens:
 		_draw_golden(_mark_y(float(g["at"])), _mark_y(float(g["end"])), k)
 	for m: Dictionary in _marks:
@@ -445,17 +471,32 @@ func _draw() -> void:
 
 ## Muralha: o trecho dela tingido de coral no trilho e uma bandeirola no começo, para dentro do campo (a coroa do
 ## chefe e o traço da última queda também são coral, mas nenhum tem mastro).
-func _draw_wall(y0: float, y1: float, k: float) -> void:
+func _draw_wall(y0: float, y1: float, k: float, a: float = 1.0) -> void:
 	var w := _rail_w + 2.0 * k
-	draw_rect(Rect2(_x - w * 0.5, y1, w, maxf(1.0, y0 - y1)), Color(UiTheme.CORAL, 0.45))
+	draw_rect(Rect2(_x - w * 0.5, y1, w, maxf(1.0, y0 - y1)), Color(UiTheme.CORAL, 0.45 * a))
 	var pole := _x + _inward * (_rail_w * 0.5 + 1.0)
 	var tip := pole + _inward * 7.0 * k
 	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), Color(UiTheme.ABYSS, 0.85), 2.5 * k)
 	var flag := PackedVector2Array([Vector2(pole, y0 - 8.0 * k), Vector2(tip, y0 - 5.5 * k), Vector2(pole, y0 - 3.0 * k)])
 	var shadow := PackedVector2Array([flag[0] + Vector2(0, -1), flag[1] + Vector2(_inward, 0), flag[2] + Vector2(0, 1)])
-	draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.8))
-	draw_colored_polygon(flag, UiTheme.CORAL)
-	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), UiTheme.WHITE, 1.0)
+	draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.8 * a))
+	draw_colored_polygon(flag, Color(UiTheme.CORAL, a))
+	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), Color(UiTheme.WHITE, a), 1.0)
+
+
+## Bifurcação: dois galhos curtos que saem do trilho para cima, um de cada lado (o da esquerda é o ramo da esquerda
+## dos portões), com um ponto na ponta. Antes da escolha os dois acesos; depois, o escolhido aceso e o outro apagado.
+func _draw_fork(y: float, k: float) -> void:
+	var right := &"deep" if _fork_left == &"calm" else &"calm"
+	for side: int in [-1, 1]:
+		var branch := _fork_left if side < 0 else right
+		var a := 1.0 if _fork_branch == &"" or _fork_branch == branch else 0.25
+		var color := Color(FORK_COLORS.get(branch, UiTheme.WHITE) as Color, a)
+		var base := Vector2(_x + side * _rail_w * 0.5, y)
+		var tip := base + Vector2(side * 4.0 * k, -6.0 * k)
+		draw_line(base, tip, Color(UiTheme.ABYSS, 0.8 * a), 3.0 * k)
+		draw_line(base, tip, color, 1.5 * k, true)
+		draw_circle(tip, 1.6 * k, color)
 
 
 ## Corrente Dourada: o trecho dela em ouro no trilho e um brilho de quatro pontas no começo, para dentro do campo
@@ -575,6 +616,22 @@ func golden_count() -> int:
 
 func golden_state() -> int:
 	return _golden_state
+
+
+## Garfo da Bifurcação no trilho (0..1; -1 sem ele) e o ramo que o medidor mostra escolhido, para os testes.
+func fork_at() -> float:
+	return _fork_at
+
+
+func fork_shown() -> StringName:
+	return _fork_branch
+
+
+## Muralhas que o trilho desenha agora (as do outro ramo da Bifurcação somem depois da escolha).
+func walls_drawn() -> int:
+	return _walls.filter(func(w: Dictionary) -> bool:
+		return StringName(w["branch"]) == &"" or _fork_at < 0.0 or _fork_branch == &"" \
+				or _fork_branch == StringName(w["branch"])).size()
 
 
 func ghost_y() -> int:

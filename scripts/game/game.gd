@@ -116,8 +116,12 @@ var _music_intensity: int = 0
 var _ceremony := PowerCeremony.new()
 var _radio_react := RadioReactions.new()
 var _golden := GoldenCurrentFx.new()
+## Bifurcação da m2: portões, placas e o som da escolha (SimFork, 1.45).
+var _fork := ForkFx.new()
 var _tally := ArrivalTally.new()
 var _cues := GameCues.new()
+## Melhor momento (1.45): o anel do estado da visão e o clipe do maior feito; nunca no replay.
+var _moment := MomentRecorder.new()
 ## Ressonância (1.44): o anel no botão de PODER e a essência no campo.
 var _resonance := HudResonance.new()
 
@@ -152,6 +156,8 @@ func _ready() -> void:
 	if use_bot:
 		_bot = BotPilot.new()
 	recording = Replay.new(sim.mission, seed_value, loadout)
+	_moment.enabled = playback == null
+	_moment.setup(sim)
 	if lan == null:
 		recording.loadout["sensitivity"] = float(Settings.get_value("drag_sensitivity"))
 	if ghost != null and playback == null:
@@ -216,6 +222,7 @@ func _ready() -> void:
 	_radio_react.setup(self, _hud)
 	_resonance.attach(self, _hud, _world)
 	_golden.setup(sim, _world, _hud, _world.reduce_flashes, _world.reduce_motion)
+	_fork.setup(sim, _world, _hud, _world.reduce_flashes, _world.reduce_motion)
 	_tally.attach(self, _callouts)
 	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
 			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
@@ -513,6 +520,7 @@ func _on_tick(_dt: float) -> void:
 	if stress > 0:
 		_stress()
 	sim.step(input, input2)
+	_moment.sample(sim)
 	_beam_fire_sound()
 
 
@@ -532,6 +540,7 @@ func _lan_tick() -> void:
 		if pair.is_empty():
 			return
 		sim.step(pair[0], pair[1])
+		_moment.sample(sim)
 		_lan_steps += 1
 		_lan_wait = 0.0
 		lan.after_step(sim)
@@ -652,6 +661,7 @@ func _process(delta: float) -> void:
 	_weather_audio.update(sim.weather, delta)
 	_world.refresh(delta)
 	_golden.update(delta)
+	_fork.update(delta)
 	_hud.refresh(sim, delta)
 	# Música reativa à Corrente: realce de presença que entra em x8 e chega ao pico em x16 (só lê a Sim).
 	var intensity := AudioManager.music_intensity_for(sim.scoring.chain)
@@ -693,6 +703,8 @@ func _on_event(ev: Dictionary) -> void:
 	_radio_react.on_event(ev)
 	_tally.on_event(ev)
 	_golden.on_event(ev)
+	_fork.on_event(ev)
+	_moment.on_event(ev, sim)
 	for c: Dictionary in _style.observe(ev, sim):
 		_show_style(c)
 	match StringName(ev["type"]):
@@ -1054,6 +1066,9 @@ func _finish(quit: bool) -> void:
 	result["seed"] = seed_value
 	result["replay"] = playback != null
 	result["splits"] = _run_splits.duplicate()
+	var clip := _moment.finish()
+	if clip != null:
+		result["moment"] = clip.summary()
 	if not quit:
 		AscentRecord.record_splits(SaveManager.data, ascent_key, _run_splits)
 	# Revanche do chefe: id do chefe de ato (duelo) ativo na derrota, para a tela de resultado cair
@@ -1062,6 +1077,11 @@ func _finish(quit: bool) -> void:
 	result["boss"] = String(boss.id) if not quit and not bool(result["cleared"]) \
 			and boss != null and String(boss.id) in Modes.ACT_BOSSES else ""
 	finished.emit(result)
+
+
+## Clipe do melhor momento da partida (MomentRecorder.finish; null sem feito notável). O App guarda para o resultado.
+func best_moment() -> MomentClip:
+	return _moment.finish()
 
 
 func _restart() -> void:

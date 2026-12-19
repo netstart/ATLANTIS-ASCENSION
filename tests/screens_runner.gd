@@ -10,7 +10,10 @@ extends Node
 ## nave (Hangar e Naves com uma premium, por exemplo). --result=win,fail,down,abyss troca o resultado de exemplo pelas
 ## variantes da subida (tests/results_climb_tests.gd) e grava, de cada uma, o meio da subida e o estado final
 ## (results-<variante>-mid e results-<variante>). As variantes mastery-up e mastery-max (tests/mastery_tests.gd) mostram
-## a barra da Maestria da arma subindo de nível (o meio é a barra a meio caminho).
+## a barra da Maestria da arma subindo de nível (o meio é a barra a meio caminho). As variantes moment-<tipo>
+## (chain, final_blow, flawless, graze, golden, wall, boss; tests/best_moment_view_tests.gd) mostram o cartão do
+## melhor momento com o clipe de verdade da 1-1 do bot: no auge em câmera lenta (-mid), parado no fim e o recorte só
+## do cartão (-card).
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
@@ -18,6 +21,7 @@ const LayoutTests := preload("res://tests/layout_tests.gd")
 const RankingViewTests := preload("res://tests/ranking_view_tests.gd")
 const ResultsClimbTests := preload("res://tests/results_climb_tests.gd")
 const MasteryTests := preload("res://tests/mastery_tests.gd")
+const BestMomentViewTests := preload("res://tests/best_moment_view_tests.gd")
 const SCREENS: Array[StringName] = [&"boot", &"hub", &"map", &"results", &"credits", &"story", &"hangar",
 		&"ships", &"options", &"shop", &"events", &"logbook", &"records", &"ranking", &"season", &"city", &"practice",
 		&"lan"]
@@ -131,6 +135,9 @@ func _ready() -> void:
 
 ## Variante da subida no resultado: o meio da subida (o marcador a meio caminho) e o estado final.
 func _climb_shots(app: App, kind: String, path: String) -> void:
+	if kind.begins_with("moment-"):
+		await _moment_shots(app, kind, path)
+		return
 	app.last_result = MasteryTests.sample(kind) if kind.begins_with("mastery") else ResultsClimbTests.sample(kind)
 	app.go(&"map")
 	await LayoutTests.settle(self)
@@ -183,3 +190,36 @@ func _fill_showcase(p: Dictionary) -> void:
 	p["story"]["prologue_seen"] = true
 	p["tutorial_done"] = true
 	p["stats"]["missions_cleared"] = cleared.size()
+
+
+## Melhor momento: o clipe no auge (câmera lenta), o cartão parado no fim e o recorte só do cartão.
+func _moment_shots(app: App, kind: String, path: String) -> void:
+	var clip := BestMomentViewTests.clip_of(kind.trim_prefix("moment-"), true)
+	app.last_moment = clip
+	app.last_result = BestMomentViewTests.result_for(clip)
+	app.go(&"map")
+	await LayoutTests.settle(self)
+	app.go(&"results")
+	await LayoutTests.settle(self)
+	var screen := app.screen(&"results")
+	var card := screen.find_child("BestMoment", true, false) as MomentCard
+	screen.call("_finish_reveal")
+	(screen.get("_scroll") as ScrollContainer).ensure_control_visible(card)
+	var frames := 0
+	while card.playing() and card.view().frame < float(clip.peak) - 4.0 and frames < 600:
+		await get_tree().process_frame
+		frames += 1
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path % (kind + "-mid"))
+	card.stop()
+	for i: int in range(20):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(path % kind)
+	var k := float(image.get_width()) / get_viewport().get_visible_rect().size.x
+	var box := card.get_global_rect()
+	var crop := Rect2i(Vector2i(box.position * k), Vector2i(box.size * k)).intersection(
+			Rect2i(Vector2i.ZERO, image.get_size()))
+	if crop.has_area():
+		image.get_region(crop).save_png(path % (kind + "-card"))

@@ -18,6 +18,11 @@ e Boss Rush, scripts/core/modes.gd) não têm trechos.
 1.44 (plano 09, item P): depois do chefe intermediário de cada missão entra o op "golden_current" (a Corrente
 Dourada, 12 s; add_golden), com o andamento da trilha e a coreografia do cardume; o resto do roteiro anda junto.
 
+1.45 (plano 09, item S): toda m2 (c1m2 a c10m2) ganha a Bifurcação (add_fork; scripts/sim/sim_fork.gd): o op "fork"
+abre os portões FORK_SECONDS s antes do trecho III, e o trecho III sai em dois ramos com a mesma duração, cada op
+marcado "branch": "calm" (Corrente Calma: ondas mais leves) ou "deep" (Corrente Funda: as ondas de antes e uma Muralha
+a mais). Os momentos fixos do trecho (chefes, falas, bênçãos, Ocean Shift) ficam sem marca e rodam nos dois.
+
 Uso: python -I tools/gen_missions.py   (escreve data/stages/ e imprime um resumo)
 """
 import importlib.util
@@ -529,7 +534,7 @@ MIN_VIRADA = 12.0
 LATE_FILLS = 0.9
 # Ops de trecho num instante só deles: o roteiro ordena por tempo (sort_custom não é estável) e o trecho precisa
 # abrir antes da primeira onda dele.
-SECTION_OPS = ("section", "checkpoint", "wall_warn", "wall", "golden_current")
+SECTION_OPS = ("section", "checkpoint", "wall_warn", "wall", "golden_current", "fork")
 
 # Corrente Dourada (1.44, plano 09 item P; scripts/sim/sim_golden.gd): GOLDEN_LEAD s depois do chefe intermediário
 # (o roteiro só anda depois que ele cai) abre uma janela de GOLDEN_SECONDS s sem ondas. Se o jogador venceu o trecho
@@ -816,20 +821,121 @@ def add_sections(mission_id: str, events: list, bounds: list) -> None:
 def unique_times(events: list) -> None:
     """Cada op de trecho num instante só dele: o "section" um pouco antes do que já estava lá (abre antes da primeira
     onda do trecho), os outros um pouco depois."""
+    # Instantes ocupados e por quais ramos da Bifurcação ("" = op sem ramo, roda nos dois): ops de ramos diferentes
+    # nunca rodam juntos e podem dividir o instante.
     taken = {}
+
+    def clash(t: float, branch: str) -> bool:
+        return t in taken and ("" in taken[t] or not branch or branch in taken[t])
+
     for e in events:
         if e["op"] not in SECTION_OPS:
             # O trecho I abre em 0: o que começava junto vem logo depois.
             e["t"] = max(e["t"], 0.02)
-            taken[e["t"]] = True
+            taken.setdefault(e["t"], set()).add(e.get("branch", ""))
     for e in sorted((e for e in events if e["op"] in SECTION_OPS), key=lambda e: (e["t"], SECTION_OPS.index(e["op"]))):
         t = e["t"]
         step = -0.01 if e["op"] == "section" else 0.01
-        while t in taken:
+        while clash(t, e.get("branch", "")):
             t = round(t + step, 2)
         e["t"] = max(0.0, t)
-        taken[e["t"]] = True
+        taken.setdefault(e["t"], set()).add(e.get("branch", ""))
     events.sort(key=lambda e: e["t"])
+
+
+# Bifurcação (1.45, plano 09 item S; scripts/sim/sim_fork.gd): em toda m2 o op "fork" abre os portões FORK_SECONDS s
+# antes do trecho III (a linha passa pela nave FORK_LEAD s antes do op "section" dele, que já sai com o ramo
+# escolhido). Lados fixos: Calma à esquerda, Funda à direita (o op guarda, o replay também).
+FORK_MISSIONS = tuple(f"c{ch}m2" for ch in range(1, 11))
+FORK_SECONDS = 5.0
+FORK_LEAD = 0.1
+FORK_SIDES = {"left": "calm", "right": "deep"}
+# Corrente Funda: Muralha extra de DEEP_WALL_SECONDS s (aviso de WALL_WARN s antes e WALL_AFTER s de folga) no maior
+# vão do trecho III sem momento fixo, a pelo menos FORK_CLEAR s do começo dele; se o maior vão não couber, o trecho
+# III cresce o que falta nos dois ramos (tudo depois dele anda junto: os ramos têm sempre a mesma duração).
+DEEP_WALL_SECONDS = 7.0
+FORK_CLEAR = 2.0
+# Folga (s) entre a muralha extra e um momento fixo, antes e depois.
+FORK_MARGIN = 1.0
+# Corrente Calma: as ondas do trecho III com peso até CALM_TIER, uma de cada CALM_DROP a menos, e o tempo que o trecho
+# cresceu (se cresceu) com ondas leves a cada CALM_STEP s.
+CALM_TIER = 2
+CALM_DROP = 3
+CALM_STEP = WAVE_STEP * 1.5
+# Ops que não deixam a muralha extra passar por cima (com a duração deles, se tiverem). Bênção, registro, cápsula e
+# clima não bloqueiam: a bênção fixa nem roda na campanha (Ressonância, revisão 14) e os coletáveis caem durante a
+# muralha como caem durante as ondas.
+FORK_BLOCKERS = {"boss", "miniboss", "dialogue", "ocean_shift", "lightning", "gravity_breach", "current", "wind",
+                 "escort", "golden_current", "end"}
+
+
+def _plain_wave(e: dict) -> bool:
+    """Onda comum do sorteio (fora glifo, escolta, muralha e mar): é ela que muda de ramo."""
+    return (e["op"] == "wave" and e.get("enemy") != "glyph" and not e.get("escort") and not e.get("wall")
+            and not str(e.get("enemy", "")).startswith("sea_"))
+
+
+def _fork_blocks(events: list) -> list:
+    """Trechos (começo, fim) ocupados por momentos fixos, para a muralha extra não passar por cima."""
+    spans = []
+    for e in events:
+        if e["op"] in FORK_BLOCKERS or e["op"] == "wave" and (e.get("escort") or e.get("enemy") == "glyph"):
+            end = e["t"] + float(e.get("warn", 0.0)) + float(e.get("duration", 0.0))
+            if e["op"] in ("boss", "miniboss"):
+                end += BREATHER
+            spans.append((e["t"] - FORK_MARGIN, end + FORK_MARGIN))
+    spans += [(a - WALL_WARN - FORK_MARGIN, b + FORK_MARGIN) for a, b in wall_spans(events)]
+    return spans
+
+
+def fork_slot(events: list, start: float, end: float) -> tuple:
+    """Maior vão livre de [start, end) (empate: o primeiro): (começo, fim)."""
+    blocks = sorted((max(a, start), min(b, end)) for a, b in _fork_blocks(events) if b > start and a < end)
+    best, t = (start, start), start
+    for a, b in blocks + [(end, end)]:
+        if a - t > best[1] - best[0] + 1e-6:
+            best = (t, a)
+        t = max(t, b)
+    return best
+
+
+def add_fork(mission_id: str, spec: dict, events: list, length: float) -> float:
+    """Bifurcação da m2: op "fork" e os dois ramos do trecho III (mesma duração). Devolve a duração nova."""
+    chapter = spec["chapter"]
+    starts = sorted(e["t"] for e in events if e["op"] == "section")
+    b2, b3 = starts[2], starts[3]
+    need = WALL_WARN + DEEP_WALL_SECONDS + WALL_AFTER
+    slot = fork_slot(events, b2 + FORK_CLEAR, b3)
+    grow = round(max(0.0, need - (slot[1] - slot[0])), 2)
+    if grow > 0.0:
+        # O trecho III cresce no fim do vão: tudo dali em diante (o resto do trecho, o IV e o fim) anda junto.
+        for e in events:
+            if e["t"] >= slot[1] - 1e-6:
+                e["t"] = round(e["t"] + grow, 2)
+        length = round(length + grow, 2)
+    wall_at = round(slot[0], 2)
+    plain = sorted((e for e in events if _plain_wave(e) and b2 <= e["t"] < b3 + grow), key=lambda e: e["t"])
+    events[:] = [e for e in events if not any(e is w for w in plain)]
+    calm_rng = random.Random(f"atlantis:{mission_id}:calm")
+    for k, w in enumerate(plain):
+        if not wall_at <= w["t"] < wall_at + need:
+            events.append(dict(w, branch="deep"))
+        if k % CALM_DROP != CALM_DROP - 1:
+            events.append(dict(pool_wave(chapter, calm_rng, CALM_TIER, False), t=w["t"], branch="calm"))
+    t = slot[1] + 0.5
+    while t < slot[1] + grow - 1.0:
+        events.append(dict(pool_wave(chapter, calm_rng, CALM_TIER, False), t=round(t, 2), branch="calm"))
+        t += CALM_STEP
+    _, items = wall_beat(Fill(chapter, 1.0, False), DEEP_WALL_SECONDS, 0.0)
+    for dt, ev in items:
+        events.append(dict(ev, t=round(wall_at + dt, 2), branch="deep"))
+    for e in [e for e in events if e["op"] == "section" and e["index"] == 2]:
+        events.remove(e)
+        for branch, suffix in (("calm", "c"), ("deep", "d")):
+            events.append(dict(e, name_key=f"section.{mission_id}.3{suffix}", branch=branch))
+    events.append(dict({"op": "fork", "duration": FORK_SECONDS}, **FORK_SIDES, t=round(b2 - FORK_SECONDS - FORK_LEAD, 2)))
+    events.sort(key=lambda e: e["t"])
+    return length
 
 
 # Clima de cada missão (1.13 "Céu e Mar Vivos", scripts/sim/weather.gd): estado inicial e frentes. Cada frente é
@@ -1059,6 +1165,8 @@ def _build(mission_id: str, spec: dict, shrink: float) -> dict:
     music = CHAPTER_MUSIC.get(spec["chapter"], spec["music"])
     t = add_golden(mission_id, music, events, bounds, t)
     add_sections(mission_id, events, bounds)
+    if mission_id in FORK_MISSIONS:
+        t = add_fork(mission_id, spec, events, t)
     out = {"id": mission_id, "chapter": spec["chapter"], "name_key": spec["name"], "music": music,
            "scroll_speed": spec["scroll"], "backdrop": spec["backdrop"], "seed_salt": sum(map(ord, mission_id)),
            "objective": spec["objective"], "length_s": round(t, 1), "events": events}

@@ -22,6 +22,8 @@ extends Screen
 ## para o fim (o toque não chega aos nós nem ao Jogar; o voltar continua valendo). Com "reduzir movimento" não há
 ## voo nem pulso: a câmera corta para o nó novo e ele só brilha. Parado, o voo não custa nada (nave escondida).
 ## O cartão leva a barra do capítulo (ChapterBar): "Capítulo 3 · 2/3 · −2.690 m até a superfície".
+## Bifurcação (1.45, plano .ai/09 item S; ForkRecord): cada m2 ganha dois losangos embaixo do farol, menta à esquerda
+## (Corrente Calma) e violeta à direita (Corrente Funda), cheios no lado já feito; o cartão diz quais lados faltam.
 
 ## Estratos da Carta: fonte única em AscensionChart (o Profundímetro da partida usa a mesma régua).
 const STRATUM := AscensionChart.STRATUM
@@ -31,6 +33,10 @@ const FRICTION := 4.0
 const HEADER := 52.0
 const IDLE_HZ := 15.0
 const NODE_SIZE := 50.0
+## Losangos da Bifurcação embaixo do farol das m2: distância da borda do farol, passo entre os dois e raio.
+const FORK_MARK_GAP := 7.0
+const FORK_MARK_STEP := 13.0
+const FORK_MARK_R := 4.0
 ## Sonar do farol escolhido: anéis que abrem a cada SONAR_PERIOD s; luz que corre na rota aberta.
 const SONAR_PERIOD := 1.6
 const SONAR_RINGS := 2
@@ -67,11 +73,15 @@ var _ring: Texture2D
 var _back: Button
 var _title: Label
 var _node_buttons: Dictionary = {}
+## Lados da Bifurcação feitos ({id da m2: [&"calm", ...]}), relido a cada on_show.
+var _forks: Dictionary = {}
 var _card: PanelContainer
 var _card_box: VBoxContainer
 var _card_title: Label
 var _card_stars: Array[Label] = []
 var _card_best: Label
+## Linha da Bifurcação no cartão (só nas m2).
+var _card_fork: Label
 var _card_play: Button
 var _target: float = -1.0
 ## Missão a centralizar assim que a tela tiver tamanho (o primeiro on_show vem antes do layout).
@@ -177,6 +187,10 @@ func _build_card() -> void:
 		_card_stars.append(star)
 	_card_best = UiTheme.label("", UiTheme.FONT_SIZE, UiTheme.TEXT_DIM, true)
 	_card_box.add_child(_card_best)
+	_card_fork = UiTheme.label("", UiTheme.SMALL_SIZE, UiTheme.TEXT_DIM, true)
+	_card_fork.name = "ForkLine"
+	_card_fork.visible = false
+	_card_box.add_child(_card_fork)
 	_card_play = Button.new()
 	_card_play.name = "PlayMission"
 	_card_play.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN + 10.0)
@@ -233,6 +247,10 @@ func on_show(app: Node) -> void:
 		var b: Button = _node_buttons[n["id"]]
 		b.disabled = not is_open(n["id"])
 		b.icon = lock if b.disabled else null
+	_forks.clear()
+	for n: Dictionary in Economy.CAMPAIGN:
+		if ForkRecord.forked(String(n["id"])):
+			_forks[n["id"]] = ForkRecord.sides(SaveManager.data, String(n["id"]))
 	_focus_y = float(focus["y"])
 	_select(focus["id"])
 	_plan_flight()
@@ -374,8 +392,23 @@ func _update_card() -> void:
 		_card_best.text += "\n" + tr("map.route_" + String(n["route"]))
 	elif n["kind"] == &"secret":
 		_card_best.text += "\n" + tr("map.secret_hint")
+	_update_fork_line(mission)
 	_card_play.disabled = not is_open(selected)
 	_card_play.text = tr("boot.play").to_upper() if is_open(selected) else tr("map.locked")
+
+
+## "Bifurcação: ★ Corrente Calma · ☆ Corrente Funda" (★ lado feito); some fora das m2. Dourada com os dois feitos.
+func _update_fork_line(mission: Dictionary) -> void:
+	_card_fork.visible = SimFork.has_fork(mission)
+	if not _card_fork.visible:
+		return
+	var done := ForkRecord.sides(SaveManager.data, String(selected))
+	var parts := PackedStringArray()
+	for branch: StringName in ForkRecord.BRANCHES:
+		parts.append(("★ " if branch in done else "☆ ") + tr("hud.fork_" + String(branch)))
+	_card_fork.text = "%s: %s" % [tr("map.fork"), "  ·  ".join(parts)]
+	_card_fork.add_theme_color_override("font_color", UiTheme.GOLD if done.size() == ForkRecord.BRANCHES.size()
+			else UiTheme.TEXT)
 
 
 func _layout() -> void:
@@ -388,7 +421,7 @@ func _layout() -> void:
 	var width := minf(safe.size.x - 16.0, 340.0)
 	# Rótulos com quebra precisam da largura antes do cálculo da altura do cartão.
 	var inner := width - 24.0
-	for label: Label in [_card_title, _card_chapter, _card_best] + _card_stars:
+	for label: Label in [_card_title, _card_chapter, _card_best, _card_fork] + _card_stars:
 		label.custom_minimum_size.x = inner
 	_card.size = Vector2(width, 0)
 	_card.reset_size()
@@ -760,6 +793,8 @@ func draw_map(ci: CanvasItem) -> void:
 			col = Color(UiTheme.GOLD, 0.75 * pulse)
 			r = 58.0
 		ci.draw_texture_rect(_glow, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+		if open and n["kind"] != &"secret" and _forks.has(n["id"]):
+			_draw_fork_marks(ci, c + Vector2(0.0, NODE_SIZE * 0.5 + FORK_MARK_GAP), _forks[n["id"]])
 	# 4: bolhas de primeiro plano (fator 1,35), redondas e suaves.
 	for i: int in range(40):
 		var y := screen_y(40.0 + i * 95.0, FACTORS[4])
@@ -772,6 +807,32 @@ func draw_map(ci: CanvasItem) -> void:
 	var head := safe.position.y + HEADER
 	ci.draw_rect(Rect2(0, 0, w, head), Color(UiTheme.ABYSS, 0.72))
 	ci.draw_rect(Rect2(0, head, w, 1.0), Color(UiTheme.CYAN, 0.3))
+
+
+## Losangos da Bifurcação embaixo do farol de uma m2: menta (Calma) à esquerda e violeta (Funda) à direita, cheios
+## no lado feito e só o contorno no que falta, com sombra escura para ler sobre qualquer estrato.
+func _draw_fork_marks(ci: CanvasItem, at: Vector2, done: Array) -> void:
+	for i: int in range(ForkRecord.BRANCHES.size()):
+		var branch := ForkRecord.BRANCHES[i]
+		var c := at + Vector2((float(i) - 0.5) * FORK_MARK_STEP, 0.0)
+		var r := FORK_MARK_R
+		var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+		var shadow := PackedVector2Array()
+		for p: Vector2 in pts:
+			shadow.append(c + (p - c) * 1.6)
+		ci.draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.85))
+		var color: Color = HudDepthGauge.FORK_COLORS[branch]
+		if branch in done:
+			ci.draw_colored_polygon(pts, color)
+		else:
+			var loop := pts.duplicate()
+			loop.append(pts[0])
+			ci.draw_polyline(loop, color, 1.5, true)
+
+
+## Lados da Bifurcação feitos por m2 (lido do perfil a cada vez que a Carta abre).
+func fork_marks() -> Dictionary:
+	return _forks
 
 
 ## Camada aditiva por cima da rota: luzes que sobem pelos traços abertos até cada farol e o sonar do

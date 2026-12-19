@@ -42,6 +42,10 @@ são os mais agudos ou "8 bits" que tocam na partida (medidas em tools/mix_alert
                   plano .ai/09 item P; GoldenCurrentFx): o glissando de harpa que a abre, o sino de cada peixe-luz
                   acertado (o jogo sobe um grau por peixe), o arpejo da CORRENTE PERFEITA, os dois sinos do fim parcial
                   e o brilho de cada compasso da variação clara da trilha. Em Ré, afinados no jogo para o tom da trilha.
+  - fx_fork_calm, fx_fork_deep  a Bifurcação (1.45, plano .ai/09 item S; ForkFx): a linha dos portões passa e o
+                  ramo está escolhido. Calma: a água que abre para cima (ruído de 300 Hz a 1,2 kHz) com Mi5 e Lá5 de
+                  sino macio (quarta, leve); 0,9 s. Funda: o mergulho (baque de Ré2 descendo uma quarta, ronco grave
+                  que fecha) com Ré4 e Lá3 de sino escuro por cima; 1,2 s. Os dois sem nada acima de 3 kHz.
   - fx_tally_tick, fx_tally_tone  a chegada com contagem (1.43, plano .ai/09 item R; ArrivalTally): o tique dos
                   pontos somando (clique de madeira e Dó6 curto) e o tom que fecha cada linha (Sol4 que sobe um
                   semitom; o jogo sobe um grau da escala maior por linha e toca o placar final na oitava).
@@ -552,6 +556,39 @@ def golden_shimmer() -> np.ndarray:
 
 SOUNDS.update({"golden_start": golden_start, "golden_hit": golden_hit, "golden_perfect": golden_perfect,
                "golden_end": golden_end, "golden_shimmer": golden_shimmer})
+
+# ---------------------------------------------------------------- 1.45: a Bifurcação (plano .ai/09, item S)
+
+def fork_calm() -> np.ndarray:
+    """Corrente Calma escolhida: uma vaga de ar que abre de 300 Hz a 1,2 kHz e assenta (a água abrindo caminho para
+    cima) e dois sinos macios, Mi5 e Lá5 (uma quarta: leve, sem tensão); 0,9 s."""
+    total = 0.9
+    t = times(total)
+    swell = np.sin(np.pi * np.minimum(t / total, 1.0)) ** 1.6
+    cut = 300.0 + 900.0 * np.sin(np.pi * np.minimum(t / 0.75, 1.0)) ** 2
+    air = svf(noise(total, 1451), cut, 0.8, "band") * swell
+    y = bus([(air, -4.0), (soft_bell(659.3, 0.6, 0.2), -3.0, 0.04), (soft_bell(880.0, 0.7, 0.26), -4.0, 0.14),
+             (tone(220.0, total, (1.0, 0.25)) * env(total, 0.1, 0.35, 0.2), -14.0)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 0.7, 0.16, 1452, 2400.0), 0.0)], total * 1000.0, 180.0, 1.0)
+
+
+def fork_deep() -> np.ndarray:
+    """Corrente Funda escolhida: o mergulho, um baque de Ré2 que desce uma quarta, ronco grave de ruído que fecha, e
+    Ré4 e Lá3 de sino escuro por cima (a quinta de baixo: profundo, com um fio de ameaça); 1,2 s."""
+    total = 1.2
+    t = times(total)
+    dive = osc(glide(73.4, 55.0, total, 0.7), total) * env(total, 0.01, 0.55, 0.2)
+    cut = 900.0 * np.exp(-t / 0.35) + 160.0
+    rumble = svf(noise(total, 1453), cut, 0.6) * env(total, 0.02, 0.5, 0.15)
+    y = bus([(boom(0.6, 70.0, 40.0, 0.2, 1454), -6.0), (dive, -6.0), (rumble, -6.0),
+             (soft_bell(293.7, 0.9, 0.32), -4.0, 0.05), (soft_bell(220.0, 1.0, 0.4), -6.0, 0.16)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 1.0, 0.2, 1455, 2000.0), 0.0)], total * 1000.0, 220.0, 2.0)
+
+
+SOUNDS.update({"fork_calm": fork_calm, "fork_deep": fork_deep})
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()

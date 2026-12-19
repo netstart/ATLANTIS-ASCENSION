@@ -27,6 +27,14 @@ const POWER_CROWD := 40
 ## dos coletáveis comuns (correr atrás do mensageiro não pode fazer perder a bomba que cai do chefe).
 const RESCUE_REACH := 200.0
 const RESCUE_PULL := 0.015
+## Bifurcação (SimFork): passos antes da linha em que o portão escolhido passa na frente do cardume da Corrente Dourada
+## (antes disso, com peixe à vista, o bot ainda caça os peixes).
+const FORK_COMMIT := 150
+
+## Ramo que o bot procura na Bifurcação: &"calm", &"deep" ou &"" (pela paridade da semente da partida: par Calma,
+## ímpar Funda; assim o tests/boss_timing.gd cobre os dois ramos com as sementes 7 e 8). Só puxa o alvo para o meio
+## do portão: o perigo das balas continua mandando.
+var fork_pref: StringName = &""
 
 var _dirs: Array[Vector2] = []
 
@@ -78,6 +86,9 @@ func decide(sim: Sim) -> SimInput:
 		reach = maxf(reach, me.distance_to(c))
 	var view := _view(sim, me, reach, near, near_vel, near_r)
 	var target_x := _target_x(sim)
+	var gate := fork_target(sim)
+	if gate >= 0.0:
+		target_x = gate
 	var home_y := HOME_Y + sim.field.y - Playfield.FIELD.y
 	# Acima do chefe (subiu atrás de um prêmio antes de ele chegar) o tiro não pega e a zona de contato tranca a
 	# volta: contorna pelo lado mais perto e desce com mais vontade.
@@ -260,6 +271,24 @@ func _target_x(sim: Sim) -> float:
 			best_y = e.pos.y
 			best = e.pos.x
 	return best
+
+
+## Ramo que este bot quer nesta partida.
+func fork_wish(sim: Sim) -> StringName:
+	if fork_pref != &"":
+		return fork_pref
+	return SimFork.CALM if posmod(sim.run_seed, 2) == 0 else SimFork.DEEP
+
+
+## Meio do portão desejado com a janela da Bifurcação aberta (-1 fora dela ou ainda caçando o cardume dourado).
+func fork_target(sim: Sim) -> float:
+	var fork := sim.stage.fork
+	if not fork.open():
+		return -1.0
+	if sim.stage.golden.active() and fork.decide_frame - sim.stage.frame > FORK_COMMIT:
+		return -1.0
+	var left := fork.left_branch == fork_wish(sim)
+	return sim.field.x * (0.25 if left else 0.75)
 
 
 func _pickup_pull(c: Vector2, view: Dictionary) -> float:

@@ -13,7 +13,7 @@ const BACKUP_PATH := "user://save.bak"
 const TEMP_PATH := "user://save.tmp"
 ## Arquivos dos testes (use_test_files): o save do jogador nunca é tocado.
 const TEST_PATHS := ["user://test_save.json", "user://test_save.bak", "user://test_save.tmp"]
-const VERSION := 5
+const VERSION := 6
 ## Moedas do jogo (plano mestre 4.9). Pérolas de Maré só compram cosméticos.
 const CURRENCIES: Array[String] = ["credits", "orichalcum", "pearls"]
 
@@ -60,6 +60,8 @@ static func default_profile() -> Dictionary:
 		"ascent": {},
 		# Maestria da arma (WeaponMastery): abates de cada arma principal, para sempre ({"pulsar": 340, ...}).
 		"mastery": {},
+		# Bifurcação da m2 (ForkRecord): lados já feitos por missão ({"c3m2": ["calm", "deep"]}).
+		"forks": {},
 	}
 
 
@@ -91,6 +93,8 @@ func load_profile() -> void:
 ## não vê o voo de nós antigos, só dos que abrirem daqui em diante.
 ## v4 -> v5: "mastery" (Maestria da arma, WeaponMastery), vazio: os abates antigos não tinham arma registrada, então
 ## toda arma começa no nível 1 (o total de abates da carreira em "stats" continua o mesmo).
+## v5 -> v6: "forks" (lados da Bifurcação já feitos em cada m2, ForkRecord), vazio: a bifurcação é nova, nenhum lado
+## foi feito antes dela; entrada que não seja dicionário de listas é limpa por ForkRecord.clean.
 static func migrate(old: Dictionary) -> Dictionary:
 	var seen_nodes: bool = old.get("seen") is Dictionary and (old["seen"] as Dictionary).has("nodes")
 	_fill_missing(old, default_profile())
@@ -98,6 +102,7 @@ static func migrate(old: Dictionary) -> Dictionary:
 		old["seen"]["nodes"] = MapFlight.open_nodes(old)
 	if not old["mastery"] is Dictionary:
 		old["mastery"] = {}
+	old["forks"] = ForkRecord.clean(old["forks"])
 	# "consent" (1.17-1.18.0) nunca foi lido: a escolha de consentimento é guardada pelo próprio UMP do Google.
 	old.erase("consent")
 	# "Apoiar" simulado de antes do catálogo (só "supporter"): vira a compra "support".

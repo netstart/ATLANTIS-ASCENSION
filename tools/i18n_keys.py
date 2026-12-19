@@ -66,6 +66,10 @@ EXTRA = [f"credits.section_{s}" for s in ("art", "music", "sfx", "fonts", "tech"
     f"store.premium_lore_{s}" for s in ("hippocampus", "nereid", "amphitrite")] + [
     f"store.{c}_{k}" for c in ("pearls", "credits") for k in ("section", "intro", "note", "buy")] + [
     f"section.{p.stem}.{n}" for p in sorted((ROOT / "data" / "stages").glob("*.json")) for n in range(1, 5)] + [
+    f"section.c{c}m2.3{b}" for c in range(1, 11) for b in ("c", "d")] + [
+    # Bifurcação (1.45): placas do HUD (HudFork) e a linha da Carta montam a chave pelo ramo.
+    f"hud.fork_{x}{b}" for b in ("calm", "deep") for x in ("", "gate_")] + [
+    f"hud.fork_{b}_desc" for b in ("calm", "deep")] + [
     f"mastery.reward_{r}" for r in ("trail", "impact", "tint", "master")]
 
 

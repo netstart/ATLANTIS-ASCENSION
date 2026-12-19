@@ -141,8 +141,12 @@ static func summary(result: Dictionary, mission: Dictionary) -> Dictionary:
 	var bosses := int(result.get("bosses", -1))
 	var boss_n := 0
 	var starts: Array[float] = []
+	# Bifurcação da m2 (1.45, SimFork): só o ramo que a partida rodou (sem escolha, o calmo, como o roteiro antigo).
+	var fork := StringName(String(result.get("fork", "")))
 	for ev: Variant in mission.get("events", []):
 		var e := ev as Dictionary
+		if not SimFork.runs(e, fork):
+			continue
 		var op := String(e.get("op", ""))
 		var at := clampf(float(e.get("t", 0.0)) / length, 0.0, 1.0)
 		if op == "section":

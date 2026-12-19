@@ -40,7 +40,8 @@ func run_unit(check: Callable) -> void:
 static func bounds_of(mission: Dictionary) -> Array[float]:
 	var out: Array[float] = []
 	for ev: Variant in mission.get("events", []):
-		if String((ev as Dictionary)["op"]) == "section":
+		# Bifurcação (1.45): o trecho III da m2 vem nos dois ramos, no mesmo instante; conta o do lado calmo.
+		if String((ev as Dictionary)["op"]) == "section" and SimFork.runs(ev, SimFork.CALM):
 			out.append(float((ev as Dictionary)["t"]))
 	out.append(float(mission.get("length_s", 0.0)))
 	return out
@@ -58,6 +59,9 @@ func _scripts(check: Callable) -> void:
 		var times := {}
 		for ev: Variant in events:
 			var e := ev as Dictionary
+			# Bifurcação (1.45): a m2 é conferida no lado calmo (a Funda tem a Muralha extra; tests/fork_tests.gd).
+			if not SimFork.runs(e, SimFork.CALM):
+				continue
 			var t := float(e["t"])
 			match String(e["op"]):
 				"section":
@@ -73,7 +77,8 @@ func _scripts(check: Callable) -> void:
 		var order := sections.size() == 4 and float(sections[0]["t"]) == 0.0
 		for k: int in range(sections.size()):
 			var s := sections[k]
-			order = order and int(s["index"]) == k and String(s["name_key"]) == "section.%s.%d" % [id, k + 1] \
+			var tail := "3c" if s.has("branch") else str(k + 1)
+			order = order and int(s["index"]) == k and String(s["name_key"]) == "section.%s.%s" % [id, tail] \
 					and (k == 0 or float(s["t"]) > float(sections[k - 1]["t"]))
 		if not order:
 			bad.append("%s: trechos %s" % [id, sections])

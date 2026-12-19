@@ -913,3 +913,13 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   impacto) sem perder legibilidade, barra subindo no resultado e faixa no hangar. `game.gd` dividido
   (`game_cues.gd`). `boss_timing` semente 7: todas vencidas, todas abaixo de 330 s. Testes: `resonance_tests`,
   `resonance_view_tests`, `golden_current_tests`, `golden_current_view_tests`, `mastery_tests`.
+- ✅ `1.45.0` Bifurcação e melhor momento (plano `.ai/09`, itens S e T). Bifurcação em toda m2
+  (`scripts/sim/sim_fork.gd`, `SimRevision` 15, réplica rev-14 c3m2): portões de pedra no trecho III; o lado do campo
+  em que a nave está quando a linha passa escolhe "Corrente Calma" (esquerda) ou "Corrente Funda" (direita: Muralha
+  extra e pérolas ×1,5); no cooperativo decide a nave 1. Placas no HUD com contagem, véu na metade atual, sons próprios
+  e losangos na Carta (save versão 6 com `forks`). Bot escolhe pela semente; `boss_timing` sementes 7 e 8: 20 de 20
+  vencidas sem dano, de 208 a 298 s. Melhor momento no resultado (`scripts/game/moment_recorder.gd`, opção A: anel
+  de instantâneos da vista a cada 2 passos, 2,5 s antes e 1,5 s depois do pico, 2,3 MB com 1.000 balas, até 6 MB):
+  cartão com clipe de 4 s da maior corrente, golpe final, Corrente Dourada ou raspão, legenda, repetir e pular; toca
+  só quando o cartão está visível. Sem mudar a Sim. Testes: `fork_tests`, `fork_view_tests`, `best_moment_tests`,
+  `best_moment_view_tests`, `layout_tests`.

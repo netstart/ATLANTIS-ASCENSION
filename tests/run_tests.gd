@@ -25,6 +25,8 @@ const MusicTests := preload("res://tests/music_tests.gd")
 const SeaStateTests := preload("res://tests/sea_state_tests.gd")
 const ResonanceTests := preload("res://tests/resonance_tests.gd")
 const GoldenCurrentTests := preload("res://tests/golden_current_tests.gd")
+const BestMomentTests := preload("res://tests/best_moment_tests.gd")
+const ForkTests := preload("res://tests/fork_tests.gd")
 const ScriptGate := preload("res://tests/script_gate.gd")
 const SEMVER := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
 
@@ -108,6 +110,9 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: Ressonância", "weight": 6.0, "run": func(c: Callable) -> void: ResonanceTests.new().run_unit(c)},
 		{"name": "Regras: Corrente Dourada", "weight": 2.0,
 				"run": func(c: Callable) -> void: GoldenCurrentTests.new().run_unit(c)},
+		{"name": "Regras: melhor momento", "weight": 2.0,
+				"run": func(c: Callable) -> void: BestMomentTests.new().run_unit(c)},
+		{"name": "Regras: Bifurcação", "weight": 3.0, "run": func(c: Callable) -> void: ForkTests.new().run_unit(c)},
 	]
 
 

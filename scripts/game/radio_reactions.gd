@@ -320,7 +320,8 @@ static func quiet_ahead(s: Sim, frames: int) -> bool:
 		var ev := st.events[i] as Dictionary
 		if float(ev.get("t", 0.0)) * 60.0 - st.frame > frames:
 			break
-		if String(ev.get("op", "")) in AHEAD_OPS:
+		# Ramo da Bifurcação que não foi o escolhido nunca chega; antes da escolha, os dois contam.
+		if String(ev.get("op", "")) in AHEAD_OPS and (st.fork.branch == &"" or SimFork.runs(ev, st.fork.branch)):
 			return false
 	var goals := s.objectives
 	if goals.enabled and goals.current.is_empty() and goals.next < goals.schedule.size():

@@ -74,9 +74,10 @@ func step(sim: Sim) -> void:
 		peak = maxi(peak, next)
 
 
-## Uma pérola recolhida (Sim.collect): vale os décimos do estado de agora.
-func on_pearl() -> void:
-	tenths += TENTHS[state]
+## Uma pérola recolhida (Sim.collect): vale os décimos do estado de agora. `deep`: dentro da Corrente Funda (revisão
+## 15, SimFork.deep_now), ×1,5 por cima do estado, arredondado para baixo (décimos inteiros: 15, 16, 18, 19 e 22).
+func on_pearl(deep: bool = false) -> void:
+	tenths += floori(TENTHS[state] * SimFork.DEEP_PEARLS) if deep else TENTHS[state]
 
 
 ## Pérolas da recompensa (Sim.result, "pearls"): os décimos arredondados para baixo; antes da revisão 13, as cruas.

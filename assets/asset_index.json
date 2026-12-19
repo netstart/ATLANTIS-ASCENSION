@@ -2796,6 +2796,18 @@
   "sha256": "836611da87e9d09ba744ebd3963545fd1f52dd47955245339194b197169c3644"
  },
  {
+  "file": "assets/audio/sfx/fx_fork_calm.ogg",
+  "source": "atlantis-mix/alerts/fx_fork_calm.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "f9fcb255f75f87a57085bc1d79239a37ba96270262278e2f6d7066dec88214b5"
+ },
+ {
+  "file": "assets/audio/sfx/fx_fork_deep.ogg",
+  "source": "atlantis-mix/alerts/fx_fork_deep.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "6591bdb02272b48bfb260c9424c4a241d4f49f9cabda92d051f5734f3afba0bf"
+ },
+ {
   "file": "assets/audio/sfx/fx_glass_crack.ogg",
   "source": "atlantis-mix/alerts/fx_glass_crack.ogg",
   "license_id": "atlantis_power_sfx",

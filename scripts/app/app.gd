@@ -48,6 +48,8 @@ static var today_override: String = ""
 var current: StringName = &""
 var game: Game
 var last_result: Dictionary = {}
+## Clipe do melhor momento da última fase (MomentCard no resultado); fora do resultado, que vai para o save.
+var last_moment: MomentClip
 ## Corrida de um modo (Arcade, Boss Rush, Diário, Sobrevivência) ou &"" na campanha; &"practice" não paga.
 var run_mode: StringName = &""
 var run_queue: Array[Dictionary] = []
@@ -353,6 +355,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 	var mission_id := StringName(String(result.get("mission", "")))
 	var recording := game.recording
 	var ascent_key := game.ascent_key
+	last_moment = game.best_moment()
 	game.queue_free()
 	game = null
 	_layer.visible = true
@@ -387,6 +390,9 @@ func _on_mission_finished(result: Dictionary) -> void:
 	# Antes da fila da corrida: no Arcade e na Segunda Maré a vitória no meio da corrida também grava.
 	AscentRecord.record(SaveManager.data, ascent_key, float(result.get("progress", 0.0)),
 			bool(result.get("cleared", false)))
+	# Lado da Bifurcação da m2 (ForkRecord): só quando a partida grava a subida (nunca no replay, no bot nem na
+	# convidada do coop LAN). A tela de resultado sabe se o lado é novo por "fork_new".
+	result["fork_new"] = not ascent_key.is_empty() and ForkRecord.record(SaveManager.data, result)
 	run_score += int(result.get("score", 0))
 	if run_mode not in [&"", &"practice"] and bool(result.get("cleared", false)) and not run_queue.is_empty():
 		if run_mode == &"coop_lan" and lan.state != LanSession.State.PLAYING:

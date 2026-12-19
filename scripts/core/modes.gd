@@ -81,8 +81,13 @@ static func waves_of(mission: Dictionary) -> Array[Dictionary]:
 	for ev: Variant in mission.get("events", []):
 		var e := ev as Dictionary
 		# Sem glifos nem as ondas das Muralhas (1.40, "wall"): a muralha é o pico escrito de um trecho, com aviso;
-		# solta num remix, viraria uma parede sem aviso.
-		if String(e.get("op", "")) == "wave" and String(e.get("enemy", "")) != "glyph" and not bool(e.get("wall", false)):
+		# solta num remix, viraria uma parede sem aviso. Da Bifurcação da m2 (1.45, SimFork) só o ramo calmo entra,
+		# sem a marca: no remix não há garfo, e os dois ramos juntos dobrariam o trecho III no sorteio.
+		if String(e.get("op", "")) == "wave" and String(e.get("enemy", "")) != "glyph" and not bool(e.get("wall", false)) \
+				and SimFork.runs(e, SimFork.CALM):
+			if e.has("branch"):
+				e = e.duplicate()
+				e.erase("branch")
 			out.append(e)
 	return out
 
