@@ -56,6 +56,8 @@ const SUPREME_BANNER_SECONDS := 1.1
 
 var layout := {}
 var safe := Rect2()
+## Faixa livre do campo (sem o Profundímetro e a pilha de botões): a contagem da chegada (ArrivalTally) fica nela.
+var free_lane := Rect2()
 ## Convidada do coop LAN: a arma e a pilha de botões seguem a ala (casco, bombas e medidores são do par).
 var guest: bool = false
 
@@ -538,6 +540,7 @@ func _place_depth(field: Rect2) -> void:
 	_tracker.place(lane, _portrait_mode, left, _side_panel.get_rect().end.y)
 	var stack := _btn + 6.0 if _portrait_mode else 8.0
 	_hint.place(field, lane.position.x + (4.0 if left else stack), lane.end.x - (stack if left else 4.0))
+	free_lane = Rect2(lane.position.x + (4.0 if left else stack), lane.position.y, lane.size.x - stack - 4.0, lane.size.y)
 	# Faixa dos trechos: logo abaixo do placar e da pausa (no PC, no alto do campo); o resto desce ela no quadro.
 	var strip := maxf(maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y), _gain.bottom(0.0)) \
 			if _portrait_mode else field.position.y
@@ -1070,6 +1073,11 @@ func fade_actions() -> void:
 	_outro = true
 	for node: CanvasItem in [_special, _bomb, _power, _turbo, _tide, _weapon, _weapon_pips, _power_name]:
 		node.create_tween().tween_property(node, "modulate:a", 0.0, 0.3)
+
+
+## O placar do alto (a contagem da chegada o apaga enquanto soma no dela).
+func score_label() -> Label:
+	return _score
 
 
 func turbo_button() -> Button:

@@ -236,6 +236,7 @@ static func toggle_wing(profile: Dictionary, wing: StringName, wings: Array) -> 
 
 ## Carga levada para a missão (Sim.setup): aeronave escolhida, nível, secundária, asas, dificuldade.
 ## "ship_level" só veste a nave (ShipLivery); o bônus do nível vai em "damage" e "hull".
+## "mastery" (WeaponMastery.levels) só veste o tiro de cada arma principal: a Sim não lê.
 static func loadout(profile: Dictionary) -> Dictionary:
 	var sel: Dictionary = profile["selected"]
 	var ship := StringName(String(sel.get("ship", "falcon")))
@@ -247,7 +248,8 @@ static func loadout(profile: Dictionary) -> Dictionary:
 			"speed": 0.0, "difficulty": String(sel.get("difficulty", "normal")),
 			"bombs": int(district_bonus(profile, &"bombs")), "abyss_records": abyss_records(profile),
 			"memory_lane": int((profile.get("boss_memory", {}) as Dictionary).get("lane", -1)),
-			"cosmetic": String(sel.get("cosmetic", "")), "ship_level": ship_level(profile, ship)}
+			"cosmetic": String(sel.get("cosmetic", "")), "ship_level": ship_level(profile, ship),
+			"mastery": WeaponMastery.levels(profile)}
 
 
 ## Registros Abissais: missões secretas já concluídas.

@@ -58,6 +58,17 @@ var overdrive: int = 0
 var drones: Array[Vector2] = []
 ## Rastro da nave (só quando ela se move; mais recente no fim), que os drones de escolta seguem em fila.
 var trail: Array[Vector2] = []
+## Ressonância da fase (revisão 14, SimResonance): nível, fração do anel atual (0..1) e as melhorias dela. Com os
+## valores neutros (1, 1 e 0) a nave atira e coleta como antes.
+var resonance: int = 0
+var essence_frac: float = 0.0
+## Cadência: multiplica a do tiro principal (WeaponFire._interval, com o resto acumulado em fire_carry).
+var cadence: float = 1.0
+var fire_carry: float = 0.0
+## Largura do tiro: leque do Pulsar, abertura do Plasma, espaço entre os trilhos e largura do feixe.
+var spread: float = 1.0
+## Ímã próprio (soma ao das bênçãos na nave 1; a ala só tem o dela).
+var magnet: float = 0.0
 
 
 func setup(p_ship: Dictionary, sensitivity: float) -> void:

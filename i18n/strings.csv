@@ -232,6 +232,8 @@ dialogue.react_comeback,Peguei de volta. Ninguém tira isso de mim.,Got it back.
 dialogue.react_first_drone,Atlante na escolta! Agora tem quem cubra sua asa.,Atlantean on escort! Someone's covering your wing now.,¡Atlante en la escolta! Ahora alguien cubre tu ala.,Atlanter in der Eskorte! Jetzt deckt jemand deine Flanke.,Atlante en escorte ! Quelqu'un couvre ton aile.,Атлант в эскорте! Теперь твоё крыло прикрыто.,Atlantis mengawal! Kini ada yang melindungi sayapmu.,アトランティス人が護衛に！翼を守ってくれる。,아틀란티스인 호위 합류! 이제 날개를 지켜줄 거야.,亞特蘭提斯人加入護航！有人掩護你的側翼了。,亚特兰蒂斯人加入护航！有人掩护你的侧翼了。
 dialogue.react_first_drone_thalassa,Um dos meus voa com você agora. Obrigada.,One of my people flies with you now. Thank you.,Uno de los míos vuela contigo ahora. Gracias.,Einer der Meinen fliegt jetzt mit dir. Danke.,L'un des miens vole avec toi maintenant. Merci.,Один из моих теперь летит с тобой. Спасибо.,Salah satu kaumku kini terbang bersamamu. Terima kasih.,私の同胞が今、あなたと飛んでいる。ありがとう。,내 동족이 이제 너와 함께 날아. 고마워.,我的族人如今與你同飛。謝謝你。,我的族人如今与你同飞。谢谢你。
 dialogue.react_ghost_ahead,"Ritmo de recorde, piloto. O Fantasma ficou para trás.","Record pace, pilot. The ghost is behind you.","Ritmo de récord, piloto. El fantasma quedó atrás.","Rekordtempo, Pilotin. Der Geist liegt hinter dir.","Rythme de record, pilote. Le fantôme est derrière toi.","Рекордный темп, пилот. Призрак позади.","Kecepatan rekor, pilot. Hantunya tertinggal di belakang.",記録ペースだ、パイロット。ゴーストは後ろだ。,"기록 페이스야, 파일럿. 유령은 뒤처졌어.",紀錄級的節奏，飛行員。幽靈被甩在後面了。,纪录级的节奏，飞行员。幽灵被甩在后面了。
+dialogue.react_golden_perfect,Corrente perfeita! Nenhum peixe-luz escapou.,Perfect current! Not one lightfish got away.,¡Corriente perfecta! No escapó ni un pez de luz.,Perfekte Strömung! Kein Lichtfisch ist entkommen.,Courant parfait ! Pas un poisson-lumière n'a filé.,Идеальное течение! Ни одна светорыба не ушла.,Arus sempurna! Tak satu ikan cahaya pun lolos.,パーフェクト海流！光の魚は一匹も逃げなかった。,퍼펙트 해류! 빛물고기 하나도 놓치지 않았어.,完美洋流！沒有一條光之魚溜走。,完美洋流！没有一条光之鱼溜走。
+dialogue.react_golden_perfect_thalassa,O cardume inteiro dançou com você. Atlântida ainda canta.,The whole school danced with you. Atlantis still sings.,Todo el cardumen bailó contigo. La Atlántida aún canta.,Der ganze Schwarm hat mit dir getanzt. Atlantis singt noch.,Tout le banc a dansé avec toi. L'Atlantide chante encore.,Вся стая танцевала с тобой. Атлантида ещё поёт.,Seluruh kawanan menari bersamamu. Atlantis masih bernyanyi.,群れがみんな君と踊った。アトランティスはまだ歌っている。,떼 전체가 너와 춤췄어. 아틀란티스는 아직 노래해.,整個魚群都與你共舞。亞特蘭提斯仍在歌唱。,整个鱼群都与你共舞。亚特兰蒂斯仍在歌唱。
 dialogue.react_grazes,Raspando nas balas… é assim que eu gosto.,Skimming the bullets… just how I like it.,Rozando las balas… así me gusta.,Haarscharf an den Kugeln… genau so mag ich's.,Frôler les balles… c'est comme ça que j'aime.,Впритирку к пулям… вот так я люблю.,Menyerempet peluru… begini yang kusuka.,弾をかすめて…これが好きなの。,총알을 스치며… 이게 내 스타일이지.,擦著子彈飛…我就喜歡這樣。,擦着子弹飞…我就喜欢这样。
 dialogue.react_guardian_down,"Guardião no chão! Caminho livre, por enquanto.","Guardian down! The way is clear, for now.","¡Guardián abatido! Camino libre, por ahora.","Wächter gefallen! Der Weg ist frei, vorerst.","Gardien abattu ! La voie est libre, pour l'instant.","Страж повержен! Путь свободен, пока что.","Penjaga tumbang! Jalan aman, untuk sementara.",ガーディアン撃破！ひとまず道は開けた。,수호자 격추! 일단은 길이 열렸어.,守護者倒下！暫時暢通無阻。,守护者倒下！暂时畅通无阻。
 dialogue.react_kills,"Já perdi a conta dos abates. O Protocolo, não.",I've lost count of the kills. The Protocol hasn't.,"Ya perdí la cuenta de los derribos. El Protocolo, no.",Ich habe die Abschüsse nicht mehr gezählt. Das Protokoll schon.,J'ai perdu le compte des abattages. Pas le Protocole.,Я сбилась со счёта. Протокол — нет.,Aku sudah lupa hitungan. Protokol tidak.,撃墜数はもう数えてない。プロトコルは数えてるけど。,격추 수는 이미 잊었어. 프로토콜은 아니겠지만.,我早就數不清擊落多少了。協議可沒忘。,我早就数不清击落多少了。协议可没忘。
@@ -287,6 +289,7 @@ enemy.coral_turret,Torre de Coral,Coral Turret,Torre de Coral,Korallenturm,Toure
 enemy.glass_siren,Sereia de Vidro,Glass Siren,Sirena de Cristal,Glassirene,Sirène de Verre,Стеклянная сирена,Siren Kaca,硝子のセイレーン,유리 세이렌,玻璃海妖,玻璃海妖
 enemy.glyph,Glifo,Glyph,Glifo,Glyphe,Glyphe,Глиф,Glif,グリフ,글리프,符文,符文
 enemy.gold_lance,Lança Dourada,Gold Lance,Lanza Dorada,Goldlanze,Lance d'Or,Золотое копьё,Tombak Emas,黄金の槍,황금 창,黃金長槍,黄金长枪
+enemy.golden_fish,Peixe-luz dourado,Golden lightfish,Pez de luz dorado,Goldener Lichtfisch,Poisson-lumière doré,Золотая светорыба,Ikan cahaya emas,黄金の光魚,황금 빛물고기,金色光之魚,金色光之鱼
 enemy.herald,Arauto,Herald,Heraldo,Herold,Héraut,Глашатай,Bentara,伝令,전령,傳令,传令
 enemy.hunter,Caçador,Hunter,Cazador,Jäger,Chasseur,Охотник,Pemburu,ハンター,사냥꾼,獵手,猎手
 enemy.ice_fan,Leque de Gelo,Ice Fan,Abanico de Hielo,Eisfächer,Éventail de Glace,Ледяной веер,Kipas Es,氷扇,얼음 부채,冰扇,冰扇
@@ -340,9 +343,9 @@ hangar.equip,Equipar,Equip,Equipar,Ausrüsten,Équiper,Установить,Pasa
 hangar.equipped,Equipada,Equipped,Equipada,Ausgerüstet,Équipée,Установлено,Terpasang,装備中,장착됨,已裝備,已装备
 hangar.level,Nível %d,Level %d,Nivel %d,Stufe %d,Niveau %d,Уровень %d,Level %d,Lv.%d,레벨 %d,等級 %d,等级 %d
 hangar.livery,Evolução da nave (%d de %d),Ship evolution (%d of %d),Evolución de la nave (%d de %d),Schiffsentwicklung (%d von %d),Évolution du vaisseau (%d sur %d),Эволюция корабля (%d из %d),Evolusi pesawat (%d dari %d),機体の進化（%d/%d）,기체 진화 (%d/%d),機體進化（%d/%d）,机体进化（%d/%d）
-hangar.livery_new,Evolução nova: %s,Upgrade unlocked: %s,Evolución nueva: %s,Neue Stufe: %s,Évolution débloquée : %s,Новое улучшение: %s,Evolusi baru: %s,進化解放：%s,진화 해금: %s,進化解鎖：%s,进化解锁：%s
 hangar.livery_next,Peça nova: %s,New part: %s,Pieza nueva: %s,Neues Teil: %s,Nouvelle pièce : %s,Новая деталь: %s,Komponen baru: %s,新パーツ：%s,새 부품: %s,新零件：%s,新部件：%s
 hangar.max,Nível máximo,Max level,Nivel máximo,Maximalstufe,Niveau max,Максимальный уровень,Level maksimum,最大レベル,최대 레벨,最高等級,最高等级
+hangar.rise_caption,NÍVEL %d · %s,LEVEL %d · %s,NIVEL %d · %s,STUFE %d · %s,NIVEAU %d · %s,УРОВЕНЬ %d · %s,LEVEL %d · %s,Lv.%d · %s,레벨 %d · %s,等級 %d · %s,等级 %d · %s
 hangar.secondary,Arma secundária,Secondary weapon,Arma secundaria,Sekundärwaffe,Arme secondaire,Доп. оружие,Senjata sekunder,サブウェポン,보조 무기,副武器,副武器
 hangar.title,Oficina,Workshop,Taller,Werkstatt,Atelier,Мастерская,Bengkel,工房,정비소,工坊,工坊
 hangar.upgrade,Melhorar · %s créditos,Upgrade · %s credits,Mejorar · %s créditos,Verbessern · %s Credits,Améliorer · %s crédits,Улучшить · %s кредитов,Tingkatkan · %s kredit,強化・%sクレジット,강화 · %s 크레딧,強化・%s 點數,强化・%s 点数
@@ -390,6 +393,12 @@ hud.formation,+FORMAÇÃO,+FORMATION,+FORMACIÓN,+FORMATION,+FORMATION,+СТРО
 hud.give_up,Encerrar,End run,Terminar,Beenden,Terminer,Завершить,Akhiri,終了,종료,結束,结束
 hud.glyph,Glifo %d de %d,Glyph %d of %d,Glifo %d de %d,Glyphe %d von %d,Glyphe %d sur %d,Глиф %d из %d,Glif %d dari %d,グリフ %d / %d,글리프 %d / %d,符文 %d / %d,符文 %d / %d
 hud.glyph_reset,Ordem errada. Os glifos se apagaram.,Wrong order. The glyphs went dark.,Orden incorrecto. Los glifos se apagaron.,Falsche Reihenfolge. Die Glyphen erlöschen.,Mauvais ordre. Les glyphes s'éteignent.,Не тот порядок. Глифы погасли.,Urutan salah. Glif padam.,順番が違う。グリフが消えた。,순서가 틀렸다. 글리프가 꺼졌다.,順序錯誤，符文熄滅了。,顺序错误，符文熄灭了。
+hud.golden_count,%d de %d peixes-luz,%d of %d lightfish,%d de %d peces de luz,%d von %d Lichtfischen,%d poissons-lumière sur %d,Светорыбы: %d из %d,%d dari %d ikan cahaya,光の魚 %d/%d,빛물고기 %d/%d,光之魚 %d/%d,光之鱼 %d/%d
+hud.golden_counter,Cardume %d/%d,School %d/%d,Cardumen %d/%d,Schwarm %d/%d,Banc %d/%d,Стая %d/%d,Kawanan %d/%d,群れ %d/%d,떼 %d/%d,魚群 %d/%d,鱼群 %d/%d
+hud.golden_hint,Acerte todo o cardume!,Hit the whole school!,¡Acierta a todo el cardumen!,Triff den ganzen Schwarm!,Touchez tout le banc !,Попади во всю стаю!,Tembak seluruh kawanan!,群れを全部撃て！,떼를 전부 맞혀라!,擊中整個魚群！,击中整个鱼群！
+hud.golden_orichalcum,+%d oricalco,+%d orichalcum,+%d oricalco,+%d Orichalkum,+%d orichalque,+%d орихалка,+%d orikalkum,オリハルコン+%d,오리하르콘 +%d,山銅 +%d,山铜 +%d
+hud.golden_perfect,Corrente perfeita,Perfect current,Corriente perfecta,Perfekte Strömung,Courant parfait,Идеальное течение,Arus sempurna,パーフェクト海流,퍼펙트 해류,完美洋流,完美洋流
+hud.golden_start,Corrente Dourada,Golden Current,Corriente Dorada,Goldene Strömung,Courant doré,Золотое течение,Arus Emas,黄金の海流,황금 해류,黃金洋流,黄金洋流
 hud.gravity_breach,GRAVITY BREACH!,GRAVITY BREACH!,¡GRAVITY BREACH!,GRAVITY BREACH!,GRAVITY BREACH !,ГРАВИПРОРЫВ!,GRAVITY BREACH!,グラビティ・ブリーチ！,중력 붕괴!,重力裂變！,重力裂变！
 hud.level_caption,NÍVEL %d · %s,LEVEL %d · %s,NIVEL %d · %s,STUFE %d · %s,NIVEAU %d · %s,УРОВЕНЬ %d · %s,LEVEL %d · %s,レベル %d · %s,레벨 %d · %s,等級 %d · %s,等级 %d · %s
 hud.log_found,Registro da Halcyon recuperado.,Halcyon log recovered.,Registro de la Halcyon recuperado.,Halcyon-Logbuch geborgen.,Journal de la Halcyon récupéré.,Запись «Халкиона» получена.,Catatan Halcyon ditemukan.,ハルシオンの記録を回収。,할시온의 기록 회수.,已回收翠鳥號日誌。,已回收翠鸟号日志。
@@ -401,6 +410,7 @@ hud.paused,Pausa,Paused,Pausa,Pause,Pause,Пауза,Jeda,ポーズ,일시정지
 hud.pod_bonus,+BÔNUS,+BONUS,+BONO,+BONUS,+BONUS,+БОНУС,+BONUS,+ボーナス,+보너스,+獎勵,+奖励
 hud.power,PODER,POWER,PODER,KRAFT,POUVOIR,СИЛА,KUASA,奥義,권능,奧義,奥义
 hud.quit,Sair da missão,Leave mission,Salir de la misión,Mission verlassen,Quitter la mission,Покинуть миссию,Keluar misi,ミッションを出る,임무 나가기,離開任務,离开任务
+hud.resonance_caption,RESSONÂNCIA %d,RESONANCE %d,RESONANCIA %d,RESONANZ %d,RÉSONANCE %d,РЕЗОНАНС %d,RESONANSI %d,共鳴 %d,공명 %d,共鳴 %d,共鸣 %d
 hud.restart,Recomeçar,Restart,Reiniciar,Neustart,Recommencer,Заново,Ulangi,やり直す,재시작,重來,重来
 hud.resume,Continuar,Resume,Continuar,Weiter,Reprendre,Продолжить,Lanjutkan,再開,계속,繼續,继续
 hud.revive_ad,Reviver · ver anúncio,Revive · watch an ad,Revivir · ver anuncio,Wiederbeleben · Werbung,Revivre · voir une pub,Возродиться · реклама,Bangkit · tonton iklan,復活・広告を見る,부활 · 광고 보기,復活・觀看廣告,复活・观看广告
@@ -543,6 +553,11 @@ logbook.career,Carreira,Career,Carrera,Laufbahn,Carrière,Карьера,Karier,
 logbook.logs,Registros da Halcyon (%d de %d),Halcyon logs (%d of %d),Registros de la Halcyon (%d de %d),Halcyon-Logbücher (%d von %d),Journaux de la Halcyon (%d sur %d),Записи «Халкиона» (%d из %d),Catatan Halcyon (%d dari %d),ハルシオンの記録（%d/%d）,할시온의 기록 (%d/%d),翠鳥號日誌（%d/%d）,翠鸟号日志（%d/%d）
 logbook.stats,Missões %d/%d · Abates %s · Rasantes %s · Estrelas %d · %d min,Missions %d/%d · Kills %s · Grazes %s · Stars %d · %d min,Misiones %d/%d · Derribos %s · Roces %s · Estrellas %d · %d min,Missionen %d/%d · Abschüsse %s · Streifer %s · Sterne %d · %d Min,Missions %d/%d · Abattus %s · Frôlements %s · Étoiles %d · %d min,Миссии %d/%d · Сбито %s · Касания %s · Звёзды %d · %d мин,Misi %d/%d · Kill %s · Serempet %s · Bintang %d · %d mnt,ミッション %d/%d・撃墜 %s・かすり %s・星 %d・%d分,임무 %d/%d · 격추 %s · 그레이즈 %s · 별 %d · %d분,任務 %d/%d・擊墜 %s・擦彈 %s・星 %d・%d分,任务 %d/%d・击坠 %s・擦弹 %s・星 %d・%d分
 logbook.title,Diário,Logbook,Bitácora,Logbuch,Carnet,Журнал,Jurnal,日誌,일지,日誌,日志
+map.bar,%s · %s · %s,%s · %s · %s,%s · %s · %s,%s · %s · %s,%s · %s · %s,%s · %s · %s,%s · %s · %s,%s・%s・%s,%s · %s · %s,%s・%s・%s,%s・%s・%s
+map.bar_above,%s m acima da superfície,%s m above the surface,%s m sobre la superficie,%s m über der Oberfläche,%s m au-dessus de la surface,%s m над поверхностью,%s m di atas permukaan,海面から %s m,수면 위 %s m,海面上 %s m,海面上 %s m
+map.bar_at_surface,na superfície,at the surface,en la superficie,an der Oberfläche,à la surface,на поверхности,di permukaan,海面,수면,海面,海面
+map.bar_below,%s m até a superfície,%s m to the surface,%s m hasta la superficie,%s m bis zur Oberfläche,%s m jusqu'à la surface,%s m до поверхности,%s m menuju permukaan,海面まで %s m,수면까지 %s m,距海面 %s m,距海面 %s m
+map.bar_chapter,Capítulo %d,Chapter %d,Capítulo %d,Kapitel %d,Chapitre %d,Глава %d,Bab %d,第%d章,%d장,第%d章,第%d章
 map.best,Recorde: %s,Best: %s,Récord: %s,Rekord: %s,Record : %s,Рекорд: %s,Terbaik: %s,ベスト: %s,최고: %s,最佳: %s,最佳: %s
 map.chapter1,Capítulo 1 · Oceano Atlântico,Chapter 1 · Atlantic Ocean,Capítulo 1 · Océano Atlántico,Kapitel 1 · Atlantischer Ozean,Chapitre 1 · Océan Atlantique,Глава 1 · Атлантический океан,Bab 1 · Samudra Atlantik,第1章・大西洋,1장 · 대서양,第1章・大西洋,第1章・大西洋
 map.chapter10,Cap. 10 · Fossa Hadal,Ch. 10 · Hadal Trench,Cap. 10 · Fosa Hadal,Kap. 10 · Hadalgraben,Ch. 10 · Fosse hadale,Гл. 10 · Хадальная впадина,Bab 10 · Palung Hadal,第10章・超深海溝,10장 · 초심해 해구,第10章・超深淵海溝,第10章・超深渊海沟
@@ -560,6 +575,17 @@ map.route_abyss,"Rota do abismo · pontos x1,5",Abyss route · score x1.5,"Ruta 
 map.route_surface,Rota segura pela superfície,Safer route along the surface,Ruta segura por la superficie,Sicherere Route an der Oberfläche,Route plus sûre en surface,Безопасный путь по поверхности,Rute aman di permukaan,海上を行く安全なルート,수면을 따라가는 안전한 경로,沿海面的安全航線,沿海面的安全航线
 map.secret_hint,Aberta pelos glifos da 2-1,Opened by the glyphs of 2-1,Abierta por los glifos de 2-1,Durch die Glyphen von 2-1 geöffnet,Ouverte par les glyphes de 2-1,Открыта глифами 2-1,Dibuka oleh glif 2-1,2-1のグリフで開放,2-1의 글리프로 개방,由2-1的符文開啟,由2-1的符文开启
 map.title,Carta da Ascensão,Ascension Chart,Carta de la Ascensión,Karte des Aufstiegs,Carte de l'Ascension,Карта Восхождения,Peta Kenaikan,昇天の海図,상승의 해도,昇天海圖,升天海图
+mastery.gained,+%s abates,+%s kills,+%s derribos,+%s Abschüsse,+%s victimes,+%s сбитых,+%s tumbang,撃墜 +%s,격추 +%s,擊墜 +%s,击坠 +%s
+mastery.hint,"Cada abate fortalece a arma em uso: cor, rastro e som do tiro.","Every kill hones the weapon you carry: shot color, trail and sound.","Cada derribo mejora el arma que llevas: color, estela y sonido del disparo.","Jeder Abschuss schärft die Waffe in deiner Hand: Farbe, Spur und Klang des Schusses.","Chaque victime aguerrit l'arme portée : couleur, traînée et son du tir.","Каждый сбитый оттачивает оружие в руках: цвет, след и звук выстрела.","Setiap musuh tumbang mengasah senjatamu: warna, jejak, dan suara tembakan.",撃墜するたびに使用中の武器が磨かれる：弾の色・軌跡・音。,"격추할 때마다 사용 중인 무기가 단련된다: 탄환 색, 궤적, 소리.",每次擊墜都會磨練手上的武器：彈色、光跡與音效。,每次击坠都会磨练手上的武器：弹色、光迹与音效。
+mastery.level_short,Nv. %d,Lv. %d,Nv. %d,St. %d,Niv. %d,Ур. %d,Lv. %d,Lv.%d,Lv.%d,Lv.%d,Lv.%d
+mastery.level_up,Nível %d!,Level %d!,¡Nivel %d!,Stufe %d!,Niveau %d !,Уровень %d!,Level %d!,Lv.%d到達！,Lv.%d 달성!,達到等級 %d！,达到等级 %d！
+mastery.max,Mestre · %s abates,Master · %s kills,Maestro · %s derribos,Meister · %s Abschüsse,Maître · %s victimes,Мастер · %s сбитых,Master · %s tumbang,マスター・撃墜 %s,마스터 · 격추 %s,大師・擊墜 %s,大师・击坠 %s
+mastery.progress,%s/%s → nível %d,%s/%s → level %d,%s/%s → nivel %d,%s/%s → Stufe %d,%s/%s → niveau %d,%s/%s → уровень %d,%s/%s → level %d,%s/%s → Lv.%d,%s/%s → Lv.%d,%s/%s → 等級 %d,%s/%s → 等级 %d
+mastery.reward_impact,Novo: som de impacto,New: impact sound,Nuevo: sonido de impacto,Neu: Treffersound,Nouveau : son d'impact,Новое: звук попадания,Baru: suara benturan,新要素：命中音,신규: 명중음,新增：命中音效,新增：命中音效
+mastery.reward_master,Cor de mestre!,Master color!,¡Color de maestro!,Meisterfarbe!,Couleur de maître !,Цвет мастера!,Warna master!,マスターカラー！,마스터 색상!,大師配色！,大师配色！
+mastery.reward_tint,Nova cor do tiro,New shot color,Nuevo color del disparo,Neue Schussfarbe,Nouvelle couleur de tir,Новый цвет выстрела,Warna tembakan baru,新しい弾の色,새로운 탄환 색,新的彈色,新的弹色
+mastery.reward_trail,Novo: rastro no tiro,New: shot trail,Nuevo: estela del disparo,Neu: Schussspur,Nouveau : traînée du tir,Новое: след выстрела,Baru: jejak tembakan,新要素：弾の軌跡,신규: 탄환 궤적,新增：彈道光跡,新增：弹道光迹
+mastery.title,Maestria das armas,Weapon mastery,Maestría de armas,Waffenmeisterschaft,Maîtrise des armes,Мастерство оружия,Penguasaan senjata,武器熟練度,무기 숙련도,武器熟練度,武器熟练度
 mini.intercept,Interceptação,Intercept,Intercepción,Abfangen,Interception,Перехват,Intersepsi,迎撃,요격,攔截,拦截
 mini.intercept_fail,O mensageiro fugiu com a relíquia.,The courier escaped with the relic.,El mensajero huyó con la reliquia.,Der Kurier ist mit dem Relikt entkommen.,Le messager s'est enfui avec la relique.,Курьер ушёл с реликвией.,Kurir kabur membawa relik.,運び屋は遺物を持って逃げた。,운반선이 유물을 들고 달아났다.,信使帶著遺物逃走了。,信使带着遗物逃走了。
 mini.intercept_ok,Relíquia recuperada!,Relic recovered!,¡Reliquia recuperada!,Relikt zurückerobert!,Relique récupérée !,Реликвия возвращена!,Relik berhasil direbut!,遺物を奪還した！,유물 회수!,遺物已奪回！,遗物已夺回！
@@ -750,10 +776,23 @@ ranking.title,Ranking de abates,Kill ranking,Ranking de bajas,Abschuss-Rangliste
 ranking.unavailable,O ranking ainda não está disponível. Volte em breve.,The ranking is not available yet. Check back soon.,La clasificación aún no está disponible. Vuelve pronto.,Die Rangliste ist noch nicht verfügbar. Schau bald wieder vorbei.,Le classement n'est pas encore disponible. Revenez bientôt.,Рейтинг пока недоступен. Загляните позже.,Peringkat belum tersedia. Coba lagi nanti.,ランキングはまだ利用できません。しばらくお待ちください。,랭킹은 아직 이용할 수 없습니다. 곧 다시 확인해 주세요.,排行榜尚未開放，請稍後再來。,排行榜尚未开放，请稍后再来。
 records.none,Nenhum recorde ainda. Vença uma missão!,No records yet. Clear a mission!,Aún no hay récords. ¡Supera una misión!,Noch keine Rekorde. Schaffe eine Mission!,Aucun record. Termine une mission !,Рекордов пока нет. Пройди миссию!,Belum ada rekor. Selesaikan misi!,まだ記録がない。ミッションをクリアしよう！,아직 기록이 없다. 임무를 클리어하자!,還沒有紀錄，去通關任務吧！,还没有纪录，去通关任务吧！
 records.watch,Assistir ao recorde,Watch the record,Ver el récord,Rekord ansehen,Voir le record,Смотреть рекорд,Tonton rekor,記録を見る,기록 보기,觀看紀錄,观看纪录
+resonance.chain,Corrente mais longa,longer Chain,Cadena más larga,längere Kette,Chaîne plus longue,Цепь дольше,Rantai lebih lama,チェイン延長,체인 연장,連鎖延長,连锁延长
+resonance.magnet,ímã maior,bigger magnet,imán mayor,stärkerer Magnet,aimant plus large,магнит сильнее,magnet lebih kuat,マグネット拡大,자석 강화,磁吸擴大,磁吸扩大
+resonance.rate,+%d%% cadência,+%d%% fire rate,+%d%% cadencia,+%d%% Feuerrate,+%d %% de cadence,+%d%% скорострельности,+%d%% laju tembak,連射 +%d%%,연사 +%d%%,射速 +%d%%,射速 +%d%%
+resonance.width,tiro mais largo,wider shot,disparo más amplio,breiterer Schuss,tir plus large,выстрел шире,tembakan lebih lebar,射撃拡大,사격 범위 확대,射擊加寬,射击加宽
+results.abyss_reached,Você chegou à profundidade %d,You reached depth %d,Llegaste a la profundidad %d,Du hast Tiefe %d erreicht,Vous avez atteint la profondeur %d,Вы достигли глубины %d,Kamu mencapai kedalaman %d,深度%dに到達！,깊이 %d 도달!,抵達深度 %d,抵达深度 %d
+results.abyss_record,Novo recorde de profundidade!,New depth record!,¡Nuevo récord de profundidad!,Neuer Tiefenrekord!,Nouveau record de profondeur !,Новый рекорд глубины!,Rekor kedalaman baru!,深度の新記録！,깊이 신기록!,深度新紀錄！,深度新纪录！
 results.achievement,Conquista: %s,Achievement: %s,Logro: %s,Erfolg: %s,Succès : %s,Достижение: %s,Pencapaian: %s,実績：%s,업적: %s,成就：%s,成就：%s
 results.board,%dº no placar desta missão,#%d on this mission's board,%dº en la tabla de esta misión,Platz %d in dieser Mission,%de au classement de la mission,%d-е место в таблице миссии,Peringkat %d di misi ini,このミッションで%d位,이 임무 순위 %d위,本任務排名第%d,本任务排名第%d
 results.chain,Maior corrente,Best chain,Mejor cadena,Beste Kette,Meilleure chaîne,Лучшая цепь,Rantai terbaik,最大チェイン,최대 체인,最高連鎖,最高连锁
 results.cleared,Missão concluída,Mission complete,Misión completada,Mission erfüllt,Mission accomplie,Миссия выполнена,Misi selesai,ミッションクリア,임무 완료,任務完成,任务完成
+results.climb_best,Seu melhor avanço nesta fase!,Your best push on this stage yet!,¡Tu mejor avance en esta fase!,Dein bester Vorstoß in dieser Mission!,Votre meilleure percée sur cette mission !,Ваш лучший рывок в этой миссии!,Pencapaian terbaikmu di misi ini!,このステージの自己ベスト到達！,이 스테이지 최고 기록 도달!,本關最遠紀錄！,本关最远纪录！
+results.climb_down,Você desceu %s,You dove %s,Descendiste %s,Du bist %s abgetaucht,Vous êtes descendu de %s,Вы погрузились на %s,Kamu turun %s,%s潜行した！,%s 내려갔다!,你下潛了 %s,你下潜了 %s
+results.climb_escort,Escolta atlante: %d,Atlantean escort: %d,Escolta atlante: %d,Atlantische Eskorte: %d,Escorte atlante : %d,Атлантский эскорт: %d,Pengawal Atlantis: %d,アトランティスの護衛：%d,아틀란티스 호위: %d,亞特蘭提斯護航：%d,亚特兰蒂斯护航：%d
+results.climb_first,Nova altura conquistada na Carta!,New height claimed on the Chart!,¡Nueva altura conquistada en la Carta!,Neue Höhe auf der Karte erobert!,Nouvelle hauteur conquise sur la Carte !,Новая высота на Карте покорена!,Ketinggian baru di Peta direbut!,海図に新たな高みを刻んだ！,해도에 새 높이를 새겼다!,在海圖上奪下新高度！,在海图上夺下新高度！
+results.climb_further,Mais longe que da última vez!,Further than last time!,¡Más lejos que la última vez!,Weiter als beim letzten Mal!,Plus loin que la dernière fois !,"Дальше, чем в прошлый раз!",Lebih jauh dari sebelumnya!,前回より先へ！,지난번보다 멀리!,比上次更遠！,比上次更远！
+results.climb_left,Faltaram %s até a meta. Bora de novo!,Just %s short of the goal. Go again!,Te faltaron %s para la meta. ¡Otra vez!,Nur noch %s bis zum Ziel. Gleich nochmal!,Plus que %s avant le but. On y retourne !,До цели оставалось %s. Ещё раз!,Kurang %s lagi ke tujuan. Ayo lagi!,ゴールまであと%s。もう一度！,목표까지 %s 남았다. 다시 가자!,離終點只差 %s，再來一次！,离终点只差 %s，再来一次！
+results.climb_up,Você subiu %s,You climbed %s,Subiste %s,Du bist %s aufgestiegen,Vous êtes monté de %s,Вы поднялись на %s,Kamu naik %s,%s上昇した！,%s 올라왔다!,你上升了 %s,你上升了 %s
 results.continue,Continuar,Continue,Continuar,Weiter,Continuer,Далее,Lanjut,続ける,계속,繼續,继续
 results.credits,Créditos: +%s,Credits: +%s,Créditos: +%s,Credits: +%s,Crédits : +%s,Кредиты: +%s,Kredit: +%s,クレジット: +%s,크레딧: +%s,點數: +%s,点数: +%s
 results.depth,Profundidade alcançada: %d,Depth reached: %d,Profundidad alcanzada: %d,Erreichte Tiefe: %d,Profondeur atteinte : %d,Достигнутая глубина: %d,Kedalaman dicapai: %d,到達深度：%d,도달 깊이: %d,到達深度：%d,到达深度：%d
@@ -1169,6 +1208,17 @@ style.medal_max,Medalha máxima!,Max medal!,¡Medalla máxima!,Höchste Medaille
 style.pearl_rain,Chuva de pérolas!,Pearl rain!,¡Lluvia de perlas!,Perlenregen!,Pluie de perles !,Жемчужный дождь!,Hujan mutiara!,真珠の雨！,진주 비!,珍珠雨！,珍珠雨！
 style.point_blank,Queima-roupa!,Point blank!,¡A quemarropa!,Aus nächster Nähe!,À bout portant !,В упор!,Jarak dekat!,ゼロ距離！,근접 사격!,零距離！,零距离！
 style.storm_master,Navegador da Tormenta!,Storm Navigator!,¡Navegante de la Tormenta!,Sturmnavigator!,Navigateur de la Tempête !,Штурман бури!,Navigator Badai!,嵐の航海士！,폭풍의 항해사!,風暴領航員！,风暴领航员！
+tally.drones,%d na escolta,%d escorting,%d de escolta,%d im Geleit,%d en escorte,в эскорте: %d,%d mengawal,護衛 %d,호위 %d,護衛 %d,护卫 %d
+tally.flawless,Sem dano,No damage,Sin daño,Ohne Schaden,Sans dégâts,Без урона,Tanpa luka,ノーダメージ,무피해,無傷,无伤
+tally.formations,Formações,Formations,Formaciones,Formationen,Formations,Строи,Formasi,編隊,편대,編隊,编队
+tally.perfect,%d/%d perfeitas,%d/%d perfect,%d/%d perfectas,%d/%d perfekt,%d/%d parfaites,%d/%d идеально,%d/%d sempurna,完璧 %d/%d,완벽 %d/%d,完美 %d/%d,完美 %d/%d
+tally.rescue,Resgate,Rescue,Rescate,Rettung,Sauvetage,Спасение,Penyelamatan,救助,구조,救援,救援
+tally.rescued,%d Atlantes,%d Atlanteans,%d atlantes,%d Atlanter,%d Atlantes,атлантов: %d,%d Atlantean,アトランティス人 %d,아틀란티스인 %d,亞特蘭提斯人 %d,亚特兰蒂斯人 %d
+tally.sections,Trechos,Stretches,Tramos,Abschnitte,Tronçons,Участки,Bagian,区間,구간,區段,区段
+tally.stars,Estrelas,Stars,Estrellas,Sterne,Étoiles,Звёзды,Bintang,スター,별,星級,星级
+tally.title,Chegada,Arrival,Llegada,Ankunft,Arrivée,Прибытие,Kedatangan,到達,도착,抵達,抵达
+tally.total,Placar,Score,Puntuación,Punkte,Score,Счёт,Skor,スコア,점수,分數,分数
+tally.walls,Muralhas,Walls,Murallas,Walls,Murailles,Стены,Tembok,壁,장벽,巨牆,巨墙
 task.blessings,Escolha %d bênçãos,Pick %d blessings,Elige %d bendiciones,Wähle %d Segen,Choisis %d bénédictions,Выбери %d благословений,Pilih %d berkah,加護を%d回選ぶ,축복 %d회 선택,選擇%d次祝福,选择%d次祝福
 task.chain,Faça uma corrente de %d,Reach a chain of %d,Logra una cadena de %d,Erreiche eine %der-Kette,Atteins une chaîne de %d,Набери цепь из %d,Capai rantai %d,%dチェインを達成,%d 체인 달성,達成%d連鎖,达成%d连锁
 task.clears,Vença %d missões,Clear %d missions,Supera %d misiones,Schaffe %d Missionen,Termine %d missions,Пройди %d миссий,Selesaikan %d misi,ミッションを%d回クリア,임무 %d회 클리어,通關%d次任務,通关%d次任务

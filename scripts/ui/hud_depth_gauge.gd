@@ -7,6 +7,8 @@ extends Control
 ## Na 1.40 (Pilar C e itens H e I): tiques nas fronteiras dos trechos, uma bandeirola coral em cada Muralha desde o
 ## começo da fase (com o trecho dela tingido no trilho) e o Fantasma do recorde, um traço translúcido violeta que
 ## sobe junto.
+## Na 1.44 (item P): a janela da Corrente Dourada tingida de ouro no trilho, com um brilho de quatro pontas no começo;
+## se o cardume não vier (trecho II com dano), o ouro apaga.
 ## Ao lado da nave, a altura na Carta da Ascensão (AscensionChart: o mesmo y do mapa). No Abismo Infinito, sem
 ## fim, vira um contador de profundidade sem teto, com o recorde.
 ##
@@ -51,6 +53,9 @@ var _marks: Array[Dictionary] = []
 ## Fronteiras dos trechos (0..1, sem a do começo) e Muralhas ({"at", "end"}: começo e fim, 0..1).
 var _ticks: Array[float] = []
 var _walls: Array[Dictionary] = []
+## Corrente Dourada ({"at", "end"}, 0..1) e o estado dela na partida (0 à frente, 1 nadando ou nadou, -1 pulada).
+var _goldens: Array[Dictionary] = []
+var _golden_state: int = 0
 ## Fantasma do recorde (Game._ghost_sim; null = sem Fantasma) e o y do traço dele.
 var _ghost: Sim
 var _ghost_y: int = -1
@@ -144,6 +149,8 @@ func setup(sim: Sim, memory: Dictionary, abyss_best: int) -> void:
 	_marks.clear()
 	_ticks.clear()
 	_walls.clear()
+	_goldens.clear()
+	_golden_state = 0
 	_ghost_y = -1
 	if _active and not _abyss:
 		for ev: Variant in sim.mission.get("events", []):
@@ -154,6 +161,8 @@ func setup(sim: Sim, memory: Dictionary, abyss_best: int) -> void:
 				_ticks.append(at)
 			elif kind == &"wall":
 				_walls.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0)})
+			elif kind == &"golden_current" and sim.stage.golden.enabled:
+				_goldens.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0)})
 			elif kind in MILESTONES:
 				var t := float(e.get("t", 0.0))
 				_marks.append({"at": clampf(t / length, 0.0, 1.0), "frame": ceili(t * 60.0), "kind": kind,
@@ -256,6 +265,11 @@ func _blocked(rect: Rect2) -> bool:
 
 
 func _refresh_climb(sim: Sim) -> void:
+	var golden := sim.stage.golden
+	var state := 1 if golden.opened else (-1 if golden.offered else 0)
+	if state != _golden_state:
+		_golden_state = state
+		queue_redraw()
 	_p = maxf(_p, sim.progress())
 	var y := roundi(_bottom - _p * (_bottom - _top))
 	if y != _py:
@@ -423,6 +437,8 @@ func _draw() -> void:
 		draw_line(Vector2(_x - half + 1.0, ty), Vector2(_x + half - 1.0, ty), Color(UiTheme.WHITE, 0.55), 1.0)
 	for w: Dictionary in _walls:
 		_draw_wall(_mark_y(float(w["at"])), _mark_y(float(w["end"])), k)
+	for g: Dictionary in _goldens:
+		_draw_golden(_mark_y(float(g["at"])), _mark_y(float(g["end"])), k)
 	for m: Dictionary in _marks:
 		_draw_mark(Vector2(_x, _mark_y(float(m["at"]))), StringName(m["kind"]), bool(m["done"]), 3.5 * k)
 
@@ -440,6 +456,24 @@ func _draw_wall(y0: float, y1: float, k: float) -> void:
 	draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.8))
 	draw_colored_polygon(flag, UiTheme.CORAL)
 	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), UiTheme.WHITE, 1.0)
+
+
+## Corrente Dourada: o trecho dela em ouro no trilho e um brilho de quatro pontas no começo, para dentro do campo
+## (sem mastro: não é perigo). Pulada, o ouro fica apagado.
+func _draw_golden(y0: float, y1: float, k: float) -> void:
+	var a := 0.2 if _golden_state < 0 else 1.0
+	var w := _rail_w + 2.0 * k
+	draw_rect(Rect2(_x - w * 0.5, y1, w, maxf(1.0, y0 - y1)), Color(UiTheme.GOLD, 0.6 * a))
+	var c := Vector2(_x + _inward * (_rail_w * 0.5 + 5.0 * k), roundf((y0 + y1) * 0.5))
+	var r := 4.0 * k
+	var star := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.3, -r * 0.3), c + Vector2(r, 0),
+			c + Vector2(r * 0.3, r * 0.3), c + Vector2(0, r), c + Vector2(-r * 0.3, r * 0.3), c + Vector2(-r, 0),
+			c + Vector2(-r * 0.3, -r * 0.3)])
+	var shadow := PackedVector2Array()
+	for p: Vector2 in star:
+		shadow.append(c + (p - c) * 1.4)
+	draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.8 * a))
+	draw_colored_polygon(star, Color(UiTheme.GOLD, a))
 
 
 func _draw_mark(c: Vector2, kind: StringName, done: bool, r: float) -> void:
@@ -532,6 +566,15 @@ func section_ticks() -> int:
 
 func wall_count() -> int:
 	return _walls.size()
+
+
+## Janelas da Corrente Dourada no trilho e o estado delas (0 à frente, 1 nadou, -1 pulada), para os testes.
+func golden_count() -> int:
+	return _goldens.size()
+
+
+func golden_state() -> int:
+	return _golden_state
 
 
 func ghost_y() -> int:

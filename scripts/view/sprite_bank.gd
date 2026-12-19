@@ -23,9 +23,11 @@ const VOID_PLAYER := "res://assets/art/void/main_ship/%s.png"
 ## Texels por unidade lógica da arte HD.
 const HD_TEXELS := 2.0
 const HD_FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-## Sprites próprios (glifos atlantes e alvos dos objetivos de fase): só base, explosão do asteroide Void.
+## Sprites próprios (glifos atlantes, alvos dos objetivos de fase e o peixe-luz da Corrente Dourada): só base,
+## explosão do asteroide Void.
 const SPECIAL := {&"glyph": "enemies/glyph", &"prison_barge": "enemies/prison_barge",
-		&"prison_pod": "enemies/prison_pod", &"protocol_beacon": "enemies/protocol_beacon"}
+		&"prison_pod": "enemies/prison_pod", &"protocol_beacon": "enemies/protocol_beacon",
+		&"golden_fish": "enemies/golden_fish"}
 const GENERATED := "res://assets/art/generated/%s.png"
 
 static var _cache: Dictionary = {}

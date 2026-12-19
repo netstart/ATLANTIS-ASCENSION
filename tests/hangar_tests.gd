@@ -33,7 +33,7 @@ func run_flow(host: Node, check: Callable) -> void:
 	Locale.set_language("pt_BR", false)
 
 
-## Jogador no meio do caminho: nave 6, mísseis 3 equipados, duas asas, 12 estrelas e uma pintura.
+## Jogador no meio do caminho: nave 6, mísseis 3 equipados, duas asas, 12 estrelas, uma pintura e maestria.
 static func mid_profile(p: Dictionary) -> void:
 	for i: int in range(3):
 		p["missions"]["c1m%d" % (i + 1)] = {"stars": [true, true, true, true], "best_score": 50_000, "cleared": true,
@@ -44,6 +44,8 @@ static func mid_profile(p: Dictionary) -> void:
 	p["selected"]["secondary"] = "missiles"
 	p["selected"]["wings"] = ["wing_magnet", "wing_bubble"]
 	(p["unlocked"]["cosmetics"] as Array).append("tint_coral")
+	# Maestria da arma (1.44): o Pulsar no nível 4 e o Plasma no 2 (a faixa da aba Armas).
+	p["mastery"] = {"pulsar": WeaponMastery.threshold(4) + 340, "plasma": WeaponMastery.threshold(2) + 60}
 
 
 func _layout_case(host: Node, check: Callable, c: Dictionary) -> void:

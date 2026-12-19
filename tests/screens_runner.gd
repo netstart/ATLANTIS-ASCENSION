@@ -7,12 +7,17 @@ extends Node
 ## Save e opções usam os arquivos dos testes. --showcase troca o perfil novo por um jogador no meio da
 ## campanha (capturas da ficha da loja, tools/build_store_art.ps1). --paint=<id> equipa a pintura; na Loja,
 ## --shop-tab=support abre a sub-aba Extras e --sheet=<id> abre o painel da pintura. --ship=<id> abre e escolhe a
-## nave (Hangar e Naves com uma premium, por exemplo).
+## nave (Hangar e Naves com uma premium, por exemplo). --result=win,fail,down,abyss troca o resultado de exemplo pelas
+## variantes da subida (tests/results_climb_tests.gd) e grava, de cada uma, o meio da subida e o estado final
+## (results-<variante>-mid e results-<variante>). As variantes mastery-up e mastery-max (tests/mastery_tests.gd) mostram
+## a barra da Maestria da arma subindo de nível (o meio é a barra a meio caminho).
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
 const LayoutTests := preload("res://tests/layout_tests.gd")
 const RankingViewTests := preload("res://tests/ranking_view_tests.gd")
+const ResultsClimbTests := preload("res://tests/results_climb_tests.gd")
+const MasteryTests := preload("res://tests/mastery_tests.gd")
 const SCREENS: Array[StringName] = [&"boot", &"hub", &"map", &"results", &"credits", &"story", &"hangar",
 		&"ships", &"options", &"shop", &"events", &"logbook", &"records", &"ranking", &"season", &"city", &"practice",
 		&"lan"]
@@ -31,6 +36,7 @@ func _ready() -> void:
 	var sheet := ""
 	var shop_tab := ""
 	var ship := ""
+	var results := PackedStringArray()
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			out = arg.trim_prefix("--shots=")
@@ -50,6 +56,8 @@ func _ready() -> void:
 			shop_tab = arg.trim_prefix("--shop-tab=")
 		elif arg.begins_with("--zoom="):
 			zoom = int(arg.trim_prefix("--zoom="))
+		elif arg.begins_with("--result="):
+			results = arg.trim_prefix("--result=").split(",", false)
 		elif arg.begins_with("--langs="):
 			langs = arg.trim_prefix("--langs=").split(",", false)
 	if out.is_empty():
@@ -66,6 +74,8 @@ func _ready() -> void:
 	if not paint.is_empty():
 		(SaveManager.data["unlocked"]["cosmetics"] as Array).append(paint)
 		SaveManager.data["selected"]["cosmetic"] = paint
+	# A Carta com o voo da 1.43 já visto: todas as capturas (e a arte da loja) mostram o mapa parado.
+	MapFlight.mark_seen(SaveManager.data, MapFlight.pending(SaveManager.data))
 	for r: Dictionary in DeviceProfiles.RESOLUTIONS:
 		if not wanted.is_empty() and not String(r["label"]) in wanted:
 			continue
@@ -86,6 +96,10 @@ func _ready() -> void:
 					continue
 				if screen_name == &"shop" and not shop_tab.is_empty():
 					ShopScreen.next_tab = StringName(shop_tab)
+				if screen_name == &"results" and not results.is_empty():
+					for kind: String in results:
+						await _climb_shots(app, kind, "%s/results-%s_%s_%s.png" % [out, "%s", r["label"], lang])
+					continue
 				if screen_name == &"ranking":
 					# No PC o ranking só avisa "só no Android": a captura mostra a lista com pontuações falsas.
 					PlayRanking.available = true
@@ -113,6 +127,45 @@ func _ready() -> void:
 			app.queue_free()
 			await get_tree().process_frame
 	get_tree().quit(0)
+
+
+## Variante da subida no resultado: o meio da subida (o marcador a meio caminho) e o estado final.
+func _climb_shots(app: App, kind: String, path: String) -> void:
+	app.last_result = MasteryTests.sample(kind) if kind.begins_with("mastery") else ResultsClimbTests.sample(kind)
+	app.go(&"map")
+	await LayoutTests.settle(self)
+	app.go(&"results")
+	var climb := app.screen(&"results").find_child("Climb", true, false) as ResultsClimb
+	var frames := 0
+	if kind.begins_with("mastery"):
+		var bars := app.screen(&"results").find_child("Mastery", true, false) as ResultsMastery
+		while not bars.playing() and frames < 400:
+			await get_tree().process_frame
+			frames += 1
+		while bars.playing() and bars.t < 0.6 and frames < 600:
+			await get_tree().process_frame
+			frames += 1
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(path % (kind + "-mid"))
+		app.screen(&"results").call("_finish_reveal")
+		for i: int in range(40):
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(path % kind)
+		return
+	while climb.visible and not climb.playing() and frames < 120:
+		await get_tree().process_frame
+		frames += 1
+	while climb.playing() and climb.t < 0.5 and frames < 240:
+		await get_tree().process_frame
+		frames += 1
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path % (kind + "-mid"))
+	app.screen(&"results").call("_finish_reveal")
+	for i: int in range(40):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path % kind)
 
 
 ## Jogador no meio da campanha: capítulos 1 e 2 concluídos, três aeronaves, Docas e Jardins reerguidos.

@@ -18,9 +18,9 @@ extends ListScreen
 ## - Telas largas (NavShell.wide): palco à esquerda, sub-abas e grade à direita.
 ## Controle: o foco anda pela geometria (encaixes → sub-abas → grade → cartão); B fecha o cartão.
 ##
-## Cada nível acende um marco novo da evolução (ShipLivery): a subida o revela com uma onda de luz e um
-## selo dourado. Som: a trava metálica na compra e o brilho de vidro na revelação; a Ascendida (nível
-## máximo) tem celebração própria — raios de ouro, título "Nave Ascendida", sino e vinheta de tambor.
+## Cada nível acende um marco novo da evolução (ShipLivery): a subida o monta em câmera lenta (HangarRise, 1.43): a
+## peça em holograma, como na fase, vira pintura com clarão, centelhas, trava e acorde; o nível estala e a legenda
+## "NÍVEL N · <peça>" salta. A Ascendida (nível máximo) em ouro, com raios, título "Nave Ascendida" e vinheta.
 
 const TABS: Array[StringName] = [&"ship", &"weapons", &"wings", &"paints", &"mode"]
 ## Ciano claro da sub-aba ativa (texto escuro por cima).
@@ -255,9 +255,9 @@ func _fill_stage(parent: Container, profile: Dictionary) -> void:
 	seals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seals.add_theme_constant_override("separation", 2)
 	holder.add_child(seals)
+	# Subida recém-comprada: a peça nova se monta em câmera lenta (HangarRise), uma vez só.
 	if _revealed == level and ShipLivery.part_at(level) != &"":
-		view.reveal()
-		_announce(seals, level)
+		HangarRise.begin(view, level, level_badge, _announce(seals, level, center_width))
 	_revealed = 0
 	var bars := VBoxContainer.new()
 	bars.custom_minimum_size = Vector2(minf(center_width, 120.0), 0)
@@ -356,9 +356,10 @@ func _slot(parent: Container, info: Dictionary, side: float, caption: bool) -> v
 		cell.add_child(l)
 
 
-## Anuncia a peça recém-montada: selo dourado e brilho de vidro; na Ascendida, antes do selo, o
-## título grande, o sino e a vinheta (a trilha abaixa enquanto ela toca).
-func _announce(seals: VBoxContainer, level: int) -> void:
+## Legendas da subida (a HangarRise as faz saltar e sumir): "NÍVEL N · <peça>" e, na Ascendida, o título grande
+## por cima. Cabem na coluna do meio do palco em qualquer idioma.
+func _announce(seals: VBoxContainer, level: int, width: float) -> Array[Control]:
+	var out: Array[Control] = []
 	if level >= Economy.SHIP_MAX_LEVEL:
 		var title := UiTheme.label(tr("hangar.ascended"), 16, UiTheme.GOLD)
 		title.name = "Ascended"
@@ -367,31 +368,17 @@ func _announce(seals: VBoxContainer, level: int) -> void:
 		title.add_theme_color_override("font_outline_color", Color(UiTheme.ABYSS, 0.9))
 		title.add_theme_constant_override("outline_size", 4)
 		seals.add_child(title)
-		_pop_in(title)
-		AudioManager.play_ui("kenney_ascend_bell")
-		AudioManager.play_jingle("kenney_jingle_ascend")
-	else:
-		get_tree().create_timer(0.2).timeout.connect(func() -> void: AudioManager.play_ui("kenney_part_shine"))
-	var fresh := badge(tr("hangar.livery_new") % tr("livery." + String(ShipLivery.part_at(level))), UiTheme.GOLD,
-			&"star")
+		HangarRise.fit_caption(title, width)
+		out.append(title)
+	var part := tr("livery." + String(ShipLivery.part_at(level)))
+	var fresh := badge(tr("hangar.rise_caption") % [level, part], UiTheme.GOLD, &"star")
 	fresh.name = "NewPart"
 	(fresh.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(UiTheme.ABYSS, 0.88)
 	fresh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	seals.add_child(fresh)
-	_pop_in(fresh)
-
-
-## Selo que salta para dentro (escala 0,6 → 1 com mola), salvo em "reduzir movimento".
-func _pop_in(node: Control) -> void:
-	if UiFx.reduced():
-		return
-	node.scale = Vector2.ONE * 0.6
-	node.modulate.a = 0.0
-	node.resized.connect(func() -> void: node.pivot_offset = node.size * 0.5)
-	var tween := node.create_tween().set_parallel()
-	tween.tween_property(node, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
-			.set_delay(0.25)
-	tween.tween_property(node, "modulate:a", 1.0, 0.2).set_delay(0.25)
+	HangarRise.fit_caption(fresh, width)
+	out.append(fresh)
+	return out
 
 
 # --- Atributos e evolução -------------------------------------------------------------------------
@@ -441,7 +428,6 @@ func _power_gain(profile: Dictionary, ship: StringName) -> int:
 func _upgrade_ship(ship: StringName) -> void:
 	if Economy.upgrade_ship(SaveManager.data, ship):
 		_revealed = Economy.ship_level(SaveManager.data, ship)
-		AudioManager.play_ui("kenney_part_clamp")
 		SaveManager.save_profile()
 
 
@@ -548,6 +534,8 @@ func _select_tab(tab: StringName) -> void:
 
 
 func _fill_grid(profile: Dictionary) -> void:
+	if _tab == &"weapons":
+		_list.add_child(MasteryStrip.new(profile))  # Maestria das armas principais (1.44), antes das secundárias.
 	_grid = GridContainer.new()
 	_grid.name = "Items"
 	_grid.add_theme_constant_override("h_separation", int(GAP))

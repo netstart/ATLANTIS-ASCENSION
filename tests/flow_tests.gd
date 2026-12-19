@@ -8,11 +8,14 @@ extends RefCounted
 const LayoutTests := preload("res://tests/layout_tests.gd")
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const GAME := preload("res://scenes/game/Game.tscn")
+const MasteryTests := preload("res://tests/mastery_tests.gd")
 
 
 func run(host: Node, check: Callable) -> void:
 	_contrast(check)
+	MasteryTests.new().run_contrast(check, waters_all())
 	_ascent(check)
+	_essence(check)
 	_pace(check)
 	await _pace_view(host, check)
 	for i: int in range(HangarStage.FACTORS.size() - 1):
@@ -86,7 +89,9 @@ func run(host: Node, check: Callable) -> void:
 	check.call(Economy.ship_level(SaveManager.data, &"falcon") == 2, "Fluxo: subir o nível da Falcon na oficina")
 	var hangar := app.screen(&"hangar")
 	var hero := hangar.find_child("HeroShip", true, false)
-	check.call(hero != null and int(hero.get("level")) == 2 and hangar.find_child("NewPart", true, false) != null,
+	# A peça nova se monta em câmera lenta (HangarRise): a cerimônia é do nível 2 e o selo já está no palco.
+	var rise := hangar.find_child("HangarRise", true, false) as HangarRise
+	check.call(hero != null and rise != null and rise.level == 2 and hangar.find_child("NewPart", true, false) != null,
 			"Fluxo: a subida monta a peça nova na nave e mostra o selo")
 	(hangar as ListScreen).refill()
 	check.call(hangar.find_child("NewPart", true, false) == null, "Fluxo: o selo da peça nova aparece uma vez só")
@@ -189,30 +194,37 @@ func _contrast(check: Callable) -> void:
 			continue
 		var img := tex.get_image()
 		var c := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
-		var waters: Array[Color] = []
-		# A subida da fase (OceanBackdrop.tones) clareia o abismo e a neblina: confere o começo, o meio e o fim.
-		for palette: Dictionary in OceanBackdrop.PALETTES.values():
-			for p: float in [0.0, 0.5, 1.0]:
-				var tones := OceanBackdrop.tones(palette, p)
-				waters.append_array([tones["deep"], tones["mid"]])
-			waters.append_array([palette["shoal"], palette["lit"]])
-			# Marcos de trecho (1.40): todas as cores dos papéis, antes da neblina (a mais clara).
-			waters.append_array(SectionLandmarks.colors(palette))
-			# Espuma do Mar (1.42, SeaSwell): a cor cheia, antes do alfa (a mais clara que ela chega a pintar).
-			waters.append_array(SeaSwell.colors(palette))
-		# Rompimento das m3 (1.40): a paleta misturada com a do capítulo seguinte, no começo, no meio e no fim.
-		for pair: Array in _breach_pairs():
-			for u: float in [0.0, 0.5, 1.0]:
-				var mixed := AscentPace.blend(OceanBackdrop.palette_of(pair[0]), OceanBackdrop.palette_of(pair[1]), u)
-				var tones := OceanBackdrop.tones(mixed, 1.0)
-				waters.append_array([tones["deep"], tones["mid"], mixed["shoal"], mixed["lit"]])
-				waters.append_array(SectionLandmarks.colors(mixed))
+		var waters := waters_all()
 		for palette: String in ["off"] + BulletRenderer.COLORBLIND.keys():
 			var tint: Color = (BulletRenderer.COLORBLIND.get(palette, {}) as Dictionary).get(k["id"], Color(1, 1, 1))
 			for water: Color in waters:
 				var ratio := contrast(c * tint, water)
 				check.call(ratio >= 4.5, "Leitura: %s (%s) sobre a água %s com contraste %.1f:1" % [k["id"], palette,
 						water.to_html(false), ratio])
+
+
+## Todas as cores da água por onde uma bala passa: cada cenário no começo, no meio e no fim da subida, os marcos de
+## trecho, a espuma do Mar e o rompimento das m3 (usado também pela leitura da Maestria, tests/mastery_tests.gd).
+static func waters_all() -> Array[Color]:
+	var waters: Array[Color] = []
+	# A subida da fase (OceanBackdrop.tones) clareia o abismo e a neblina: confere o começo, o meio e o fim.
+	for palette: Dictionary in OceanBackdrop.PALETTES.values():
+		for p: float in [0.0, 0.5, 1.0]:
+			var tones := OceanBackdrop.tones(palette, p)
+			waters.append_array([tones["deep"], tones["mid"]])
+		waters.append_array([palette["shoal"], palette["lit"]])
+		# Marcos de trecho (1.40): todas as cores dos papéis, antes da neblina (a mais clara).
+		waters.append_array(SectionLandmarks.colors(palette))
+		# Espuma do Mar (1.42, SeaSwell): a cor cheia, antes do alfa (a mais clara que ela chega a pintar).
+		waters.append_array(SeaSwell.colors(palette))
+	# Rompimento das m3 (1.40): a paleta misturada com a do capítulo seguinte, no começo, no meio e no fim.
+	for pair: Array in _breach_pairs():
+		for u: float in [0.0, 0.5, 1.0]:
+			var mixed := AscentPace.blend(OceanBackdrop.palette_of(pair[0]), OceanBackdrop.palette_of(pair[1]), u)
+			var tones := OceanBackdrop.tones(mixed, 1.0)
+			waters.append_array([tones["deep"], tones["mid"], mixed["shoal"], mixed["lit"]])
+			waters.append_array(SectionLandmarks.colors(mixed))
+	return waters
 
 
 ## Subida da fase: em qualquer progresso o abismo e a neblina ficam abaixo do teto `lit` (a regra dura do
@@ -343,3 +355,27 @@ static func _luminance(c: Color) -> float:
 	for v: float in ch:
 		lin.append(v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4))
 	return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+## Essência da Ressonância (1.44, EssenceView): jade longe do matiz de toda bala inimiga, miolo menor que a menor
+## bala e desenhada por baixo das balas inimigas: um ponto voando na nave não pode ler como tiro.
+func _essence(check: Callable) -> void:
+	var jade := EssenceView.COLOR
+	var smallest := INF
+	for k: Dictionary in BulletKinds.ENEMY:
+		var glow: Color = k["glow"]
+		var gap := absf(jade.h - glow.h)
+		gap = minf(gap, 1.0 - gap)
+		check.call(gap >= 0.1, "Essência: matiz %.2f longe de %s (%.2f)" % [jade.h, k["id"], glow.h])
+		smallest = minf(smallest, float(k["radius"]))
+	check.call(EssenceView.CORE * 1.3 <= smallest, "Essência: miolo menor que a menor bala inimiga")
+	var sim := Sim.new()
+	sim.setup({"id": "essence_view", "events": []}, Sim.load_tables(), &"falcon", 3)
+	var world := WorldView.new()
+	world.setup(sim)
+	var view := EssenceView.new()
+	view.attach(sim, world)
+	var bullets := world.get("_enemy_bullets") as Node
+	check.call(view.get_index() < bullets.get_index() and view.visible,
+			"Essência: por baixo das balas inimigas (%d < %d)" % [view.get_index(), bullets.get_index()])
+	world.free()

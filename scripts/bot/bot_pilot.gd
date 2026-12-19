@@ -245,8 +245,17 @@ func _target_x(sim: Sim) -> float:
 			best = e.pos.x
 	if best_y > -INF:
 		return best
+	# Cápsula de arma ou bomba caindo vale mais que o peixe-luz da Corrente Dourada (inofensivo, só pontos): com
+	# uma no campo o bot não corre atrás do cardume e deixa a cápsula passar.
+	var prize := false
+	for pk: Dictionary in sim.pickups:
+		if pk["kind"] == &"power" or pk["kind"] == &"bomb":
+			prize = true
+			break
 	# Os do mar (submarino, navio) ficam para os mísseis: o tiro passa por cima deles.
 	for e: SimEnemy in sim.enemies:
+		if e.golden and prize:
+			continue
 		if e.active() and not e.sea and e.pos.y < sim.player.pos.y - 40.0 and e.pos.y > best_y:
 			best_y = e.pos.y
 			best = e.pos.x

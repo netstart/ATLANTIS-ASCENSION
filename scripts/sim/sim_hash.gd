@@ -24,6 +24,8 @@ static func of(sim: Sim) -> String:
 		parts.append("s%d:%d:%d:%d:%d" % [sec.index, sec.spawned, sec.killed, sec.wall_end, sec.bonus_total])
 	SimPower.hash_parts(sim, parts)
 	sim.sea.hash_parts(parts)
+	sim.resonance.hash_parts(sim, parts)
+	sim.stage.golden.hash_parts(parts)
 	for e: SimEnemy in sim.enemies:
 		parts.append("%s:%.2f,%.2f:%.2f" % [e.id, e.pos.x, e.pos.y, e.hp])
 	var sum := Vector2.ZERO

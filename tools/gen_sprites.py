@@ -290,6 +290,67 @@ def glyph(size: int) -> list:
     return px
 
 
+def golden_fish(size: int) -> list:
+    """Peixe-luz da Corrente Dourada (1.44), de cima, cabeça para CIMA (convenção das naves): corpo em gota dourado
+    com núcleo claro, nadadeiras peitorais e cauda em leque bifurcada, translúcidas. Sem contorno escuro: é luz;
+    comprido e curvo, nunca parece bala (redonda) nem nave (casco reto). Perfil feito para 16 px (escala junto)."""
+    light, dark = PALETTE["gold"]
+    px = canvas(size, size)
+    k = size / 16.0
+    c = (size - 1) / 2.0
+    # Meia largura do corpo por linha (da cabeça ao pedúnculo da cauda).
+    body = [0.0, 1.2, 2.2, 3.0, 3.4, 3.5, 3.4, 3.1, 2.6, 2.0, 1.4, 1.0]
+    for y in range(size):
+        row = y / k
+        for x in range(size):
+            dx = abs(x - c) / k
+            i = int(row)
+            if i < len(body) and body[i] > 0 and dx <= body[i]:
+                edge = dx / body[i]
+                core = edge < 0.5 and 2 <= i <= 8
+                px[y * size + x] = (255, 246, 206, 255) if core else ((*light, 255) if edge < 0.85 else (*dark, 230))
+            elif 5 <= row < 8 and body[min(i, 11)] < dx <= body[min(i, 11)] + 2.2 - (row - 5) * 0.6:
+                px[y * size + x] = (*light, 140)
+            elif row >= 11.5:
+                spread = 1.4 + (row - 11.0) * 0.85
+                if dx <= 1.0 and row < 13.0:
+                    px[y * size + x] = (*light, 220)
+                elif spread - 1.5 <= dx <= spread:
+                    px[y * size + x] = (*light, max(110, 230 - int((row - 11.0) * 30)))
+    # Olhos: dois pontos escuros perto da cabeça (o peixe "olha" para onde nada).
+    for ex in (c - 1.5 * k, c + 1.5 * k):
+        px[round(3 * k) * size + round(ex)] = (120, 70, 10, 255)
+    return px
+
+
+def golden_medal(size: int) -> list:
+    """Medalha grande da CORRENTE PERFEITA: medalha dourada com raios de sol, maior que a comum (12 px)."""
+    light, dark = PALETTE["gold"]
+    px = canvas(size, size)
+    c = (size - 1) / 2.0
+    core = size * 0.34
+    for y in range(size):
+        for x in range(size):
+            d = math.hypot(x - c, y - c)
+            a = math.atan2(y - c, x - c)
+            ray = 0.5 + 0.5 * math.cos(a * 8.0)
+            if d <= core:
+                if d > core - 1.0:
+                    px[y * size + x] = OUTLINE
+                elif d > core - 2.0:
+                    px[y * size + x] = (*dark, 255)
+                elif abs(d - core * 0.62) < 0.55:
+                    px[y * size + x] = (*dark, 255)
+                elif math.hypot(x - c + 1.5, y - c + 1.5) < core * 0.35:
+                    px[y * size + x] = WHITE
+                else:
+                    px[y * size + x] = (*light, 255)
+            elif d <= size / 2.0 - 0.5 and ray > 0.72:
+                fade = 1.0 - (d - core) / (size / 2.0 - core)
+                px[y * size + x] = (255, 236, 160, int(255 * fade * (ray - 0.72) / 0.28))
+    return px
+
+
 def capsule_log(size: int) -> list:
     """Cápsula de registro: cristal de dados ciano dentro de moldura dourada."""
     px = canvas(size, size)
@@ -745,6 +806,8 @@ SPRITES = {
     "enemies/prison_barge.png": (32, 32, lambda: prison_barge(32)),
     "enemies/prison_pod.png": (26, 26, lambda: prison_pod(26)),
     "enemies/protocol_beacon.png": (22, 22, lambda: beacon(22)),
+    "enemies/golden_fish.png": (16, 16, lambda: golden_fish(16)),
+    "pickups/golden_medal.png": (22, 22, lambda: golden_medal(22)),
     "pickups/survivor.png": (16, 16, lambda: survivor(16)),
     "pickups/relic.png": (12, 12, lambda: relic(12)),
     "fx/target_marker.png": (24, 24, lambda: target_marker(24)),

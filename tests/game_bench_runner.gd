@@ -3,7 +3,8 @@ extends Node
 ##   godot --path . res://tests/game_bench.tscn -- [--strict] [--res=305x678] [--stress=1000] [--seconds=20]
 ##     [--mission=c1m1] [--weather=storm]
 ## O bot joga a missão (padrão 1-1) com `stress` balas inimigas vivas (além das da fase) na qualidade Alta, com a
-## nave no nível do hangar `--level` (padrão: o máximo, a Ascendida, que desenha todas as peças e o rastro).
+## nave no nível do hangar `--level` (padrão: o máximo, a Ascendida, que desenha todas as peças e o rastro) e as
+## quatro armas no nível 10 da Maestria (o rastro em cada tiro do jogador, WeaponMastery).
 ## `--weather` força um clima de data/weather.json no auge desde o começo (o pior caso de desenho é a tempestade:
 ## nuvens nas duas camadas, chuva, relâmpagos).
 ## Critério com --strict: p95 ≤ 8 ms e nenhum quadro > 33 ms depois do aquecimento.
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_game = GAME.instantiate() as Game
 	var loadout := Sim.default_loadout(&"falcon")
 	loadout["ship_level"] = level
+	loadout["mastery"] = {"pulsar": 10, "laser": 10, "plasma": 10, "railgun": 10}
 	_game.configure(mission, loadout, 7, true)
 	if not "--stress=" in " ".join(OS.get_cmdline_user_args()):
 		_game.stress = 1000

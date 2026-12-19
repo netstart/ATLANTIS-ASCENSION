@@ -11,7 +11,7 @@
 		"seconds": 55,
 		"text_key": "objective.miniboss_time_storm"
 	},
-	"length_s": 108.1,
+	"length_s": 118.6,
 	"events": [
 		{
 			"op": "section",
@@ -133,18 +133,18 @@
 			"op": "section",
 			"index": 1,
 			"name_key": "section.c3m2.2",
-			"t": 21.61
+			"t": 21.62
+		},
+		{
+			"op": "checkpoint",
+			"t": 21.63
 		},
 		{
 			"op": "weather",
 			"to": "storm",
 			"warn": 3.0,
 			"ramp": 5.0,
-			"t": 21.62
-		},
-		{
-			"op": "checkpoint",
-			"t": 21.63
+			"t": 23.72
 		},
 		{
 			"op": "blessing",
@@ -239,10 +239,18 @@
 			"t": 50.65
 		},
 		{
+			"op": "golden_current",
+			"duration": 12.0,
+			"bpm": 126.75,
+			"grid": true,
+			"pattern": "whirl",
+			"t": 51.65
+		},
+		{
 			"op": "section",
 			"index": 2,
 			"name_key": "section.c3m2.3",
-			"t": 54.05
+			"t": 64.55
 		},
 		{
 			"op": "wave",
@@ -257,32 +265,32 @@
 				"speed": 36
 			},
 			"spacing": 100,
-			"t": 54.06
+			"t": 64.56
 		},
 		{
 			"op": "checkpoint",
-			"t": 54.07
+			"t": 64.57
 		},
 		{
 			"op": "log",
 			"x": 0.75,
-			"t": 57.01
+			"t": 67.51
 		},
 		{
 			"op": "weather",
 			"to": "eye",
 			"warn": 2.0,
 			"ramp": 4.0,
-			"t": 58.01
+			"t": 68.51
 		},
 		{
 			"op": "blessing",
-			"t": 60.51
+			"t": 71.01
 		},
 		{
 			"op": "miniboss",
 			"id": "storm_eye",
-			"t": 64.01
+			"t": 74.51
 		},
 		{
 			"op": "wave",
@@ -295,7 +303,7 @@
 				"speed": 60
 			},
 			"spacing": 36,
-			"t": 67.01
+			"t": 77.51
 		},
 		{
 			"op": "wave",
@@ -310,16 +318,16 @@
 				"hold": 4
 			},
 			"marked": true,
-			"t": 69.46
+			"t": 79.96
 		},
 		{
 			"op": "wall_warn",
-			"t": 71.49
+			"t": 81.99
 		},
 		{
 			"op": "wall",
 			"duration": 9.0,
-			"t": 74.49
+			"t": 84.99
 		},
 		{
 			"op": "wave",
@@ -333,7 +341,7 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 74.54
+			"t": 85.04
 		},
 		{
 			"op": "wave",
@@ -349,7 +357,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 75.54
+			"t": 86.04
 		},
 		{
 			"op": "wave",
@@ -365,7 +373,7 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 76.54
+			"t": 87.04
 		},
 		{
 			"op": "wave",
@@ -381,7 +389,7 @@
 			},
 			"wall": true,
 			"spacing": 100,
-			"t": 77.54
+			"t": 88.04
 		},
 		{
 			"op": "wave",
@@ -395,7 +403,7 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 78.54
+			"t": 89.04
 		},
 		{
 			"op": "wave",
@@ -411,7 +419,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 79.54
+			"t": 90.04
 		},
 		{
 			"op": "wave",
@@ -427,7 +435,7 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 80.54
+			"t": 91.04
 		},
 		{
 			"op": "wave",
@@ -443,7 +451,7 @@
 			},
 			"wall": true,
 			"spacing": 100,
-			"t": 81.54
+			"t": 92.04
 		},
 		{
 			"op": "wave",
@@ -457,13 +465,13 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 82.54
+			"t": 93.04
 		},
 		{
 			"op": "section",
 			"index": 3,
 			"name_key": "section.c3m2.4",
-			"t": 86.48
+			"t": 96.98
 		},
 		{
 			"op": "wave",
@@ -476,11 +484,11 @@
 				"speed": 60
 			},
 			"spacing": 36,
-			"t": 86.49
+			"t": 96.99
 		},
 		{
 			"op": "checkpoint",
-			"t": 86.5
+			"t": 97.0
 		},
 		{
 			"op": "wave",
@@ -495,16 +503,16 @@
 				"speed": 36
 			},
 			"spacing": 100,
-			"t": 88.6
+			"t": 99.1
 		},
 		{
 			"op": "wall_warn",
-			"t": 90.61
+			"t": 101.11
 		},
 		{
 			"op": "wall",
 			"duration": 10.0,
-			"t": 93.61
+			"t": 104.11
 		},
 		{
 			"op": "wave",
@@ -518,76 +526,14 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 93.66
-		},
-		{
-			"op": "wave",
-			"enemy": "spark_swarm",
-			"formation": "column",
-			"count": 10,
-			"x": 0.75,
-			"path": "sine",
-			"params": {
-				"amp": 70,
-				"freq": 0.6,
-				"speed": 110
-			},
-			"wall": true,
-			"interval": 6,
-			"t": 94.66
+			"t": 104.16
 		},
 		{
 			"op": "weather",
 			"to": "rain",
 			"warn": 2.0,
 			"ramp": 4.0,
-			"t": 95.14
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"wall": true,
-			"spacing": 54,
-			"t": 95.66
-		},
-		{
-			"op": "wave",
-			"enemy": "prism_jelly",
-			"formation": "line",
-			"count": 2,
-			"x": 0.5,
-			"path": "sine",
-			"params": {
-				"amp": 50,
-				"freq": 0.2,
-				"speed": 36
-			},
-			"wall": true,
-			"spacing": 100,
-			"t": 96.66
-		},
-		{
-			"op": "wave",
-			"enemy": "phalanx",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 60
-			},
-			"wall": true,
-			"spacing": 36,
-			"t": 97.66
+			"t": 104.38
 		},
 		{
 			"op": "wave",
@@ -603,7 +549,7 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 98.66
+			"t": 105.16
 		},
 		{
 			"op": "wave",
@@ -619,7 +565,7 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 99.66
+			"t": 106.16
 		},
 		{
 			"op": "wave",
@@ -635,7 +581,7 @@
 			},
 			"wall": true,
 			"spacing": 100,
-			"t": 100.66
+			"t": 107.16
 		},
 		{
 			"op": "wave",
@@ -649,7 +595,7 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 101.66
+			"t": 108.16
 		},
 		{
 			"op": "wave",
@@ -665,11 +611,73 @@
 			},
 			"wall": true,
 			"interval": 6,
-			"t": 102.66
+			"t": 109.16
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 110.16
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.2,
+				"speed": 36
+			},
+			"wall": true,
+			"spacing": 100,
+			"t": 111.16
+		},
+		{
+			"op": "wave",
+			"enemy": "phalanx",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 60
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 112.16
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 113.16
 		},
 		{
 			"op": "end",
-			"t": 104.11
+			"t": 114.61
 		}
 	],
 	"weather": "rain",

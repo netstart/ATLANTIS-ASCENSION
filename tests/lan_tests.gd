@@ -418,6 +418,12 @@ func _lockstep(check: Callable) -> void:
 			sims[0].frame, sims[1].frame])
 	check.call(sims[0].state_hash() == sims[1].state_hash() and sims[0].scoring.score == sims[1].scoring.score,
 			"Lockstep: hashes iguais ao fim da missão (%s)" % sims[0].state_hash())
+	# Ressonância (revisão 14): cada nave com o próprio anel, igual nos dois aparelhos.
+	check.call(sims[0].player.resonance + sims[0].wing.resonance >= 1
+			and sims[0].player.resonance == sims[1].player.resonance and sims[0].wing.resonance == sims[1].wing.resonance
+			and sims[0].resonance.essence == sims[1].resonance.essence,
+			"Lockstep: Ressonância igual nos dois (nave 1 nível %d, ala nível %d)" % [sims[0].player.resonance,
+			sims[0].wing.resonance])
 	check.call(pair[1].error == &"" and ended[0] == &"" and pair[1].state == LanSession.State.PLAYING,
 			"Fim: o adeus de quem terminou primeiro não vira erro na outra (%s)" % ended[0])
 	pair[1].leave(&"done")

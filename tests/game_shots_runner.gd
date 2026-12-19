@@ -5,6 +5,7 @@ extends Node
 ## --cutout simula o furo da câmera da resolução em cima (área segura); --turbo mostra o botão Turbo (1,5x);
 ## --left põe os botões na mão esquerda. --paint=paint_solar voa com essa pintura (rastro, tiro e estouro); --ship=<id>
 ## voa com essa nave (as premium, por exemplo); --level=<1..10> veste a nave com as peças desse nível do hangar.
+## --mastery=<1..10> põe as quatro armas nesse nível da Maestria da arma (cor do halo, rastro e som do tiro).
 ## --rev=1 joga com as regras de uma revisão antiga da Sim (SimRevision), para
 ## comparar antes e depois. --window=1102x874 usa uma janela física qualquer (fora da tabela), com a
 ## tela lógica que o PixelScaler der para ela.
@@ -47,6 +48,8 @@ extends Node
 ## fase em holograma, asas atirando), três Atlantes de escolta, duas bolhas de poder (uma piscando no último segundo)
 ## e a cerimônia de nível (anel e legenda), e logo depois a Ascensão com a Sobrecarga:
 ## <pasta>/feel_<s>_<1|2>_<res>.png.
+## Chegada com contagem (1.43): `--tally` joga a missão inteira com a contagem ligada (o bot a desliga) e grava a
+## subida da saída em TALLY_SHOTS segundos depois da arrancada: <pasta>/tally_<missão>_<n>_<res>.png (use --speed=4).
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
@@ -71,6 +74,8 @@ const PEAKS := {
 }
 ## Segundos antes do Poder III em que a Corrente enche (o halo do nível III aparece na captura do medidor).
 const METER_LEAD := 1.0
+## Momentos (s de tempo real depois da arrancada da saída) gravados no modo --tally.
+const TALLY_SHOTS: Array[float] = [0.3, 0.75, 1.2, 1.7, 2.15]
 ## Momentos (s depois das mortes) gravados no modo --deaths.
 const DEATH_SHOTS: Array[float] = [0.1, 0.3, 0.55, 0.85, 1.15, 1.45]
 const DEATH_STYLES: Array[StringName] = [CombatFx.EXPLODE, CombatFx.MELT, CombatFx.FALL]
@@ -97,6 +102,8 @@ var _ship: StringName = &""
 var _play_ship: StringName = &"falcon"
 ## Nível do hangar da nave (--level=1..10: peças da evolução, ShipLivery); 0 = o da carga padrão.
 var _level: int = 0
+## Nível da Maestria da arma das quatro armas (--mastery; 0 = sem pedir).
+var _mastery: int = 0
 ## Secundária e nível na fase pedidos por --secondary (0 = a da carga, sem prender o nível).
 var _secondary: StringName = &""
 var _secondary_level: int = 0
@@ -134,6 +141,10 @@ var _section_shots: int = 0
 var _feel := false
 ## Modo --loot (1.42): estrela trincada, itens caindo e chegando na bandeja, resumo dos Ecos (LiveGainTests.shots).
 var _loot := false
+## Modo --tally (1.43): a contagem da chegada (ArrivalTally) na subida da saída.
+var _tally := false
+var _tally_time: float = 0.0
+var _tally_n: int = 0
 
 
 func _ready() -> void:
@@ -176,6 +187,8 @@ func _ready() -> void:
 			_play_ship = StringName(arg.trim_prefix("--ship="))
 		elif arg.begins_with("--paint="):
 			_paint = arg.trim_prefix("--paint=")
+		elif arg.begins_with("--mastery="):
+			_mastery = clampi(int(arg.trim_prefix("--mastery=")), 1, WeaponMastery.MAX_LEVEL)
 		elif arg.begins_with("--level="):
 			_level = int(arg.trim_prefix("--level="))
 		elif arg.begins_with("--secondary="):
@@ -201,6 +214,9 @@ func _ready() -> void:
 			_feel = true
 		elif arg == "--loot":
 			_loot = true
+		elif arg == "--tally":
+			_tally = true
+			_shots = [9999.0]
 		elif arg == "--sections":
 			_sections = true
 			_shots = [9999.0]
@@ -232,8 +248,10 @@ func _ready() -> void:
 		return
 	_game = GAME.instantiate() as Game
 	var load: Variant = _play_ship
-	if _rev > 0 or not _paint.is_empty() or _level > 0 or _secondary != &"":
+	if _rev > 0 or not _paint.is_empty() or _level > 0 or _secondary != &"" or _mastery > 0:
 		load = Sim.default_loadout(_play_ship)
+		if _mastery > 0:
+			load["mastery"] = {"pulsar": _mastery, "laser": _mastery, "plasma": _mastery, "railgun": _mastery}
 		load["secondary"] = String(_secondary)
 		if _level > 0:
 			load["ship_level"] = _level
@@ -247,6 +265,7 @@ func _ready() -> void:
 		_ascent["splits"] = [15000, 90000, 100000, 160000]
 	_game.ascent_memory = _ascent
 	add_child(_game)
+	(_game.get("_tally") as ArrivalTally).enabled = _tally
 	if _turbo:
 		_game.hud().set_turbo(true, 1.5)
 
@@ -272,6 +291,9 @@ func _process(_delta: float) -> void:
 		return
 	if _sections:
 		_process_sections()
+		return
+	if _tally:
+		_process_tally(_delta)
 		return
 	if _hitboxes:
 		(_game.find_children("*", "WorldView", true, false)[0] as WorldView).debug_hitboxes = true
@@ -575,6 +597,24 @@ func _process_powers() -> void:
 		return
 	if _cast >= CASTS.size() and _pending.is_empty():
 		_next_ship()
+
+
+func _process_tally(delta: float) -> void:
+	# A saída em 1x (a contagem se ajusta à velocidade): as capturas mostram o ritmo de uma partida normal.
+	if _game.sim.outro.active() and GameClock.speed != 1:
+		GameClock.set_speed(1)
+	if _tally_n >= TALLY_SHOTS.size():
+		return
+	if not (_game.get("_tally") as ArrivalTally).active():
+		if _game.sim.finished and not _game.sim.cleared:
+			_quit()
+		return
+	_tally_time += delta
+	if _tally_time >= TALLY_SHOTS[_tally_n]:
+		await _capture("%s/tally_%s_%d_%s.png" % [_out, _mission, _tally_n + 1, _label])
+		_tally_n += 1
+		if _tally_n >= TALLY_SHOTS.size():
+			_quit()
 
 
 func _capture(path: String) -> void:

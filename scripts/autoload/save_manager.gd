@@ -13,7 +13,7 @@ const BACKUP_PATH := "user://save.bak"
 const TEMP_PATH := "user://save.tmp"
 ## Arquivos dos testes (use_test_files): o save do jogador nunca é tocado.
 const TEST_PATHS := ["user://test_save.json", "user://test_save.bak", "user://test_save.tmp"]
-const VERSION := 3
+const VERSION := 5
 ## Moedas do jogo (plano mestre 4.9). Pérolas de Maré só compram cosméticos.
 const CURRENCIES: Array[String] = ["credits", "orichalcum", "pearls"]
 
@@ -54,9 +54,12 @@ static func default_profile() -> Dictionary:
 		"tutorial_done": false,
 		"launches": 0,
 		# Avisos dos menus (Notices): aeronaves que o jogador já viu na coleção (as outras abertas acendem "!").
-		"seen": {"ships": ["falcon"]},
+		# "nodes": nós da Carta que o jogador já viu abrir (MapFlight: o voo até um nó novo toca uma vez só).
+		"seen": {"ships": ["falcon"], "nodes": []},
 		# Profundímetro (AscentRecord): melhor progresso e o da última derrota por missão e modo.
 		"ascent": {},
+		# Maestria da arma (WeaponMastery): abates de cada arma principal, para sempre ({"pulsar": 340, ...}).
+		"mastery": {},
 	}
 
 
@@ -84,8 +87,17 @@ func load_profile() -> void:
 ## Leva saves antigos para a versão atual e completa campos que faltam (idempotente).
 ## v1 -> v2: lista de missões secretas abertas e "Créditos" do hangar por nave (níveis já existiam).
 ## v2 -> v3: "ascent" (traços "Quase lá" do Profundímetro), vazio nos saves antigos.
+## v3 -> v4: "seen.nodes" (nós da Carta já vistos abrir, MapFlight) com todos os nós já abertos: quem já jogava
+## não vê o voo de nós antigos, só dos que abrirem daqui em diante.
+## v4 -> v5: "mastery" (Maestria da arma, WeaponMastery), vazio: os abates antigos não tinham arma registrada, então
+## toda arma começa no nível 1 (o total de abates da carreira em "stats" continua o mesmo).
 static func migrate(old: Dictionary) -> Dictionary:
+	var seen_nodes: bool = old.get("seen") is Dictionary and (old["seen"] as Dictionary).has("nodes")
 	_fill_missing(old, default_profile())
+	if not seen_nodes:
+		old["seen"]["nodes"] = MapFlight.open_nodes(old)
+	if not old["mastery"] is Dictionary:
+		old["mastery"] = {}
 	# "consent" (1.17-1.18.0) nunca foi lido: a escolha de consentimento é guardada pelo próprio UMP do Google.
 	old.erase("consent")
 	# "Apoiar" simulado de antes do catálogo (só "supporter"): vira a compra "support".

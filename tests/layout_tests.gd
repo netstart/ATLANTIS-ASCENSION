@@ -10,6 +10,7 @@ const PowerFeelTests := preload("res://tests/power_feel_tests.gd")
 const LiveGainTests := preload("res://tests/live_gain_tests.gd")
 const RadioReactTests := preload("res://tests/radio_react_tests.gd")
 const SeaViewTests := preload("res://tests/sea_view_tests.gd")
+const ArrivalTallyTests := preload("res://tests/arrival_tally_tests.gd")
 const SCREENS: Array[StringName] = [&"boot", &"hub", &"map", &"results", &"credits", &"hangar", &"ships",
 		&"options", &"logbook", &"story", &"events", &"shop", &"city", &"practice", &"season", &"records", &"ranking",
 		&"lan"]
@@ -153,6 +154,7 @@ func run_hud_case(host: Node, check: Callable, c: Dictionary) -> void:
 		var panel := game.hud().offer_panel()
 		check.call(layout["field"].encloses(panel.get_global_rect()), "%s: bênçãos dentro do campo" % tag)
 		check_screen_controls([panel], hsafe, check, tag + " bênçãos")
+		await ArrivalTallyTests.check_layout(game, hsafe, check, tag, check_screen_controls)
 		game.queue_free()
 		await host.get_tree().process_frame
 	if c["label"] == DeviceProfiles.RESOLUTIONS[0]["label"]:

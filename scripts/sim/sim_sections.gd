@@ -122,6 +122,8 @@ func on_spawn(e: SimEnemy, group: Variant) -> void:
 
 
 func on_kill(sim: Sim, e: SimEnemy) -> void:
+	# A Corrente Dourada (revisão 14) conta os peixes daqui: este é o gancho de abate do roteiro.
+	sim.stage.golden.on_kill(sim, e)
 	if not enabled:
 		return
 	_max_chain = maxi(_max_chain, sim.scoring.chain)

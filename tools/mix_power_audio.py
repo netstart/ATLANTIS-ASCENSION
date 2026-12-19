@@ -53,7 +53,12 @@ cheio: cristal em Dó, Mi e Sol, o terceiro com brilho), power_empty.ogg (recusa
 arrancada da nave na saída da fase, &"outro_rise": turbina, ignição e pós-combustor, só síntese) e, da 1.41.0
 ("Sentir o poder", só síntese): power_level_up (tom da cerimônia de nível, em Lá5; o jogo sobe um semitom por
 nível), power_ascend (nível Ascensão), power_overdrive (Sobrecarga), power_bubble, power_recapture e
-power_bubble_lost (bolha de poder) e power_drone_join e power_drone_lost (Atlantes de escolta). Tudo mono a
+power_bubble_lost (bolha de poder) e power_drone_join e power_drone_lost (Atlantes de escolta) e, da 1.43.0
+(subida do hangar com cerimônia, só síntese): power_hangar_holo, power_hangar_lock e power_hangar_crown e, da 1.44.0
+(Maestria da arma, só síntese): power_mastery_hit{1,2,3}_{1,2,3} (acerto dos níveis 3, 6 e 9, três variantes cada,
+de 90 a 190 ms) e power_mastery_up (a barra da maestria subindo de nível no resultado) e power_resonance
+(Ressonância da fase, só síntese: o anel de essência cheio, macio e grave, uma quinta Mi5-Si5; o jogo sobe um semitom
+por nível). Tudo mono a
 44,1 kHz, sem silêncio no começo, pico em -1 dBFS depois de um limitador com antevisão.
 
 Requer numpy e soundfile (python -m pip install numpy soundfile); rode com o Python que os tem:
@@ -128,6 +133,19 @@ Resultado (duração, pico, RMS; nenhum arquivo com amostra cortada nem silênci
   power_bubble_lost.ogg     290  -1.1  -15.9  estalo abafado + sopro 700-250 Hz + bolhinhas
   power_drone_join.ogg      520  -1.6  -16.3  bipe duplo Dó6-Fá6 + sino Dó7 + whoosh
   power_drone_lost.ogg      636  -1.1  -12.9  sub 180-60 Hz + estalo + tom caindo uma oitava + bolhas + reverb
+  power_hangar_holo.ogg     950  -1.1  -15.2  estalo de cristal + zumbido 220-440 Hz com tremolo acelerando + sopro
+                                              0,5-5 kHz + brilho no fim
+  power_hangar_lock.ogg    1266  -1.1  -15.9  anel de metal + arpejo Lá maior em sinos + acorde brass + sub + brilho
+  power_hangar_crown.ogg   2418  -1.0  -16.0  coro e brass Ré maior + 4 sinos de ouro subindo + anel de metal + sub +
+                                              brilho + reverb
+  power_mastery_hit1_*.ogg   93  -1.1  -16.2  baque 210-115 Hz + estalo 1,8-9 kHz + anel de metal 2,6 kHz (x1, x1,06,
+                                              x0,944 nas três variantes)
+  power_mastery_hit2_*.ogg  143  -1.2  -16.8  baque + estalo + sino de cristal 1760 Hz
+  power_mastery_hit3_*.ogg  187  -1.1  -16.9  baque + estalo + cristal 1760 e 2637 Hz (quinta) + brilho; no jogo, 2,5 dB
+                                              abaixo do "hit" (WeaponMastery.HIT_TRIM_DB) para soar igual
+  power_mastery_up.ogg      700  -1.1  -14.2  arpejo de cristal Mi-Sol#-Si-Mi + anel de metal + brilho + reverb
+  power_resonance.ogg       599  -1.1  -15.3  sopro 300-1800 Hz + sinos de vidro Mi5 e Si5 + seno Mi4 + reverb (macio,
+                                              sem agudo: o "ding" de cada meio minuto não pode cansar)
 """
 import argparse
 import pathlib
@@ -1232,6 +1250,111 @@ def drone_lost(L) -> np.ndarray:
     return mix([(reverb(bus(layers), 0.5, 0.15, 523), 0.0)], 650.0, 150.0)
 
 
+# ---------------------------------------------------------------- subida do hangar com cerimônia (1.43.0)
+# Só síntese (obra do projeto, MIT). A Oficina toca o holograma na compra, a trava e o acorde quando a peça vira
+# pintura (o acorde sobe um semitom por nível: AudioManager.play com tom 2^((nível-2)/12)) e, no nível 10, a coroa.
+
+def hangar_holo(L) -> np.ndarray:
+    """Holograma da peça se montando: estalo de cristal do projetor, zumbido subindo uma oitava com o tremolo da
+    varredura acelerando, sopro abrindo e brilho que se junta no fim (o encaixe)."""
+    d = 0.95
+    t = times(d)
+    rate = 8.0 + 14.0 * (t / d) ** 1.5
+    scan = 0.6 + 0.4 * np.sin(2.0 * np.pi * np.cumsum(rate) / SR)
+    pitch = glide(220.0, 440.0, d, 1.5)
+    hum = svf(osc(pitch, d, "saw") + 0.6 * osc(pitch * 1.5, d, "tri", 0.2), 900.0 + 2200.0 * (t / d), 1.2)
+    hum = hum * scan * swell(d, 1.2)
+    return mix([
+        (bell(2637.0, 0.15, CRYSTAL, 0.04), -6.0),
+        (hum, -2.0),
+        (whoosh(d, 500.0, 5000.0, 1.4, d - 0.08, 600), -10.0),
+        (shimmer(d, 10, 601, 3000.0, 9000.0, 2.5), -14.0),
+    ], 950.0, 60.0, 3.0)
+
+
+def hangar_lock(L) -> np.ndarray:
+    """A peça vira pintura: anel de metal, arpejo de Lá maior subindo em sinos de cristal sobre o acorde de metais,
+    sub curto e brilho."""
+    layers = [(bell(1760.0, 0.3, METAL, 0.1), -10.0),
+              (brass([220.0, 329.63, 440.0, 554.37], 1.0, 0.02, 3800.0, 0.35, 610), -4.0),
+              (boom(0.4, 90.0, 45.0, 0.15, 611), -8.0),
+              (shimmer(0.6, 14, 612, 3000.0, 9000.0, 0.8), -13.0, 0.15)]
+    for i, f in enumerate((440.0, 554.37, 659.25, 880.0)):
+        layers += [(bell(f, 0.7, CRYSTAL, 0.25), -2.0, 0.05 * i),
+                   (osc(f, 0.5, "tri") * env(0.5, 0.004, 0.15), -12.0, 0.05 * i)]
+    return mix([(reverb(bus(layers), 0.8, 0.2, 613), 0.0)], 1400.0, 300.0)
+
+
+def hangar_crown(L) -> np.ndarray:
+    """Coroa da Ascendida: coro e metais em Ré maior, sinos de ouro subindo, anel longo de metal, sub e brilho."""
+    layers = [(choir([293.66, 369.99, 440.0, 587.33], 1.8, "a", 0.05, seed=620) * env(1.8, 0.05, 0.6, 0.5), -2.0),
+              (brass([146.83, 220.0, 293.66], 1.2, 0.02, 4200.0, 0.45, 621), -6.0),
+              (boom(0.8, 100.0, 35.0, 0.3, 622), -5.0),
+              (bell(1174.7, 1.6, METAL, 0.6), -10.0),
+              (shimmer(1.5, 40, 623, 2500.0, 10000.0, 0.7), -11.0, 0.08)]
+    for i, f in enumerate((1174.7, 1480.0, 1760.0, 2349.3)):
+        layers.append((bell(f, 0.8, CRYSTAL, 0.3), -4.0, 0.05 + 0.09 * i))
+    return mix([(reverb(bus(layers), 1.6, 0.3, 624), 0.0)], 2500.0, 500.0)
+
+
+# ---------------------------------------------------------------- maestria da arma (1.44.0)
+# Só síntese (obra do projeto, MIT). Nos níveis 3, 6 e 9 da Maestria da arma (WeaponMastery) o acerto num inimigo
+# troca o "hit" de sempre (90 ms, baque e estalo) por um destes: o mesmo baque curto com uma assinatura que cresce
+# por degrau (faísca de metal, cristal, acorde de cristal). Três variantes por degrau (o AudioManager sorteia sem
+# repetir a anterior), curtos e no volume do "hit" (RMS perto de -18 dBFS), para a rajada não ficar mais alta nem
+# embolar. E o tom da barra que sobe de nível no resultado (power_mastery_up).
+MASTERY_SHIFT = (1.0, 1.06, 0.944)
+
+
+def mastery_thud(seed: int, f0: float) -> np.ndarray:
+    """O baque do acerto: seno caindo e um estalo agudo curtíssimo (como o "hit", um pouco mais seco)."""
+    d = 0.07
+    body = osc(glide(f0, f0 * 0.55, d, 0.7), d) * env(d, 0.0008, 0.016)
+    click = fft_filter(noise(0.012, seed), lo=1800.0, hi=9000.0) * env(0.012, 0.0003, 0.003)
+    return bus([(body, 0.0), (click, -5.0)])
+
+
+def mastery_hit(tier: int, k: int) -> np.ndarray:
+    """Degrau 1: faísca de metal; 2: cristal; 3: acorde de cristal com brilho (a cor de mestre no ouvido)."""
+    m = MASTERY_SHIFT[k]
+    seed = 700 + 10 * tier + k
+    layers = [(mastery_thud(seed, 210.0 * m), 0.0)]
+    if tier == 1:
+        layers.append((bell(2600.0 * m, 0.09, METAL, 0.03), -7.0, 0.004))
+        return mix(layers, 110.0, 25.0, 0.0)
+    if tier == 2:
+        layers.append((bell(1760.0 * m, 0.14, CRYSTAL, 0.05), -5.0, 0.004))
+        return mix(layers, 150.0, 40.0, 0.0)
+    layers += [(bell(1760.0 * m, 0.18, CRYSTAL, 0.06), -5.0, 0.004),
+               (bell(2637.0 * m, 0.16, CRYSTAL, 0.05), -9.0, 0.012),
+               (shimmer(0.05, 2, seed, 5000.0, 9000.0), -18.0, 0.01)]
+    return mix(layers, 190.0, 50.0, 0.0)
+
+
+def mastery_up(L) -> np.ndarray:
+    """A barra da maestria sobe de nível no resultado: arpejo de cristal Mi-Sol#-Si-Mi subindo, anel de metal curto
+    e brilho (o resultado sobe um semitom por nível: AudioManager.play com tom 2^((nível-2)/12))."""
+    layers = [(bell(1318.5, 0.25, METAL, 0.08), -12.0),
+              (shimmer(0.4, 8, 730, 3500.0, 9000.0, 0.8), -15.0, 0.12)]
+    for i, f in enumerate((659.25, 830.61, 987.77, 1318.5)):
+        layers += [(bell(f, 0.45, CRYSTAL, 0.18), -2.0 - i * 0.5, 0.055 * i),
+                   (osc(f, 0.3, "tri") * env(0.3, 0.003, 0.09), -13.0, 0.055 * i)]
+    return mix([(reverb(bus(layers), 0.5, 0.15, 731), 0.0)], 700.0, 160.0)
+
+
+def resonance(L) -> np.ndarray:
+    """Ressonância da fase (1.44): o anel de essência encheu. Macio e curto, abaixo do tom de nível da arma: um sopro
+    curto por baixo, uma quinta de sinos de vidro (Mi5 e Si5, sem a oitava aguda) sobre um seno Mi4 e uma cauda de reverb.
+    Os agudos ficam cortados em 4 kHz (o dono pediu sons sem agudo); o jogo sobe um semitom por nível."""
+    f = 659.25
+    layers = [(whoosh(0.22, 300.0, 1800.0, 1.0, 0.16, 760), -14.0),
+              (bell(f, 0.42, CRYSTAL, 0.16, 0.002), -2.0),
+              (bell(f * 1.5, 0.36, CRYSTAL, 0.13, 0.004), -6.0, 0.05),
+              (osc(f / 2.0, 0.45, "sine") * env(0.45, 0.004, 0.14), -9.0)]
+    soft = fft_filter(bus(layers), lo=120.0, hi=4000.0)
+    return mix([(reverb(soft, 0.5, 0.18, 761), 0.0)], 600.0, 160.0)
+
+
 # ---------------------------------------------------------------- principal
 
 SOUNDS = {
@@ -1253,7 +1376,15 @@ SOUNDS = {
     "level_up": level_up, "ascend": ascend, "overdrive": overdrive,
     "bubble": bubble, "recapture": recapture, "bubble_lost": bubble_lost,
     "drone_join": drone_join, "drone_lost": drone_lost,
+    "hangar_holo": hangar_holo, "hangar_lock": hangar_lock, "hangar_crown": hangar_crown,
+    "mastery_up": mastery_up,
+    "resonance": resonance,
 }
+for _tier in (1, 2, 3):
+    for _k in range(3):
+        SOUNDS[f"mastery_hit{_tier}_{_k + 1}"] = lambda L, t=_tier, k=_k: mastery_hit(t, k)
+# Duração aceita (ms): os acertos da maestria são curtos como o "hit"; o resto, de 250 ms a 2,6 s.
+SHORT = {name: (80.0, 220.0) for name in SOUNDS if name.startswith("mastery_hit")}
 # Nome do arquivo de quem não segue power_<nome>.
 FILE_NAMES = {"afterburner": "outro_afterburner"}
 
@@ -1272,7 +1403,8 @@ def main() -> int:
     for name in wanted:
         file = FILE_NAMES.get(name, f"power_{name}")
         stats = write(out / f"{file}.ogg", SOUNDS[name](lib))
-        if stats["clip"] or stats["onset_ms"] > 5.0 or stats["peak"] > -0.5 or not 250.0 <= stats["ms"] <= 2600.0:
+        lo, hi = SHORT.get(name, (250.0, 2600.0))
+        if stats["clip"] or stats["onset_ms"] > 5.0 or stats["peak"] > -0.5 or not lo <= stats["ms"] <= hi:
             print(f"  ERRO: {file}.ogg fora do padrão")
             failed += 1
     return 1 if failed else 0

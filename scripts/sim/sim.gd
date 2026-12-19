@@ -39,7 +39,7 @@ const DIFFICULTY := {
 	&"abyssal": {"hull": -2, "bullet": 1.15, "rank": true, "score": 1.6, "curve": 1.5},
 }
 const TABLES: Array[String] = ["enemies", "patterns", "bosses", "weapons", "ships", "blessings", "wings", "weather",
-		"powers"]
+		"powers", "golden_currents"]
 ## Ids dos alvos do chefe das balas perfurantes (inimigo usa o id da instância, nunca nessa faixa; 0 é "nenhum").
 const BOSS_BODY_ID := 1
 const BOSS_PART_ID := 2
@@ -66,6 +66,9 @@ var drones: Array[Vector2] = []
 var power_bubbles: Array[Dictionary] = []
 ## O Mar (revisão 13, SeaState): o rank à vista em 5 estados e o multiplicador das pérolas.
 var sea := SeaState.new()
+## Ressonância (revisão 14, SimResonance): essência voando para as naves (contrato lá) e os níveis da fase.
+var resonance := SimResonance.new()
+var essence_points: Array[Dictionary] = []
 var stage := StageScript.new()
 ## Clima e mar (frentes, vento ou corrente, turbulência, resistência do meio).
 var weather := Weather.new()
@@ -240,6 +243,7 @@ func setup(p_mission: Dictionary, p_tables: Dictionary, p_loadout: Variant, seed
 	weather.setup(mission, tables.get("weather", {}), rng)
 	SimPower.setup(self)
 	sea.setup(self)
+	resonance.setup(self)
 	for c: int in range(COLUMNS):
 		_columns.append([])
 
@@ -369,12 +373,13 @@ func step(input: SimInput, input2: SimInput = null) -> void:
 	_beams_step()
 	_collide_player_bullets()
 	if laser_active:
-		_beam_attack(WeaponFire.laser_width(player.level), WeaponFire.dps(
-				(tables["weapons"] as Dictionary).get(&"laser", {}), player.dps_level()) * damage_mult() * player.shot_mult())
+		_beam_attack(WeaponFire.laser_width(player.level) * player.spread, WeaponFire.dps((tables["weapons"] as Dictionary)
+				.get(&"laser", {}), player.dps_level()) * damage_mult() * player.shot_mult() * player.cadence)
 	_collide_ship(player)
 	if wing != null:
 		_collide_ship(wing)
 	_pickups_step()
+	resonance.step(self)
 	_cleanup()
 	if bool((DIFFICULTY[difficulty] as Dictionary)["rank"]):
 		rank = clampf(rank + 0.002 * STEP + (0.0003 if player.level >= 3 else 0.0), 0.0, 1.0)
@@ -623,6 +628,7 @@ func on_boss_part_destroyed(b: SimBoss, part: Dictionary) -> void:
 	scoring.add_bonus(int(int(part.get("points", 2000)) * scoring.point_mult))
 	hitstop = maxi(hitstop, 3)
 	emit(&"boss_part", {"id": b.id, "part": String(part["id"]), "pos": b.part_pos(part)})
+	resonance.on_boss_part(self, b.part_pos(part))
 	_spawn_pickup(&"medal", b.part_pos(part))
 
 
@@ -684,7 +690,8 @@ func on_stage_event(ev: Dictionary) -> void:
 			emit(&"beam_warn", {"pos": Vector2(x, 0), "width": float(ev.get("width", 26.0)),
 					"kind": String(ev.get("kind", "lightning"))})
 		&"blessing":
-			offer_blessings()
+			if not resonance.skips_blessing():
+				offer_blessings()
 		&"module":
 			offer_blessings(&"module")
 		&"abyss":
@@ -974,12 +981,13 @@ func _kill_enemy(e: SimEnemy) -> void:
 	# Carta de Nereu: marcados valem +50%.
 	var points := roundi(e.points * 1.5) if mods.chart and e.marked else e.points
 	var gained := scoring.on_kill(points, e.pos.distance_to(player.pos), e.marked)
+	scoring.credit(player.weapon)
 	emit(&"kill", {"pos": e.pos, "id": e.id, "sprite": e.sprite, "points": gained, "big": e.radius >= 20.0})
 	if e.radius >= 20.0:
 		hitstop = maxi(hitstop, 3)
 	if mods.fury:
 		fury_stacks = mini(10, fury_stacks + 1)
-	if second_tide and can_fire() and player.alive and e.pos.distance_to(player.pos) > 70.0:
+	if second_tide and can_fire() and player.alive and not e.golden and e.pos.distance_to(player.pos) > 70.0:
 		# Bala de vingança: lenta, mirada, nunca à queima-roupa (Segunda Maré).
 		fire_enemy(e.pos, rad_to_deg((SimCurve.target(self, e.pos).pos - e.pos).angle()), 62.0,
 				BulletKinds.enemy_index(&"orb_gold_m"), 0.0, 0.0)
@@ -987,6 +995,7 @@ func _kill_enemy(e: SimEnemy) -> void:
 		splash(e.pos, 30.0, 8.0 * damage_mult())
 	ShipTraits.on_kill(self, e)
 	powers.on_kill(self, e)
+	resonance.on_kill(self, e)
 	objectives.on_kill(self, e)
 	stage.sections.on_kill(self, e)
 	if e.glyph >= 0:
@@ -1054,9 +1063,8 @@ func _pickups_step() -> void:
 		var kind: StringName = pk["kind"]
 		if kind == &"pearl" and frames > PEARL_FLOAT and player.alive:
 			pk["vel"] = (player.pos - p).normalized() * PEARL_SPEED
-		elif mods.magnet_radius > 0.0 and player.alive and kind != &"log" \
-				and p.distance_to(player.pos) <= mods.magnet_radius:
-			pk["vel"] = (player.pos - p).normalized() * 160.0
+		elif kind != &"log" and SimResonance.magnet_ship(self, p) != null:
+			pk["vel"] = (SimResonance.magnet_ship(self, p).pos - p).normalized() * 160.0
 		elif kind == &"log" and mods.log_finder and player.alive and p.y > 40.0:
 			# Localizador: o registro vem até a nave assim que entra no campo.
 			pk["vel"] = (player.pos - p).normalized() * 120.0
@@ -1107,6 +1115,8 @@ func collect(kind: StringName, frames: int, who: SimPlayer = null) -> void:
 			emit(&"log", {"pos": who.pos})
 		&"capsule":
 			Hazards.collect_capsule(self, who)
+		&"golden_medal":
+			stage.golden.collect_medal(self, who)
 
 
 func _cleanup() -> void:
@@ -1150,11 +1160,13 @@ func result() -> Dictionary:
 		"pearls": sea.pearls(scoring.pearls), "hull_lost": scoring.hull_lost, "bombs_used": scoring.bombs_used,
 		"seconds": frame * STEP, "miniboss_seconds": miniboss_seconds, "log_found": log_found,
 		"secret": String(secret_found), "blessings": mods.taken.duplicate(), "difficulty": String(difficulty),
-		"orichalcum": floori(scoring.medals / 2.0) + bosses_killed * 5 + objectives.orichalcum,
+		"orichalcum": floori(scoring.medals / 2.0) + bosses_killed * 5 + objectives.orichalcum + stage.golden.orichalcum,
 		"bosses": bosses_killed, "objectives": objectives.results.duplicate(true),
 		"rescued": rescued, "max_capsule_combo": max_capsule_combo, "ending": String(ending), "revives": revives,
 		"lane": Hazards.favorite_lane(self), "bosses_met": bosses_met, "captured": captured, "depth": abyss_depth,
 		"drones": SimSquad.count(self), "sea_peak": sea.peak, "pearls_raw": scoring.pearls,
+		"weapon_kills": scoring.weapon_kills.duplicate(),
+		"section_grades": stage.sections.grades.duplicate(), "golden": stage.golden.summary(),
 		# Data do Diário jogado (Modes.daily), não a do fim (passar da meia-noite não muda o dia); vazio fora dele.
 		"daily": String(mission.get("daily", "")),
 		"progress": progress(), "boss_left": boss.hp / maxf(1.0, boss.max_hp) if boss != null and boss.is_final

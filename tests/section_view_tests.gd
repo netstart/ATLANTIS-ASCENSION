@@ -3,7 +3,8 @@ extends RefCounted
 ## os mesmos dicionários que a Sim emite): anúncio de trecho com o carimbo da altura, trecho vencido com nota, bônus
 ## e parcial (contra o Fantasma, o Fantasma atrasado, o Fantasma sem trechos e as parciais do save), a fila (o fim
 ## de um trecho e o começo do próximo no mesmo quadro), a Muralha (aviso que fura a fila e "rompida"), o
-## "+FORMAÇÃO" dentro do campo, os tiques, bandeiras e o traço do Fantasma no Profundímetro, e as parciais no
+## "+FORMAÇÃO" dentro do campo, os tiques, bandeiras, a janela da Corrente Dourada e o traço do Fantasma no
+## Profundímetro, a faixa e o contador da Corrente Dourada no encaixe, e as parciais no
 ## save (regras, gravação no fim da partida e releitura). O encaixe em todas as resoluções e idiomas fica em
 ## check_layout (chamado por tests/layout_tests.gd run_hud_case). Chamado por tests/integration_tests.gd.
 
@@ -88,6 +89,16 @@ func _gauge(host: Node, check: Callable) -> void:
 	check.call(gauge.section_ticks() == sections, "Profundímetro: um tique por fronteira de trecho (%d)" % sections)
 	check.call(gauge.wall_count() == walls, "Profundímetro: uma bandeira por Muralha desde o começo (%d)" % walls)
 	check.call(gauge.ghost_y() < 0, "Profundímetro: sem Fantasma, sem traço")
+	# Corrente Dourada (1.44): a janela em ouro no trilho; apagada quando o cardume não vem, acesa quando nada.
+	check.call(gauge.golden_count() == 1 and gauge.golden_state() == 0, "Profundímetro: a janela da Corrente Dourada")
+	game.sim.stage.golden.offered = true
+	game.hud().refresh(game.sim, 0.016)
+	check.call(gauge.golden_state() == -1, "Profundímetro: Corrente Dourada pulada apaga o ouro")
+	game.sim.stage.golden.opened = true
+	game.hud().refresh(game.sim, 0.016)
+	check.call(gauge.golden_state() == 1, "Profundímetro: Corrente Dourada nadando acende o ouro")
+	game.sim.stage.golden.offered = false
+	game.sim.stage.golden.opened = false
 	var ghost := Sim.new()
 	ghost.setup(Sim.load_mission(&"c1m1"), Sim.load_tables(), Sim.default_loadout(&"falcon"), 7, 1.0)
 	gauge.set_ghost(ghost)
@@ -287,6 +298,16 @@ static func check_layout(game: Game, hsafe: Rect2, check: Callable, tag: String,
 			hud.show_radio_text(TranslationServer.translate("mini.sabotage_warn") % 3, UiTheme.GOLD, 3.0)
 			(hud.get("_hint") as HudHint).show_text(TranslationServer.translate("hint.move"))
 			s.announce(longest, "88.888 m"),
+		# Corrente Dourada (1.44): a faixa que abre com o contador do cardume embaixo e o fim perfeito com o oricalco.
+		func() -> void:
+			s.golden_start()
+			s.golden_count(18, 25, true),
+		func() -> void:
+			s.golden_count(25, 25, true)
+			s.golden_end(25, 25, true, 1234567, 2),
+		func() -> void:
+			# Só o contador (a faixa já saiu), abaixo do que estiver no alto do campo.
+			s.golden_count(7, 25, true),
 	]
 	for k: int in range(cases.size()):
 		cases[k].call()
@@ -303,8 +324,17 @@ static func check_layout(game: Game, hsafe: Rect2, check: Callable, tag: String,
 		for c: Control in above:
 			check.call(not c.is_visible_in_tree() or not c.get_global_rect().intersects(band),
 					"%s: faixa %d não cobre %s" % [tag, k, c.name])
+		var count := s.count_label()
+		if count.is_visible_in_tree():
+			var cr := count.get_global_rect()
+			check.call((hud.layout["field"] as Rect2).grow(0.5).encloses(cr) and not (s.band().visible
+					and s.band().get_global_rect().intersects(cr)), "%s: contador do cardume %d no campo, fora da faixa" % [tag, k])
+			for c: Control in above:
+				check.call(not c.is_visible_in_tree() or not c.get_global_rect().intersects(cr),
+						"%s: contador do cardume %d não cobre %s" % [tag, k, c.name])
 		# Esvazia a fila para o próximo caso.
 		for i: int in range(6):
 			hud.refresh(game.sim, 2.0)
+	s.golden_count(0, 0, false)
 	(hud.get("_hint") as HudHint).start(false)
 	game.sim.frame = frame0

@@ -9,6 +9,9 @@ extends RefCounted
 ## - stop_go: desce até stop_y, para por hold s e sai (exit: down | left | right).
 ## - scroll: preso ao cenário, desce com a rolagem (speed).
 ## - hover: flutua em torno de um ponto (amp, freq), para chefes e torres.
+## - swirl: gira em volta de um centro que anda (vx, vy), com raio que cresce (r + dr·t), uma volta a cada period s
+##   (negativo gira ao contrário), começando na fase phase (voltas); ry achata o eixo y e wy multiplica a frequência
+##   dele (2 = oito deitado). Coreografias da Corrente Dourada (SimGolden).
 
 
 static func position(path: StringName, origin: Vector2, t: float, p: Dictionary) -> Vector2:
@@ -31,6 +34,11 @@ static func position(path: StringName, origin: Vector2, t: float, p: Dictionary)
 			return _stop_go(origin, t, p, speed)
 		&"scroll":
 			return origin + Vector2(0.0, speed * t)
+		&"swirl":
+			var a := TAU * (t / float(p.get("period", 4.0)) + float(p.get("phase", 0.0)))
+			var r := float(p.get("r", 0.0)) + float(p.get("dr", 0.0)) * t
+			return origin + Vector2(float(p.get("vx", 0.0)), float(p.get("vy", 0.0))) * t \
+					+ Vector2(r * cos(a), r * float(p.get("ry", 1.0)) * sin(a * float(p.get("wy", 1.0))))
 		&"hover":
 			var amp := float(p.get("amp", 12.0))
 			var freq := float(p.get("freq", 0.25))

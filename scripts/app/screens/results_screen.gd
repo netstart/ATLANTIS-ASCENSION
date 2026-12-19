@@ -4,9 +4,10 @@ extends Screen
 ## faltou, números da partida, créditos ganhos e "Tentar de novo" sem anúncio.
 ##
 ## Redesenho 1.6 (docs/design/ui-style.md): um cartão de vidro sobre a água dourada do fundo e uma
-## revelação em etapas (faixa → pontos contando → números → estrelas carimbadas uma a uma com som
-## subindo → recorde → recompensas caindo). É o momento de pagamento da partida: cada etapa tem o
-## próprio som e 250–350 ms de respiro. Um toque ou qualquer tecla pula para o estado final.
+## revelação em etapas (faixa → a subida na Carta (1.43, ResultsClimb) → pontos contando → números →
+## estrelas carimbadas uma a uma com som subindo → recorde → recompensas caindo). É o momento de
+## pagamento da partida: cada etapa tem o próprio som e 250–350 ms de respiro. Um toque ou qualquer
+## tecla pula para o estado final.
 ##
 ## O leiaute final é montado na hora (os testes de leiaute leem a tela 3 quadros depois de abrir):
 ## a revelação só mexe em `modulate` e `scale` dos filhos, nunca em posição ou tamanho.
@@ -49,6 +50,8 @@ var _stat_captions: Array[Label] = []
 var _stat_tiles: Array[Control] = []
 var _credits: Label
 var _grade: GradeSeal
+var _climb: ResultsClimb
+var _mastery: ResultsMastery
 var _defeat: DefeatPanel
 var _chest: TideChestPanel
 var _credits_pill: PanelContainer
@@ -105,6 +108,12 @@ func _build() -> void:
 	_title = _centered(UiTheme.heading("", UiTheme.TITLE_SIZE, UiTheme.MINT))
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(_title)
+	# A subida (Pilar G): o Profundímetro grande logo abaixo da faixa, antes do placar.
+	_climb = ResultsClimb.new()
+	_box.add_child(_climb)
+	# Maestria da arma (1.44): a barra de cada arma subindo, logo abaixo da subida (também na derrota).
+	_mastery = ResultsMastery.new()
+	_box.add_child(_mastery)
 	_score = _centered(UiTheme.heading("", 32, UiTheme.WHITE))
 	_box.add_child(_score)
 	_record = _centered(UiTheme.heading("", UiTheme.FONT_SIZE, UiTheme.GOLD_DARK))
@@ -236,6 +245,9 @@ func default_focus() -> Control:
 
 func on_show(app: Node) -> void:
 	result = app.get("last_result") if app != null else {}
+	# Resultado novo: a revelação anterior (se a tela foi deixada no meio dela) não segura nada dele.
+	_kill_reveal()
+	_revealing = false
 	_declined.clear()
 	# Pacote inicial: um cartão discreto, uma única vez (a marca é gravada ao mostrar).
 	_offer_now = Iap.starter_offer_due(SaveManager.data, result)
@@ -272,9 +284,16 @@ func refresh_texts() -> void:
 	_record.visible = bool(result.get("record", false))
 	_grade.setup(result)
 	_defeat.setup(result)
+	# Missões montadas pelos modos (Abismo, Boss Rush, revanche) não têm arquivo: sem roteiro, sem erro no log.
+	var stage := "res://data/stages/%s.json" % mission_id
+	var mission := Sim.load_mission(StringName(mission_id)) if FileAccess.file_exists(stage) else {}
+	# A subida já em curso não recomeça (o anúncio que carrega refaz os textos no meio da revelação).
+	if not _revealing or not _climb.playing():
+		_climb.setup(result, mission)
+	if not _revealing or not _mastery.playing():
+		_mastery.setup(result)
 	if not _revealing or not _chest.spinning():
 		_chest.setup(result.get("chest", {}))
-	var mission := Sim.load_mission(StringName(mission_id))
 	var objective := String((mission.get("objective", {}) as Dictionary).get("text_key", "star.all_marked"))
 	var texts := [tr("star.clear"), tr("star.no_damage"), tr("star.all_marked"), tr(objective)]
 	var got: Array = result.get("stars", [false, false, false, false])
@@ -508,6 +527,13 @@ func _start_reveal() -> void:
 	_sequence.tween_interval(LEAD)
 	_sequence.tween_callback(_step_banner)
 	_sequence.tween_interval(STEP)
+	if _climb.visible:
+		_sequence.tween_callback(_step_climb)
+		_sequence.tween_interval(ResultsClimb.CLIMB + ResultsClimb.SETTLE)
+		_sequence.tween_callback(_step_defeat)
+	if _mastery.visible:
+		_sequence.tween_callback(_step_mastery)
+		_sequence.tween_interval(ResultsMastery.LEAD)
 	_sequence.tween_callback(_step_score)
 	_sequence.tween_interval(STEP + 0.15)
 	_sequence.tween_callback(_step_stats)
@@ -547,6 +573,8 @@ func _finish_reveal() -> void:
 		_stat_values[i].text = Locale.format_number(_stat(i))
 	_chest.finish()
 	_defeat.finish()
+	_climb.finish()
+	_mastery.finish()
 	var primary := _continue if bool(result.get("cleared", false)) else _retry
 	if is_visible_in_tree() and primary.is_visible_in_tree():
 		primary.grab_focus.call_deferred()
@@ -563,8 +591,8 @@ func _kill_reveal() -> void:
 
 
 func _reveal_nodes() -> Array[CanvasItem]:
-	var nodes: Array[CanvasItem] = [_subtitle, _title, _score, _record, _rule, _credits_pill, _double, _double_pearls,
-			_retry, _rematch, _continue, _grade, _defeat, _chest]
+	var nodes: Array[CanvasItem] = [_subtitle, _title, _climb, _mastery, _score, _record, _rule, _credits_pill,
+			_double, _double_pearls, _retry, _rematch, _continue, _grade, _defeat, _chest]
 	for icon: Control in _star_icons:
 		nodes.append(icon)
 	for text: Label in _stars:
@@ -583,10 +611,28 @@ func _step_banner() -> void:
 	# Os botões chegam junto da faixa: quem quer tentar de novo logo não espera a festa acabar.
 	for button: Control in [_retry, _rematch, _continue]:
 		_fade(button, 0.3)
-	# Derrota: logo abaixo da faixa, a barra mostra até onde o jogador chegou.
+	# Derrota: logo abaixo da faixa, a barra mostra até onde o jogador chegou (depois da subida, quando há uma: uma
+	# animação de progresso por vez).
+	if not _climb.visible:
+		_step_defeat()
+
+
+func _step_defeat() -> void:
 	if _defeat.visible:
 		_fade(_defeat, 0.3)
 		_defeat.play()
+
+
+## A subida na Carta: o medidor aparece e o marcador sobe (ResultsClimb.play), antes dos pontos.
+func _step_climb() -> void:
+	_fade(_climb, 0.15)
+	_climb.play()
+
+
+## Maestria da arma: o painel aparece e as barras sobem (ResultsMastery.play), sob o placar que já conta.
+func _step_mastery() -> void:
+	_fade(_mastery, 0.15)
+	_mastery.play()
 
 
 func _step_score() -> void:

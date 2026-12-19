@@ -96,6 +96,12 @@
   "sha256": "5a69f74ec2a7a3ad362adb10b180a82ad8c50284e5b104b11b8969e57f3ac9e5"
  },
  {
+  "file": "assets/art/generated/enemies/golden_fish.png",
+  "source": "tools/gen_sprites.py",
+  "license_id": "atlantis_generated",
+  "sha256": "903442ebbb84295abe7a11bf92d7218109dc57dca7edb845991db739d08b4490"
+ },
+ {
   "file": "assets/art/generated/enemies/prison_barge.png",
   "source": "tools/gen_sprites.py",
   "license_id": "atlantis_generated",
@@ -298,6 +304,12 @@
   "source": "tools/gen_livery.py",
   "license_id": "atlantis_generated",
   "sha256": "8464189de8c8c893ada01b36ad44a6a013889948ec828f0b71841dc5b5139268"
+ },
+ {
+  "file": "assets/art/generated/pickups/golden_medal.png",
+  "source": "tools/gen_sprites.py",
+  "license_id": "atlantis_generated",
+  "sha256": "d3be771a9bd77ed6e68ea2306ee031b5d3feca525393abebaccbcb2a9b66afe7"
  },
  {
   "file": "assets/art/generated/pickups/log.png",
@@ -2790,6 +2802,36 @@
   "sha256": "6c73eb8e766a93631a8353b0443d9db879e7127cbbbc961d6d10a6e436a7689a"
  },
  {
+  "file": "assets/audio/sfx/fx_golden_end.ogg",
+  "source": "atlantis-mix/alerts/fx_golden_end.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "4726b722562212ab070749c0740f56064e1e0f9daea18a3ab13d702adbf2ba0c"
+ },
+ {
+  "file": "assets/audio/sfx/fx_golden_hit.ogg",
+  "source": "atlantis-mix/alerts/fx_golden_hit.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "dfa0816f5403626c529354f0e6bef820377f11c66756a7b6717df2ea8508e5dd"
+ },
+ {
+  "file": "assets/audio/sfx/fx_golden_perfect.ogg",
+  "source": "atlantis-mix/alerts/fx_golden_perfect.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "c5974f8a90ec6716815d5ce97a21145d9afb60b6d2c1840dd72d078cc0de20be"
+ },
+ {
+  "file": "assets/audio/sfx/fx_golden_shimmer.ogg",
+  "source": "atlantis-mix/alerts/fx_golden_shimmer.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "583af487d86b025621573060d5af7dc861d46ddfaa2c1e963567bb6d0df94cf6"
+ },
+ {
+  "file": "assets/audio/sfx/fx_golden_start.ogg",
+  "source": "atlantis-mix/alerts/fx_golden_start.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "6f92df76eb1562007c7918270cc21a55bebcb3d3b2172d86453101af910e85ee"
+ },
+ {
   "file": "assets/audio/sfx/fx_graze.ogg",
   "source": "atlantis-mix/alerts/fx_graze.ogg",
   "license_id": "atlantis_power_sfx",
@@ -2800,6 +2842,18 @@
   "source": "atlantis-mix/alerts/fx_horn.ogg",
   "license_id": "atlantis_power_sfx",
   "sha256": "f94444c501902340b539b9df3083eba300d525c1405e2eb7574227d587c17579"
+ },
+ {
+  "file": "assets/audio/sfx/fx_map_flight.ogg",
+  "source": "atlantis-mix/alerts/fx_map_flight.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "5056317a78a8734b7f294e27f0b7662d471ede0bf956c7dac6947410bb770809"
+ },
+ {
+  "file": "assets/audio/sfx/fx_map_light.ogg",
+  "source": "atlantis-mix/alerts/fx_map_light.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "4fc1619b7d6c1e24440d656580208cde7f358608f3d5e7e1ebca61236f8b5432"
  },
  {
   "file": "assets/audio/sfx/fx_note_kill_high.ogg",
@@ -2854,6 +2908,18 @@
   "source": "atlantis-mix/music_layers/fx_stinger_minor.ogg",
   "license_id": "atlantis_power_sfx",
   "sha256": "b18d2220b0ee58914d6b2549cfa9c0565a03882da8632b41b18cb5bca36ace76"
+ },
+ {
+  "file": "assets/audio/sfx/fx_tally_tick.ogg",
+  "source": "atlantis-mix/alerts/fx_tally_tick.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "9b7dc050c2734b4f9c63f8ae81a6a0ef1d566253571a6210ffce2e78c999996d"
+ },
+ {
+  "file": "assets/audio/sfx/fx_tally_tone.ogg",
+  "source": "atlantis-mix/alerts/fx_tally_tone.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "2562e8b14b7065403b8ddd675e6334ff934501148ff48b71a2b92ef6dfa6a44a"
  },
  {
   "file": "assets/audio/sfx/fx_tray_tick.ogg",
@@ -3222,6 +3288,24 @@
   "sha256": "14c9bd0b877b672c649839f4155a5459d9fb40870b9c6ad6153bcb96d216ef02"
  },
  {
+  "file": "assets/audio/sfx/power_hangar_crown.ogg",
+  "source": "atlantis-mix/powers/power_hangar_crown.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "6075fa0b7c33a31f49a8f85b6d888e10b1e033076b4fe633fa9769f52e9873fc"
+ },
+ {
+  "file": "assets/audio/sfx/power_hangar_holo.ogg",
+  "source": "atlantis-mix/powers/power_hangar_holo.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "1a6e17998c6db54dfc65bd0d574e818e22aa7de281834d9aac1c43b88343a5ac"
+ },
+ {
+  "file": "assets/audio/sfx/power_hangar_lock.ogg",
+  "source": "atlantis-mix/powers/power_hangar_lock.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "40a0b70fba9ea1b40af881984b5b04eb40de0ff5fbcdc79320bcf49b50d546c5"
+ },
+ {
   "file": "assets/audio/sfx/power_hydra_1.ogg",
   "source": "atlantis-mix/powers/power_hydra_1.ogg",
   "license_id": "atlantis_power_sfx",
@@ -3262,6 +3346,66 @@
   "source": "atlantis-mix/powers/power_manta_3.ogg",
   "license_id": "atlantis_power_sfx",
   "sha256": "4a64fec7733fe8a29f564004ccccc0257f1faf75519e22680d0516890ae38be4"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit1_1.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit1_1.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "1c4d050d72c18f22f04ca7035218de6b97029b26b11c910982bc1e87e3c429a2"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit1_2.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit1_2.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "1f3454e2acf97fb273e094107d1e6afedec11b809d87f9442433b9a2281b17df"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit1_3.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit1_3.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "db9d2d230f99e1800dd6ba16892c1b6c0bea5adf88e58d4dfb79d9d2e18779e3"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit2_1.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit2_1.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "0e8c1c75f0e8d94bc597bccbf7ff6d8079620cb7f021c37e16e7100d8d27f0bd"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit2_2.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit2_2.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "f465d2416c10a49cbd2a93090e1393c4cec2e801f0aa5f5dfda34f49e122bc2a"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit2_3.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit2_3.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "66ed9817695760563ae4aedcb5c44af262ff84372bcbeb1f9fb65f657556d226"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit3_1.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit3_1.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "5721635ca9a81294e833accfd51ddc97ac43d9e44f69bee5fa37b5c82f42d829"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit3_2.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit3_2.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "e98c8edc74aedf2d4d759900a15d3861fbb97fda23209c76a4ee84226204afa2"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_hit3_3.ogg",
+  "source": "atlantis-mix/powers/power_mastery_hit3_3.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "3eb86cad7c3a4a9d268d23ef7f812958fa594217f7af7b978cb91068b4074502"
+ },
+ {
+  "file": "assets/audio/sfx/power_mastery_up.ogg",
+  "source": "atlantis-mix/powers/power_mastery_up.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "3d3122f5ce3925d2c2487bb92aab55a78c9e99d93d8d3524601676da7eb79be6"
  },
  {
   "file": "assets/audio/sfx/power_nova_1.ogg",
@@ -3310,6 +3454,12 @@
   "source": "atlantis-mix/powers/power_recapture.ogg",
   "license_id": "atlantis_power_sfx",
   "sha256": "faba9b23ed1dd6d3eda7cd5a21a916022c91adbce60e382d9d22dc46b0c06585"
+ },
+ {
+  "file": "assets/audio/sfx/power_resonance.ogg",
+  "source": "atlantis-mix/powers/power_resonance.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "eb2b21bcdb2ff0071a65f41a63700ed6b2812e4ad232668ebaaab09ce44b9955"
  },
  {
   "file": "assets/audio/sfx/power_swarm_1.ogg",

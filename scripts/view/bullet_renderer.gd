@@ -9,6 +9,8 @@ extends Node2D
 ## Entrada (balas inimigas): a bala nasce a GROW_FROM do tamanho e chega ao cheio em `grow_frames` passos, com
 ## saída rápida e freio no fim; a saída do emissor parece um disparo, não um bolo que surge pronto. Só desenho: a
 ## hitbox é a mesma desde o primeiro passo, e GROW_FROM mantém o desenho maior que ela (BulletKinds "radius").
+## Maestria da arma (1.44, WeaponMastery.bullet_looks): por tipo, a cor do halo e um rastro aditivo atrás da bala, na
+## camada do halo (só com halo: some na qualidade gráfica mínima). O núcleo e o contorno nunca mudam (leitura).
 
 ## Floats por instância no buffer 2D: duas linhas de 4 (base x, base y, origem).
 const STRIDE := 8
@@ -23,6 +25,8 @@ const COLORBLIND := {
 			&"orb_gold_m": Color(1.0, 0.72, 0.72), &"needle_gold": Color(1.0, 0.72, 0.72)},
 }
 
+## Halo das balas do jogador em vezes o tamanho da bala (WorldView; o rastro da maestria fica bem menor que ele).
+const HALO_SCALE_PLAYER := 3.6
 ## Tamanho em que a bala nasce na entrada (fração do cheio).
 const GROW_FROM := 0.65
 
@@ -37,13 +41,18 @@ var grow_frames: int = 0
 var _kinds: Array[Dictionary] = []
 var _instances: Array[MultiMeshInstance2D] = []
 var _halos: Array[MultiMeshInstance2D] = []
+## Rastro da maestria por tipo (null = sem rastro), o comprimento e o buffer próprio.
+var _trails: Array[MultiMeshInstance2D] = []
+var _trail_len := PackedFloat32Array()
+var _trail_buffers: Array[PackedFloat32Array] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _counts := PackedInt32Array()
 var _orient := PackedByteArray()
 
 
-## `kinds`: BulletKinds.ENEMY ou PLAYER. `capacity`: tamanho do pool.
-func setup(kinds: Array[Dictionary], capacity: int) -> void:
+## `kinds`: BulletKinds.ENEMY ou PLAYER. `capacity`: tamanho do pool. `looks`: maestria por tipo
+## ({tipo: {"glow": Color, "trail": 0..3}}, WeaponMastery.bullet_looks).
+func setup(kinds: Array[Dictionary], capacity: int, looks: Dictionary = {}) -> void:
 	_kinds = kinds
 	var halo_layer: Node2D = null
 	if halo_alpha > 0.0:
@@ -81,9 +90,13 @@ func setup(kinds: Array[Dictionary], capacity: int) -> void:
 			halo.multimesh = hmm
 			halo.texture = flare
 			halo.use_parent_material = true
-			halo.modulate = Color(k.get("glow", Color(1, 1, 1)) as Color, halo_alpha)
+			var look: Dictionary = looks.get(k["id"], {})
+			halo.modulate = Color(look.get("glow", k.get("glow", Color(1, 1, 1))) as Color, halo_alpha)
 			halo_layer.add_child(halo)
 			_halos.append(halo)
+			_add_trail(halo_layer, int(look.get("trail", 0)), halo.modulate, mesh.size.x, capacity)
+		else:
+			_add_trail(null, 0, Color.WHITE, 0.0, 0)
 		var buf := PackedFloat32Array()
 		buf.resize(capacity * STRIDE)
 		_buffers.append(buf)
@@ -97,6 +110,56 @@ func setup(kinds: Array[Dictionary], capacity: int) -> void:
 func set_glow(color: Color) -> void:
 	for halo: MultiMeshInstance2D in _halos:
 		halo.modulate = Color(color, halo_alpha)
+	for trail: MultiMeshInstance2D in _trails:
+		if trail != null:
+			trail.modulate = Color(color, trail.modulate.a)
+
+
+## Rastro da maestria de um tipo: um traço que esmaece para trás, deitado na velocidade da bala.
+func _add_trail(layer: Node2D, level: int, glow: Color, width: float, capacity: int) -> void:
+	if layer == null or level <= 0:
+		_trails.append(null)
+		_trail_len.append(0.0)
+		_trail_buffers.append(PackedFloat32Array())
+		return
+	var length: float = WeaponMastery.TRAIL_LENGTH[level]
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(maxf(3.0, width * 0.6), length)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.mesh = mesh
+	mm.instance_count = capacity
+	mm.visible_instance_count = 0
+	var node := MultiMeshInstance2D.new()
+	node.multimesh = mm
+	node.texture = streak()
+	node.use_parent_material = true
+	node.modulate = Color(glow, halo_alpha * WeaponMastery.TRAIL_SHARE[level])
+	layer.add_child(node)
+	_trails.append(node)
+	_trail_len.append(length)
+	var buf := PackedFloat32Array()
+	buf.resize(capacity * STRIDE)
+	_trail_buffers.append(buf)
+
+
+## Textura do rastro (8x32): forte junto da bala (embaixo da textura), sumindo para trás e para os lados.
+static func streak() -> Texture2D:
+	var img := Image.create(8, 32, false, Image.FORMAT_RGBA8)
+	for y: int in range(32):
+		for x: int in range(8):
+			var side := 1.0 - absf(float(x) - 3.5) / 4.0
+			img.set_pixel(x, y, Color(1, 1, 1, pow(float(y) / 31.0, 1.6) * pow(side, 1.4)))
+	return ImageTexture.create_from_image(img)
+
+
+## Pedaços da maestria para os testes: [cor do halo, alfa do rastro] de um tipo (alfa 0 = sem rastro).
+func look_of(kind: StringName) -> Array:
+	for k: int in range(_kinds.size()):
+		if _kinds[k]["id"] == kind:
+			var halo := _halos[k].modulate if k < _halos.size() else Color(0, 0, 0, 0)
+			return [halo, _trails[k].modulate.a if _trails[k] != null else 0.0, _instances[k].modulate]
+	return []
 
 
 func render(pool: BulletPool) -> void:
@@ -131,6 +194,8 @@ func render(pool: BulletPool) -> void:
 			buf[base + 4] = 0.0
 			buf[base + 5] = sc
 			buf[base + 7] = p.y
+		if _trails[k] != null:
+			_trail_at(k, base, p, pool.vel[i])
 		_counts[k] = n + 1
 	for k: int in range(_kinds.size()):
 		var mm := _instances[k].multimesh
@@ -139,6 +204,22 @@ func render(pool: BulletPool) -> void:
 		if k < _halos.size():
 			_halos[k].multimesh.buffer = _buffers[k]
 			_halos[k].multimesh.visible_instance_count = _counts[k]
+		if _trails[k] != null:
+			_trails[k].multimesh.buffer = _trail_buffers[k]
+			_trails[k].multimesh.visible_instance_count = _counts[k]
+
+
+## Rastro: deitado na velocidade (como as agulhas), com o centro meio comprimento atrás da bala.
+func _trail_at(k: int, base: int, p: Vector2, vel: Vector2) -> void:
+	var dir := vel.normalized()
+	var at := p - dir * _trail_len[k] * 0.5
+	var buf := _trail_buffers[k]
+	buf[base] = dir.y
+	buf[base + 1] = dir.x
+	buf[base + 3] = at.x
+	buf[base + 4] = -dir.x
+	buf[base + 5] = dir.y
+	buf[base + 7] = at.y
 
 
 ## Posições das balas desenhadas no último quadro (até `limit`), lidas do buffer: o cancelamento de

@@ -18,6 +18,11 @@ const ALTITUDE_PER_UNIT := 1.0
 ## Passo da fase quando o nó não tem seguinte na subida (o último de uma linha, as secretas): o vão típico entre
 ## dois nós da Carta.
 const DEFAULT_STEP := 230.0
+## Nível do mar na Carta (1.43, barra do capítulo): o topo do estrato do capítulo 6 (Geleira). O hadal e os
+## capítulos 1 a 6 são água (os cenários deles têm bolhas, OceanBackdrop); do 7 (Estratosfera) ao 9 é céu e
+## espaço, e o mapa troca o humor para &"sky" no estrato 7 (MapScreen.STRATUM_MOODS).
+const SURFACE_STRATUM := 7
+const SURFACE_Y := STRATUM * SURFACE_STRATUM
 
 
 ## Faixa da fase na Carta: Vector2(y do nó, y do fim da fase). Vazia (ZERO) para missões fora da Carta (Diário,
@@ -53,6 +58,34 @@ static func y_at(mission_id: StringName, progress: float) -> float:
 ## Altura em metros (inteira) de um y da Carta.
 static func altitude(y: float) -> int:
 	return roundi(y * ALTITUDE_PER_UNIT)
+
+
+## Metros (na mesma régua de altitude) entre um y da Carta e a superfície: negativo abaixo dela (o quanto falta
+## subir), positivo acima. No capítulo 10 o nó desce a cada missão, então o número cresce em módulo, como a altura
+## do Profundímetro que cai enquanto o marcador sobe.
+static func surface_offset(y: float) -> int:
+	return altitude(y) - altitude(SURFACE_Y)
+
+
+## Posição da missão no capítulo: Vector3i(capítulo, índice, total). As rotas (cXm3s, cXm3a) contam como a 3ª;
+## a secreta tem índice 0 (fora da sequência). Vector3i.ZERO fora da Carta.
+static func chapter_step(mission_id: StringName) -> Vector3i:
+	var node := Economy.node(mission_id)
+	if node.is_empty():
+		return Vector3i.ZERO
+	var chapter := int(node["chapter"])
+	var total := 0
+	for n: Dictionary in Economy.CAMPAIGN:
+		if int(n["chapter"]) == chapter and n["kind"] != &"secret":
+			total = maxi(total, _index(n["id"]))
+	return Vector3i(chapter, 0 if node["kind"] == &"secret" else _index(mission_id), total)
+
+
+## "c3m2" -> 2, "c3m3s" -> 3; 0 para o que não segue o padrão (as secretas "s1").
+static func _index(mission_id: StringName) -> int:
+	var id := String(mission_id)
+	var m := id.find("m")
+	return int(id.substr(m + 1, 1)) if id.begins_with("c") and m > 1 else 0
 
 
 ## Estrato (0 = hadal, 1 a 9 = capítulos, 10 = topo) de um y da Carta.

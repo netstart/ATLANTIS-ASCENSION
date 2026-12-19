@@ -65,7 +65,8 @@ EXTRA = [f"credits.section_{s}" for s in ("art", "music", "sfx", "fonts", "tech"
     f"lan.err_{e}" for e in ("no_network", "port", "not_found", "full", "version", "left", "lost", "desync")] + [
     f"store.premium_lore_{s}" for s in ("hippocampus", "nereid", "amphitrite")] + [
     f"store.{c}_{k}" for c in ("pearls", "credits") for k in ("section", "intro", "note", "buy")] + [
-    f"section.{p.stem}.{n}" for p in sorted((ROOT / "data" / "stages").glob("*.json")) for n in range(1, 5)]
+    f"section.{p.stem}.{n}" for p in sorted((ROOT / "data" / "stages").glob("*.json")) for n in range(1, 5)] + [
+    f"mastery.reward_{r}" for r in ("trail", "impact", "tint", "master")]
 
 
 def _json_keys(value, out: set) -> None:

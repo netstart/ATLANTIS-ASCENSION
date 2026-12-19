@@ -247,6 +247,9 @@ static func check_layout(game: Game, hsafe: Rect2, check: Callable, tag: String,
 			longest = text
 	var texts: Array[String] = [longest, TranslationServer.translate("hud.ascension"),
 			TranslationServer.translate("hud.overdrive")]
+	# Ressonância (1.44): a legenda leve de cada melhoria no nível de dois dígitos.
+	for up: StringName in SimResonance.UPGRADES:
+		texts.append(cer.resonance_text(12, up))
 	for text: String in texts:
 		cer.call("_place")
 		cer.caption.show_caption(text, UiTheme.GOLD)

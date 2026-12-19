@@ -11,7 +11,7 @@
 		"seconds": 60,
 		"text_key": "objective.miniboss_hadal_angler"
 	},
-	"length_s": 114.4,
+	"length_s": 127.3,
 	"events": [
 		{
 			"op": "section",
@@ -174,13 +174,6 @@
 			"t": 31.55
 		},
 		{
-			"op": "weather",
-			"to": "vents",
-			"warn": 2.0,
-			"ramp": 4.0,
-			"t": 34.31
-		},
-		{
 			"op": "wave",
 			"enemy": "tide_wasp",
 			"formation": "v",
@@ -196,6 +189,13 @@
 			"drop_last": "orb",
 			"spacing": 36,
 			"t": 35.55
+		},
+		{
+			"op": "weather",
+			"to": "vents",
+			"warn": 2.0,
+			"ramp": 4.0,
+			"t": 38.19
 		},
 		{
 			"op": "wave",
@@ -319,29 +319,37 @@
 			"t": 53.09
 		},
 		{
+			"op": "golden_current",
+			"duration": 12.0,
+			"bpm": 127.5,
+			"grid": true,
+			"pattern": "infinity",
+			"t": 54.09
+		},
+		{
 			"op": "log",
 			"x": 0.3383218397798192,
-			"t": 53.14
+			"t": 66.09
 		},
 		{
 			"op": "section",
 			"index": 2,
 			"name_key": "section.c10m2.3",
-			"t": 56.13
+			"t": 69.08
 		},
 		{
 			"op": "capsule",
 			"x": 0.3,
-			"t": 56.14
+			"t": 69.09
 		},
 		{
 			"op": "checkpoint",
-			"t": 56.15
+			"t": 69.1
 		},
 		{
 			"op": "capsule",
 			"x": 0.7,
-			"t": 59.14
+			"t": 72.09
 		},
 		{
 			"op": "wave",
@@ -357,7 +365,7 @@
 			},
 			"spacing": 70,
 			"from_depth": true,
-			"t": 62.14
+			"t": 75.09
 		},
 		{
 			"op": "wave",
@@ -373,7 +381,7 @@
 			},
 			"spacing": 80,
 			"drop_last": "capsule",
-			"t": 64.67
+			"t": 77.62
 		},
 		{
 			"op": "wave",
@@ -388,23 +396,23 @@
 				"speed": 28
 			},
 			"marked": true,
-			"t": 67.14
-		},
-		{
-			"op": "blessing",
-			"t": 70.46
-		},
-		{
-			"op": "miniboss",
-			"id": "hadal_angler",
-			"t": 73.96
+			"t": 80.09
 		},
 		{
 			"op": "weather",
 			"to": "abyssal",
 			"warn": 2.0,
 			"ramp": 4.0,
-			"t": 74.33
+			"t": 82.75
+		},
+		{
+			"op": "blessing",
+			"t": 83.41
+		},
+		{
+			"op": "miniboss",
+			"id": "hadal_angler",
+			"t": 86.91
 		},
 		{
 			"op": "wave",
@@ -417,16 +425,16 @@
 				"speed": 34
 			},
 			"from_depth": true,
-			"t": 76.11
+			"t": 89.11
 		},
 		{
 			"op": "wall_warn",
-			"t": 76.96
+			"t": 89.91
 		},
 		{
 			"op": "wall",
 			"duration": 9.0,
-			"t": 79.96
+			"t": 92.91
 		},
 		{
 			"op": "wave",
@@ -443,7 +451,7 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 80.01
+			"t": 92.96
 		},
 		{
 			"op": "wave",
@@ -459,7 +467,7 @@
 			},
 			"wall": true,
 			"spacing": 80,
-			"t": 81.01
+			"t": 93.96
 		},
 		{
 			"op": "wave",
@@ -476,7 +484,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 82.01
+			"t": 94.96
 		},
 		{
 			"op": "wave",
@@ -493,7 +501,7 @@
 			"wall": true,
 			"spacing": 70,
 			"from_depth": true,
-			"t": 83.01
+			"t": 95.96
 		},
 		{
 			"op": "wave",
@@ -510,7 +518,7 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 84.01
+			"t": 96.96
 		},
 		{
 			"op": "wave",
@@ -526,7 +534,7 @@
 			},
 			"wall": true,
 			"spacing": 80,
-			"t": 85.01
+			"t": 97.96
 		},
 		{
 			"op": "wave",
@@ -543,7 +551,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 86.01
+			"t": 98.96
 		},
 		{
 			"op": "wave",
@@ -560,7 +568,7 @@
 			"wall": true,
 			"spacing": 70,
 			"from_depth": true,
-			"t": 87.01
+			"t": 99.96
 		},
 		{
 			"op": "wave",
@@ -577,13 +585,13 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 88.01
+			"t": 100.96
 		},
 		{
 			"op": "section",
 			"index": 3,
 			"name_key": "section.c10m2.4",
-			"t": 91.95
+			"t": 104.9
 		},
 		{
 			"op": "wave",
@@ -597,11 +605,11 @@
 				"stop_y": 120,
 				"hold": 4
 			},
-			"t": 91.96
+			"t": 104.91
 		},
 		{
 			"op": "checkpoint",
-			"t": 91.97
+			"t": 104.92
 		},
 		{
 			"op": "wave",
@@ -617,16 +625,16 @@
 			},
 			"spacing": 70,
 			"from_depth": true,
-			"t": 94.0
+			"t": 106.95
 		},
 		{
 			"op": "wall_warn",
-			"t": 96.85
+			"t": 109.8
 		},
 		{
 			"op": "wall",
 			"duration": 10.0,
-			"t": 99.85
+			"t": 112.8
 		},
 		{
 			"op": "wave",
@@ -643,7 +651,7 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 99.9
+			"t": 112.85
 		},
 		{
 			"op": "wave",
@@ -659,7 +667,7 @@
 			},
 			"wall": true,
 			"spacing": 80,
-			"t": 100.9
+			"t": 113.85
 		},
 		{
 			"op": "wave",
@@ -676,7 +684,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 101.9
+			"t": 114.85
 		},
 		{
 			"op": "wave",
@@ -693,7 +701,7 @@
 			"wall": true,
 			"spacing": 70,
 			"from_depth": true,
-			"t": 102.9
+			"t": 115.85
 		},
 		{
 			"op": "wave",
@@ -710,7 +718,7 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 103.9
+			"t": 116.85
 		},
 		{
 			"op": "wave",
@@ -726,7 +734,7 @@
 			},
 			"wall": true,
 			"spacing": 80,
-			"t": 104.9
+			"t": 117.85
 		},
 		{
 			"op": "wave",
@@ -743,7 +751,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 36,
-			"t": 105.9
+			"t": 118.85
 		},
 		{
 			"op": "wave",
@@ -760,7 +768,7 @@
 			"wall": true,
 			"spacing": 70,
 			"from_depth": true,
-			"t": 106.9
+			"t": 119.85
 		},
 		{
 			"op": "wave",
@@ -777,7 +785,7 @@
 			"wall": true,
 			"interval": 14,
 			"from_depth": true,
-			"t": 107.9
+			"t": 120.85
 		},
 		{
 			"op": "wave",
@@ -793,11 +801,11 @@
 			},
 			"wall": true,
 			"spacing": 80,
-			"t": 108.9
+			"t": 121.85
 		},
 		{
 			"op": "end",
-			"t": 110.35
+			"t": 123.3
 		}
 	],
 	"weather": "abyssal",
@@ -815,14 +823,14 @@
 			"x": 0.75,
 			"speed": 110,
 			"hold": 2.25,
-			"t": 61.0
+			"t": 74.0
 		},
 		{
 			"type": "intercept",
 			"x": 0.75,
 			"speed": 110,
 			"hold": 2.25,
-			"t": 91.0
+			"t": 104.0
 		}
 	]
 }

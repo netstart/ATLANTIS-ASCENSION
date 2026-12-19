@@ -28,9 +28,13 @@ extends RefCounted
 ##  13: o Mar à vista (SeaState): o rank vira Calmo, Agitado, Revolto, Tempestade e Fúria (90 s no teto sem dano), com
 ##      o evento sea_state na troca, e as pérolas do resultado valem ×1 a ×2 pelo estado em que cada uma foi pega. Os
 ##      pontos e o rank seguem iguais à revisão 12.
+##  14: subir de nível na fase (1.44). Ressonância (SimResonance): abates e o dano no chefe soltam essência, que voa
+##      sozinha para a nave e enche um anel; cada anel cheio é um nível com uma melhoria pequena (cadência, ímã,
+##      largura do tiro, Corrente) e a cada 3 níveis entra a oferta de bênção, no lugar das bênçãos fixas do roteiro
+##      da campanha.
 ## A saída da fase continua na marca "outro" da carga, anterior a este número (SimOutro).
 
-const CURRENT := 13
+const CURRENT := 14
 
 
 ## Revisão das regras de uma partida com esta carga.

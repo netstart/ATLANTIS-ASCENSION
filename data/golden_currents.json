@@ -1,0 +1,17 @@
+[
+	{"id": "ribbon", "cycle": 8, "flights": [
+		{"beat": 0, "count": 5, "every": 0.5, "x": 0.1, "y": 140, "vx": 20, "vy": 0, "r": 22, "dr": 0, "period": 4, "phase": 0.0, "phase_step": 0.0, "ry": 1.0, "wy": 1, "life": 10},
+		{"beat": 4, "count": 5, "every": 0.5, "x": 0.9, "y": 210, "vx": -20, "vy": 0, "r": 22, "dr": 0, "period": -4, "phase": 0.5, "phase_step": 0.0, "ry": 1.0, "wy": 1, "life": 10}
+	]},
+	{"id": "whirl", "cycle": 12, "flights": [
+		{"beat": 0, "count": 8, "every": 0, "x": 0.5, "y": 180, "vx": 0, "vy": 0, "r": 6, "dr": 8.5, "period": 8, "phase": 0.0, "phase_step": 0.125, "ry": 0.8, "wy": 1, "life": 12},
+		{"beat": 6, "count": 8, "every": 0, "x": 0.5, "y": 180, "vx": 0, "vy": 0, "r": 6, "dr": 8.5, "period": -8, "phase": 0.0625, "phase_step": 0.125, "ry": 0.8, "wy": 1, "life": 12}
+	]},
+	{"id": "cascade", "cycle": 8, "flights": [
+		{"beat": 0, "count": 5, "every": 0.5, "x": 0.28, "y": 110, "vx": 0, "vy": 19, "r": 34, "dr": 0, "period": 5, "phase": 0.25, "phase_step": 0.0, "ry": 1.0, "wy": 1, "life": 10},
+		{"beat": 4, "count": 5, "every": 0.5, "x": 0.72, "y": 110, "vx": 0, "vy": 19, "r": 34, "dr": 0, "period": -5, "phase": 0.25, "phase_step": 0.0, "ry": 1.0, "wy": 1, "life": 10}
+	]},
+	{"id": "infinity", "cycle": 7, "flights": [
+		{"beat": 0, "count": 6, "every": 0.5, "x": 0.5, "y": 175, "vx": 0, "vy": 0, "r": 104, "dr": 0, "period": 8, "phase": 0.75, "phase_step": 0.0, "ry": 0.5, "wy": 2, "life": 10.5}
+	]}
+]

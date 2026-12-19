@@ -35,6 +35,16 @@ são os mais agudos ou "8 bits" que tocam na partida (medidas em tools/mix_alert
                   Pilar F e item Q): a estrela "sem dano" trincando (estalos secos e lascas abafadas, até 3,6 kHz), o
                   cristal de fragmento (arpejo Lá-Dó#-Mi-Lá), o núcleo de oricalco (pulso que sobe uma oitava), a
                   página e o glifo (folha e terça menor Mi-Sol) e o tique da bandeja.
+  - fx_map_flight, fx_map_light  a Carta anda (1.43, plano .ai/09 Pilar G2; MapScreen): o sopro do voo da nave do nó
+                  vencido ao novo (banda de ruído que abre de 220 Hz a 1,3 kHz e fecha, Lá2 subindo uma quinta; 1,1 s)
+                  e o nó novo acendendo (baque de Dó2, Dó4 e Sol4 crescendo e o Mi5 no topo: a tríade de Dó; 1,2 s).
+  - fx_golden_start, fx_golden_hit, fx_golden_perfect, fx_golden_end, fx_golden_shimmer  a Corrente Dourada (1.44,
+                  plano .ai/09 item P; GoldenCurrentFx): o glissando de harpa que a abre, o sino de cada peixe-luz
+                  acertado (o jogo sobe um grau por peixe), o arpejo da CORRENTE PERFEITA, os dois sinos do fim parcial
+                  e o brilho de cada compasso da variação clara da trilha. Em Ré, afinados no jogo para o tom da trilha.
+  - fx_tally_tick, fx_tally_tone  a chegada com contagem (1.43, plano .ai/09 item R; ArrivalTally): o tique dos
+                  pontos somando (clique de madeira e Dó6 curto) e o tom que fecha cada linha (Sol4 que sobe um
+                  semitom; o jogo sobe um grau da escala maior por linha e toca o placar final na oitava).
 
 Tudo é síntese do projeto (MIT, a mesma entrada atlantis_power_sfx do registro de licenças): usa os osciladores,
 filtros, reverberação e limitador de tools/mix_power_audio.py, com sementes fixas (rodar de novo gera o mesmo som).
@@ -411,6 +421,137 @@ SOUNDS = {
 SOUNDS.update({"glass_crack": glass_crack, "drop_fragment": drop_fragment, "drop_core": drop_core,
                "drop_page": drop_page, "tray_tick": tray_tick})
 
+
+
+# ---------------------------------------------------------------- 1.43: o mapa anda (plano .ai/09, Pilar G2)
+
+def map_flight() -> np.ndarray:
+    """A nave voa do nó vencido ao nó novo na Carta (MapScreen): sopro de ar que abre de 220 Hz a 1,3 kHz e fecha (o
+    voo dura 1,2 s; o som acompanha a subida e some antes do pouso), com um Lá2 macio subindo uma quinta por baixo e o
+    passa-baixa em 2,4 kHz para não chiar; 1,1 s."""
+    total = 1.1
+    t = times(total)
+    sweep = glide(220.0, 1300.0, total * 0.55, 1.4)
+    cutoff = np.concatenate([sweep, glide(1300.0, 380.0, total - total * 0.55, 0.8)])[:len(t)]
+    air = svf(noise(total, 1431), cutoff, 1.1, "band") * np.sin(np.pi * np.minimum(t / total, 1.0)) ** 1.5
+    lift = tone(glide(110.0, 164.8, total * 0.8, 0.9), total, (1.0, 0.35, 0.12)) \
+        * np.sin(np.pi * np.minimum(t / (total * 0.9), 1.0)) ** 2
+    y = bus([(air, 0.0), (lift, -10.0)])
+    y = fft_filter(y, lo=60.0, hi=2400.0)
+    return mix([(reverb(y, 0.6, 0.15, 1432, 2000.0), 0.0)], total * 1000.0, 180.0, 2.0)
+
+
+def map_light() -> np.ndarray:
+    """O nó novo acende na Carta (o farol liga): baque macio de Dó2, brilho que cresce (Dó4 e Sol4 em sinos macios com
+    entrada suave) e o Mi5 no topo, a tríade de Dó, outra que a do trecho (Ré), a da melhora (Sol) e a do cristal
+    (Lá); cauda de sala; 1,2 s."""
+    total = 1.2
+    t = times(total)
+    swell = (tone(261.6, total, (1.0, 0.3, 0.1)) + 0.7 * tone(392.0, total, (1.0, 0.25))) \
+        * np.minimum(t / 0.12, 1.0) ** 2 * np.exp(-np.maximum(0.0, t - 0.15) / 0.35)
+    y = bus([(boom(0.5, 75.0, 60.0, 0.12, 1433), -9.0), (swell, -3.0), (soft_bell(523.3, 0.8, 0.3), -4.0, 0.08),
+             (soft_bell(659.3, 0.9, 0.35), -3.0, 0.16), (shimmer(0.8, 6, 1434, 1400.0, 2800.0), -18.0, 0.18)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 0.9, 0.22, 1435, 2400.0), 0.0)], total * 1000.0, 220.0, 1.0)
+
+
+# 1.43: a Carta anda (MapScreen: o voo da nave e o nó novo acendendo).
+SOUNDS.update({"map_flight": map_flight, "map_light": map_light})
+
+
+# ---------------------------------------------------------------- 1.43: a chegada com contagem (plano .ai/09, item R)
+
+def tally_tick() -> np.ndarray:
+    """Tique da contagem da chegada (ArrivalTally: os pontos de uma linha somando no placar): clique de madeira seco
+    em 1,1 kHz e um Dó6 de sino bem curto por cima, mais seco e mais claro que o da bandeja; o jogo sobe o tom ao longo
+    da linha; 0,16 s."""
+    total = 0.16
+    t = times(total)
+    click = svf(noise(total, 1441), 1100.0, 1.2, "band") * np.exp(-t / 0.003)
+    y = bus([(soft_bell(1046.5, total, 0.018), -2.0), (soft_bell(523.3, total, 0.03), -10.0), (click, -6.0)])
+    return mix([(fft_filter(y, hi=3200.0), 0.0)], total * 1000.0, 40.0, 1.0)
+
+
+def tally_tone() -> np.ndarray:
+    """Tom do fim de cada linha da contagem: Sol4 de sino macio que entra um semitom abaixo e sobe (a linha "fecha"
+    para cima), com a quinta (Ré5) e um Sol3 de órgão por baixo; o jogo toca cada linha um grau acima na escala maior
+    e o placar final na oitava; cauda curta de sala; 0,5 s."""
+    total = 0.5
+    t = times(total)
+    bend = np.concatenate([glide(370.0, 392.0, 0.06, 0.7), np.full(n_of(total) - n_of(0.06), 392.0)])
+    rise = tone(bend, total, (1.0, 0.3, 0.1)) * env(total, 0.004, 0.16)
+    y = bus([(rise, -3.0), (soft_bell(392.0, total, 0.22), -2.0), (soft_bell(587.3, total, 0.16), -9.0, 0.02),
+             (tone(196.0, total, (1.0, 0.25)) * env(total, 0.02, 0.2), -14.0)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 0.6, 0.18, 1442, 2400.0), 0.0)], total * 1000.0, 120.0, 1.0)
+
+
+SOUNDS.update({"tally_tick": tally_tick, "tally_tone": tally_tone})
+
+
+# ---------------------------------------------------------------- 1.44: a Corrente Dourada (plano .ai/09, item P)
+# Tudo em Ré maior (a tônica de referência do stinger, MusicDirector.STINGER_ROOT): o jogo afina para o tom da trilha.
+D_MAJOR = (293.7, 329.6, 370.0, 440.0, 493.9)  # Ré4 Mi4 Fá#4 Lá4 Si4 (pentatônica)
+
+
+def golden_start() -> np.ndarray:
+    """A Corrente Dourada abre: glissando de harpa pela pentatônica de Ré subindo duas oitavas em 0,6 s, sobre um
+    acorde de Ré grave que cresce, com brilho de sinos (até 3,5 kHz) na cauda; 1,4 s."""
+    total = 1.4
+    notes = [f * (2 ** octave) for octave in (0, 1) for f in D_MAJOR] + [587.3 * 2]
+    layers = [(soft_bell(f, 0.5, 0.18), -6.0 + 3.0 * k / len(notes), 0.05 * k) for k, f in enumerate(notes)]
+    pad = (tone(146.8, total, (1.0, 0.3, 0.1)) + 0.6 * tone(220.0, total, (1.0, 0.2))) * env(total, 0.5, 0.35, 0.2)
+    layers.append((pad, -12.0))
+    layers.append((shimmer(0.7, 10, 1444, 1500.0, 3500.0, 0.8), -14.0, 0.45))
+    y = fft_filter(bus(layers), hi=3500.0)
+    return mix([(reverb(y, 0.9, 0.22, 1443, 3000.0), 0.0)], total * 1000.0, 200.0, 1.0)
+
+
+def golden_hit() -> np.ndarray:
+    """Peixe-luz acertado: sino claro Lá5 com a oitava de baixo e um brilho fraco da quinta; o jogo sobe um grau da
+    escala maior a cada peixe (a corrente "canta" o cardume); 0,35 s."""
+    total = 0.35
+    y = bus([(soft_bell(880.0, total, 0.09), -2.0), (soft_bell(440.0, total, 0.12), -8.0),
+             (soft_bell(1318.5, total, 0.04), -14.0, 0.005)])
+    y = fft_filter(y, hi=3600.0)
+    return mix([(reverb(y, 0.4, 0.12, 1445, 3000.0), 0.0)], total * 1000.0, 60.0, 1.0)
+
+
+def golden_perfect() -> np.ndarray:
+    """CORRENTE PERFEITA: arpejo de sinos Ré5-Fá#5-Lá5-Ré6 em 0,3 s que fica soando em acorde, um Ré3 de órgão
+    crescendo por baixo e uma chuva de brilho (até 3,6 kHz); 1,5 s."""
+    total = 1.5
+    notes = (587.3, 740.0, 880.0, 1174.7)
+    layers = [(soft_bell(f, 1.1, 0.45 if k == 3 else 0.3), -3.0 if k == 3 else -5.0, 0.1 * k)
+              for k, f in enumerate(notes)]
+    organ = tone(146.8, total, (1.0, 0.35, 0.15, 0.08)) * env(total, 0.25, 0.45, 0.3)
+    layers.append((organ, -11.0, 0.08))
+    layers.append((shimmer(1.0, 16, 1446, 1600.0, 3600.0, 1.2), -13.0, 0.3))
+    y = fft_filter(bus(layers), hi=3600.0)
+    return mix([(reverb(y, 1.0, 0.24, 1447, 3000.0), 0.0)], total * 1000.0, 250.0, 1.0)
+
+
+def golden_end() -> np.ndarray:
+    """Fim da corrente sem pegar todos: dois sinos macios Lá4 e Ré5 (resolve, sem festa); 0,8 s."""
+    total = 0.8
+    y = bus([(soft_bell(440.0, 0.5, 0.16), -4.0), (soft_bell(587.3, 0.7, 0.25), -2.0, 0.12),
+             (tone(146.8, total, (1.0, 0.25)) * env(total, 0.03, 0.25), -14.0)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 0.6, 0.16, 1448, 2500.0), 0.0)], total * 1000.0, 150.0, 1.0)
+
+
+def golden_shimmer() -> np.ndarray:
+    """Brilho da variação clara da trilha durante a corrente (MusicDirector, um por compasso no tempo forte): Ré6
+    de sino bem macio com faíscas de 1,2 a 3,2 kHz em volta; baixo na mistura; 0,9 s."""
+    total = 0.9
+    y = bus([(soft_bell(1174.7, total, 0.2), -4.0), (soft_bell(587.3, total, 0.3), -10.0),
+             (shimmer(0.6, 8, 1449, 1200.0, 3200.0, 0.7), -9.0, 0.03)])
+    y = fft_filter(y, hi=3400.0)
+    return mix([(reverb(y, 0.8, 0.25, 1450, 3000.0), 0.0)], total * 1000.0, 200.0, 1.0)
+
+
+SOUNDS.update({"golden_start": golden_start, "golden_hit": golden_hit, "golden_perfect": golden_perfect,
+               "golden_end": golden_end, "golden_shimmer": golden_shimmer})
 
 def main() -> int:
     parser = argparse.ArgumentParser()

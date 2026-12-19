@@ -24,17 +24,6 @@ const SLOWMO_TIME := 1.1
 const SLOWMO_SCALE := 0.22
 ## Graus da escala maior em semitons (o tom do "+FORMAÇÃO").
 const MAJOR: Array[int] = [0, 2, 4, 5, 7, 9, 11, 12]
-## Poderes por nível (índice = nível): tremor da câmera, clarão, vibração (ms e força) e a música abaixada
-## no supremo. A pausa de impacto do nível III é da Sim (Powers.SUPREME_HITSTOP).
-const POWER_SHAKE: Array[float] = [0.0, 2.5, 4.5, 9.0]
-const POWER_FLASH: Array[float] = [0.0, 0.12, 0.25, 0.55]
-const POWER_BUZZ: Array[int] = [0, 25, 55, 140]
-const POWER_BUZZ_AMP: Array[float] = [0.0, 0.35, 0.55, 1.0]
-const POWER_DUCK_DB := -9.0
-const POWER_DUCK_SECONDS := 1.8
-## Atlante salvo: o sino quente sobe uma escala maior a partir de uma sexta abaixo (nada agudo; o último degrau é o
-## tom original do sino).
-const RESCUE_SCALE: Array[float] = [0.6, 0.675, 0.75, 0.8, 0.9, 1.0]
 ## Coop LAN: sem passo da Sim por este tempo, aparece "Esperando o parceiro…".
 const LAN_WAIT_NOTE := 0.5
 
@@ -126,6 +115,11 @@ var _music_intensity: int = 0
 ## Cerimônia de nível, Ascensão, Sobrecarga, bolhas e escolta no HUD e no som (1.41).
 var _ceremony := PowerCeremony.new()
 var _radio_react := RadioReactions.new()
+var _golden := GoldenCurrentFx.new()
+var _tally := ArrivalTally.new()
+var _cues := GameCues.new()
+## Ressonância (1.44): o anel no botão de PODER e a essência no campo.
+var _resonance := HudResonance.new()
 
 
 ## Configura antes de entrar na árvore.
@@ -220,6 +214,9 @@ func _ready() -> void:
 	_hud.setup_mission(sim, rewards)
 	_ceremony.setup(self, _hud, _hitstop_for if lan == null else Callable())
 	_radio_react.setup(self, _hud)
+	_resonance.attach(self, _hud, _world)
+	_golden.setup(sim, _world, _hud, _world.reduce_flashes, _world.reduce_motion)
+	_tally.attach(self, _callouts)
 	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
 			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
 	_hud.depth_gauge().set_ghost(_ghost_sim)
@@ -654,6 +651,7 @@ func _process(delta: float) -> void:
 	_weather.refresh(delta)
 	_weather_audio.update(sim.weather, delta)
 	_world.refresh(delta)
+	_golden.update(delta)
 	_hud.refresh(sim, delta)
 	# Música reativa à Corrente: realce de presença que entra em x8 e chega ao pico em x16 (só lê a Sim).
 	var intensity := AudioManager.music_intensity_for(sim.scoring.chain)
@@ -673,7 +671,7 @@ func _process(delta: float) -> void:
 		if _hud.revive_visible():
 			return
 		if _done < 0.0:
-			_done = OUTRO_DELAY if sim.cleared and sim.outro.enabled else FINISH_DELAY
+			_done = _tally.finish_delay(OUTRO_DELAY) if sim.cleared and sim.outro.enabled else FINISH_DELAY
 		_done -= delta
 		if _done <= 0.0:
 			_finish(false)
@@ -682,45 +680,9 @@ func _process(delta: float) -> void:
 		GfxQuality.auto_downgrade()
 
 
-## Parte do chefe quebrando: estalo metálico, explosão média e um corpo grave, por prioridade (a rajada de
-## mortes comuns usa os mesmos arquivos e não pode calar o chefe), e a cauda de destroços logo depois.
-func _boss_part_sound() -> void:
-	AudioManager.play_priority("kenney_part_clamp", 0.6, 0.04, -8.0)
-	AudioManager.play_priority("kenney_explosion_medium", 0.9, 0.05, -2.0)
-	AudioManager.play_priority("kenney_explosion_big", 1.2, 0.05, -9.0)
-	_world.fx.later(0.16, AudioManager.play_priority.bind("kenney_explosion_small", 0.65, 0.05, -12.0))
-
-
-## Morte do chefe (de fase e de meio de fase): estrondo agora, estouros no tempo da cadeia de explosões do
-## WorldView (CombatFx.chain em 1,3 s), o estouro final grande em 1,35 s e a cauda de destroços. Tudo pelo
-## relógio dos efeitos (fx.later): som e imagem andam juntos, mesmo na câmera lenta.
-func _boss_dead_sound() -> void:
-	AudioManager.play_priority("kenney_explosion_big", 1.0, 0.0, -4.0)
-	AudioManager.play_priority("faxcorp_deathboom", 1.0, 0.0, -6.0)
-	for k: int in range(4):
-		_world.fx.later(0.3 + 0.3 * k, AudioManager.play_priority.bind("kenney_explosion_medium", 0.95 - 0.06 * k,
-				0.05, -9.0))
-	_world.fx.later(1.35, AudioManager.play_priority.bind("kenney_explosion_big", 0.8, 0.0, -2.0))
-	_world.fx.later(1.35, AudioManager.play_priority.bind("kenney_bomb", 0.7, 0.0, -7.0))
-	_world.fx.later(1.6, AudioManager.play_priority.bind("kenney_explosion_small", 0.6, 0.05, -11.0))
-	_world.fx.later(1.75, AudioManager.play_priority.bind("kenney_part_clamp", 0.5, 0.05, -14.0))
-
-
-## Fim de uma morte em curso (CombatFx.landed): o som e o tranco do impacto. No mar a explosão sai
-## abafada (tom grave); no chão, cheia; o derretimento acaba num estouro pequeno.
+## Fim de uma morte em curso (CombatFx.landed): som e tranco (GameCues.death_landed).
 func _on_death_landed(_at: Vector2, big: bool, kind: StringName) -> void:
-	match kind:
-		CombatFx.WATER:
-			AudioManager.play("kenney_explosion_medium", 0.6, 0.06, -7.0 if big else -11.0)
-			_shake = maxf(_shake, 2.2 if big else 0.8)
-		CombatFx.SOLID:
-			AudioManager.play("kenney_explosion_medium" if big else "kenney_explosion_small", 0.9, 0.08, -6.0)
-			if big:
-				AudioManager.play("kenney_explosion_big", 1.15, 0.06, -14.0)
-			_shake = maxf(_shake, 3.0 if big else 1.0)
-		_:
-			AudioManager.play("kenney_explosion_small", 1.2, 0.08, -9.0)
-			_shake = maxf(_shake, 1.4 if big else 0.5)
+	_shake = maxf(_shake, _cues.death_landed(big, kind))
 
 
 func _on_event(ev: Dictionary) -> void:
@@ -729,11 +691,15 @@ func _on_event(ev: Dictionary) -> void:
 	_ceremony.on_event(ev)
 	_hud.gain().on_event(ev, sim)
 	_radio_react.on_event(ev)
+	_tally.on_event(ev)
+	_golden.on_event(ev)
 	for c: Dictionary in _style.observe(ev, sim):
 		_show_style(c)
 	match StringName(ev["type"]):
 		&"shot":
 			AudioManager.play("kenney_shot_pulsar", 1.0, 0.05, -14.0)
+		&"kill" when GoldenCurrentFx.consumes_kill(ev):
+			pass  # peixe-luz: o sino dele é do GoldenCurrentFx (golden_hit), sem explosão nem tranco
 		&"kill":
 			var big := bool(ev.get("big", false))
 			match _world.last_death:
@@ -754,7 +720,9 @@ func _on_event(ev: Dictionary) -> void:
 			if big:
 				Settings.vibrate(18, 0.45, 0)
 		&"hit":
-			AudioManager.play("hit", 1.0, 0.1, -16.0)
+			# Maestria da arma: nos níveis 3, 6 e 9 a arma ganha um som de impacto próprio (WeaponMastery).
+			var hit := WeaponMastery.hit_sound(sim.loadout, sim.player.weapon)
+			AudioManager.play(hit, 1.0, 0.1, WeaponMastery.hit_volume(hit, -16.0))
 		&"sea_contact":
 			# Submarino ou navio no sonar: aviso grave e baixo antes de ele subir e atirar (só os mísseis o alcançam).
 			AudioManager.play("fx_sonar", 0.8, 0.0, -10.0)
@@ -784,7 +752,7 @@ func _on_event(ev: Dictionary) -> void:
 			_screen.flash(0.45, Color(0.75, 1.0, 1.0))
 			_screen.shockwave(ev["pos"], 0.03)
 		&"power":
-			_on_power(ev)
+			_shake = maxf(_shake, _cues.power(ev, sim, _hud, _screen))
 		&"power_charge":
 			var segments := clampi(int(ev.get("segments", 1)), 1, 3)
 			# Uma quarta abaixo (o acorde maior continua, agora Sol-Si-Ré) e mais baixo: no meio dos glifos não fura.
@@ -828,7 +796,7 @@ func _on_event(ev: Dictionary) -> void:
 			if not String(ev.get("dialogue", "")).is_empty():
 				_hud.show_radio(String(ev["dialogue"]))
 		&"boss_part":
-			_boss_part_sound()
+			_cues.boss_part(_world)
 			_shake = maxf(_shake, 4.0)
 			_screen.shockwave(ev["pos"], 0.015)
 			_hitstop_for(HITSTOP_PART)
@@ -836,7 +804,7 @@ func _on_event(ev: Dictionary) -> void:
 			AudioManager.play("fx_duel")
 			_hud.show_banner(tr("hud.duel"))
 		&"boss_dead":
-			_boss_dead_sound()
+			_cues.boss_dead(_world)
 			if not bool(ev.get("final", false)) and AudioManager.music_id() == MID_BOSS_MUSIC:
 				AudioManager.play_music(String(sim.mission.get("music", "")))
 			Settings.vibrate(150, -1.0, 2)
@@ -876,7 +844,7 @@ func _on_event(ev: Dictionary) -> void:
 			AudioManager.play("kenney_ocean_shift", 0.7, 0.0, -8.0)
 			_hud.show_banner(tr("hud." + String(ev["type"])))
 		&"weather":
-			_on_weather(ev)
+			_cues.weather(ev, _hud, sim)
 		&"weather_mastered":
 			AudioManager.play("fx_power_up", 0.9)
 			Settings.vibrate(40, 0.5, 1)
@@ -931,7 +899,7 @@ func _on_event(ev: Dictionary) -> void:
 				_hud.show_banner(tr("hud.ocean_shift"))
 		&"objective_warn", &"objective_progress", &"objective_release", &"survivor", &"survivor_lost", &"relic", \
 				&"objective_end", &"reinforcements":
-			_on_objective(ev)
+			_cues.objective(ev, _hud, _world, sim)
 		&"section_start", &"section_clear", &"formation_clear", &"wall_warn", &"wall_clear", &"revive":
 			_on_section(ev)
 		&"outro":
@@ -948,8 +916,6 @@ func _on_event(ev: Dictionary) -> void:
 				AudioManager.play_music("kenney_jingle_defeat", 0.3)
 
 
-## Objetivos de fase (SimObjectives): aviso no rádio, sinos baixos e quentes no progresso, fanfarra curta no acerto e
-## um baque grave na falha (o dono pediu sons sem agudo: tudo transposto para baixo e mais baixo de volume).
 ## Trechos, formações, Muralhas e o reviver (Pilar C, itens H e I): a faixa do HUD, o banner e os sons.
 ## O trecho vencido compara o placar com o do Fantasma no mesmo trecho; se o Fantasma ainda não chegou lá
 ## (ficou para trás no relógio da fase) ou caiu antes, vale o placar dele agora. Fantasma sem trechos (gravado
@@ -1002,85 +968,6 @@ func _take_ghost_events() -> void:
 	for ev: Dictionary in _ghost_sim.take_events():
 		if StringName(ev["type"]) == &"section_clear":
 			_ghost_splits[clampi(int(ev.get("index", 0)), 0, AscentRecord.SECTIONS - 1)] = int(ev.get("score", 0))
-
-
-func _on_objective(ev: Dictionary) -> void:
-	var kind := StringName(String(ev.get("kind", "")))
-	match StringName(ev["type"]):
-		&"objective_warn":
-			AudioManager.play("fx_sonar", 1.0, 0.0, -6.0)
-			AudioManager.play("kenney_ascend_bell", 0.6, 0.0, -9.0)
-			var text := tr("mini.intercept_warn")
-			if kind == &"rescue":
-				text = tr("mini.pod_warn") if bool(ev.get("pod", false)) else tr("mini.rescue_warn")
-			elif kind == &"sabotage":
-				text = tr("mini.sabotage_warn") % int(ev.get("total", 3))
-			# O aviso sai do alto do campo quando os alvos entram (SimObjectives.WARN_FRAMES): não os cobre.
-			_hud.show_radio_text(text, UiTheme.GOLD, SimObjectives.WARN_FRAMES / 60.0)
-		&"objective_progress":
-			AudioManager.play("fx_orb", 0.75 + 0.05 * float(ev.get("done", 0)), 0.0, -6.0)
-		&"objective_release":
-			AudioManager.play("kenney_ocean_shift", 1.2, 0.0, -9.0)
-		&"survivor":
-			AudioManager.play("kenney_ascend_bell", RESCUE_SCALE[clampi(int(ev.get("done", 1)) - 1, 0, 5)], 0.0, -6.0)
-			Settings.vibrate(12, 0.3, 0)
-		&"survivor_lost":
-			AudioManager.play("kenney_hit", 0.5, 0.0, -14.0)
-		&"relic":
-			AudioManager.play("kenney_medal", 0.8, 0.0, -4.0)
-		&"reinforcements":
-			AudioManager.play("fx_horn", 1.0, 0.0, -2.0)
-		&"objective_end":
-			var ok := bool(ev.get("ok", false))
-			var text := tr("mini.intercept_ok") if ok else tr("mini.intercept_fail")
-			if kind == &"rescue":
-				text = tr("mini.rescue_end") % [int(ev["done"]), int(ev["total"])] if bool(ev.get("released", false)) \
-						else tr("mini.rescue_escaped")
-			elif kind == &"sabotage":
-				text = tr("mini.sabotage_ok") if ok else tr("mini.sabotage_fail")
-			_hud.show_radio_text(text, UiTheme.GOLD if ok else UiTheme.CORAL)
-			if ok:
-				AudioManager.play("kenney_ui_confirm", 0.8, 0.0, -4.0)
-				AudioManager.play("kenney_ascend_bell", 0.5, 0.0, -7.0)
-				_world.fx.popup(ev["pos"], roundi(SimObjectives.SUCCESS_POINTS * sim.scoring.point_mult), UiTheme.GOLD)
-				Settings.vibrate(30, 0.4, 1)
-			else:
-				AudioManager.play("kenney_hit", 0.5, 0.0, -8.0)
-				AudioManager.play("kenney_ocean_shift", 0.5, 0.0, -10.0)
-
-
-## Poder lançado: o som do poder, tremor, clarão e vibração que crescem com o nível e a faixa com o nome
-## (no Eco de Atlântida, também o poder ecoado). No supremo a música abaixa enquanto o golpe soa.
-func _on_power(ev: Dictionary) -> void:
-	var id := StringName(String(ev.get("id", "")))
-	var tier := clampi(int(ev.get("tier", 1)), 1, 3)
-	var def: Dictionary = (sim.tables.get("powers", {}) as Dictionary).get(id, {})
-	var tint := Color(String(def.get("color", "#ffffff")))
-	AudioManager.play(String(def.get("sfx", "power_" + String(id))))
-	_shake = maxf(_shake, POWER_SHAKE[tier])
-	Settings.vibrate(POWER_BUZZ[tier], POWER_BUZZ_AMP[tier], 1 if tier < 3 else 2)
-	_screen.flash(POWER_FLASH[tier], tint.lerp(Color.WHITE, 0.5))
-	if tier >= 2:
-		_screen.shockwave(ev.get("pos", sim.player.pos), 0.01 * tier)
-	var title := tr(String(def.get("name_key", "")))
-	var echo := String(ev.get("echo", ""))
-	if not echo.is_empty():
-		title = "%s: %s" % [title, tr("power." + echo)]
-	_hud.show_power(title, tier, tint, SpriteBank.texture(String(def.get("icon", ""))))
-	if tier >= 3:
-		AudioManager.duck(POWER_DUCK_DB, POWER_DUCK_SECONDS)
-
-
-## Frente de clima anunciada: aviso no rádio (coral se for severa) com o tempo que falta, e um som.
-func _on_weather(ev: Dictionary) -> void:
-	var def := sim.weather.def_of(StringName(String(ev.get("to", ""))))
-	var label := tr(String(def.get("name_key", "")))
-	var severe := bool(ev.get("severe", false))
-	var key := "weather.front_severe" if severe else "weather.front"
-	_hud.show_radio_text(tr(key) % label, UiTheme.CORAL if severe else UiTheme.CYAN)
-	AudioManager.play("kenney_ocean_shift", 0.6 if severe else 0.9, 0.0, -6.0 if severe else -10.0)
-	if severe:
-		Settings.vibrate(25, 0.3, 0)
 
 
 ## Ecos de Estilo: frase no campo (com trechos, no resumo do trecho vencido: HudGain), som e um toque leve na mão.

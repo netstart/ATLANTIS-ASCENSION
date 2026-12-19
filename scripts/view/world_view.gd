@@ -238,8 +238,8 @@ func setup(p_sim: Sim) -> void:
 	add_child(fx.matter)
 	_player_bullets = BulletRenderer.new()
 	_player_bullets.halo_alpha = [0.0, 0.6, 0.85][clampi(fx_level, 0, 2)]
-	_player_bullets.halo_scale = 3.6
-	_player_bullets.setup(BulletKinds.PLAYER, sim.player_bullets.capacity)
+	_player_bullets.halo_scale = BulletRenderer.HALO_SCALE_PLAYER
+	_player_bullets.setup(BulletKinds.PLAYER, sim.player_bullets.capacity, WeaponMastery.bullet_looks(sim.loadout))
 	if paint_fx.has("shot"):
 		_player_bullets.set_glow(paint_fx["shot"])
 	add_child(_player_bullets)
@@ -350,7 +350,7 @@ func on_event(ev: Dictionary) -> void:
 			var roll := absi(hash([_kills, int(at.x), int(at.y), String(sprite)]))
 			var style := CombatFx.death_style(roll, big, fx.surface, SpriteBank.SPECIAL.has(sprite))
 			var def: Dictionary = (sim.tables.get("enemies", {}) as Dictionary).get(StringName(String(ev.get("id", ""))), {})
-			if not _sea_view.sink(def, ev):
+			if not _sea_view.sink(def, ev) and not bool(def.get("golden", false)):
 				kill_fx(at, sprite, big, int(ev.get("points", 0)), style, float(def.get("scale", 1.0)), roll)
 		&"hit":
 			# No ponto fraco do chefe as faíscas saem douradas: o jogador vê onde está acertando.
@@ -658,7 +658,7 @@ static func rise_of(depth: float) -> float:
 
 func _draw_shadows(ci: CanvasItem) -> void:
 	for e: SimEnemy in sim.enemies:
-		if SeaView.is_sea(e):
+		if SeaView.is_sea(e) or e.golden:
 			continue
 		var rise := rise_of(e.depth)
 		var s := float(e.def.get("scale", 1.0)) * lerpf(RISE_SCALE, 1.0, rise)
@@ -717,7 +717,7 @@ func _draw_entities(ci: CanvasItem) -> void:
 func _draw_enemies(ci: CanvasItem, hd: bool) -> void:
 	for e: SimEnemy in sim.enemies:
 		var ship := SpriteBank.ship(e.sprite)
-		if bool(ship["hd"]) != hd or SeaView.is_sea(e):
+		if bool(ship["hd"]) != hd or SeaView.is_sea(e) or e.golden:
 			continue
 		var pulse := _enemy_pulses.of(e)
 		var tint := _hit_color(Color(String(e.def.get("tint", "#ffffff"))), pulse.intensity(), false)
@@ -757,7 +757,7 @@ func _draw_items(ci: CanvasItem) -> void:
 			&"capsule":
 				RescuePodArt.draw(ci, p, time)
 			_:
-				_tex_centered(ci, _pearl, p, 1.0)
+				if pk["kind"] != &"golden_medal": _tex_centered(ci, _pearl, p, 1.0)  # a medalha dourada é do GoldenView
 	SecondaryArt.draw(ci, sim, time)
 
 
@@ -1070,7 +1070,7 @@ func _draw_fx_add(ci: CanvasItem) -> void:
 			_tex_centered(ci, _sparkle, muzzle, 1.6, Color(1, 1, 1, _muzzle / 0.06))
 	if fx_level >= 1:
 		for e: SimEnemy in sim.enemies:
-			if e.depth >= 1.0 and not SeaView.is_sea(e):
+			if e.depth >= 1.0 and not SeaView.is_sea(e) and not e.golden:
 				var size := float(SpriteBank.ship(e.sprite)["size"]) * float(e.def.get("scale", 1.0))
 				_tex_centered(ci, _flare, e.pos + Vector2(0, -size * 0.36), size / 150.0,
 						Color(1.0, 0.45, 0.3, 0.35 * flicker))

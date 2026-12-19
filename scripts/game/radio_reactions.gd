@@ -10,10 +10,10 @@ extends Node
 ## passos da Sim (sim.frame): pausa, micro-pausa e câmera lenta congelam tudo junto com a partida.
 ##
 ## Regras (P1 nº 21 de .ai/04, "rádio só nos respiros"):
-## - respiro: nenhum chefe entrando, fora da Muralha, sem oferta de bênção na tela, nave viva, partida em curso, no
-##   máximo BREATHER_BULLETS balas inimigas no campo e nada do roteiro chegando nos próximos AHEAD passos de fase
-##   (chefe, aviso da Muralha, fala da missão, aviso de objetivo): a fala inteira cabe no respiro; tudo isso por HOLD
-##   passos seguidos;
+## - respiro: nenhum chefe entrando, fora da Muralha e da Corrente Dourada, sem oferta de bênção na tela, nave viva,
+##   partida em curso, no máximo BREATHER_BULLETS balas inimigas no campo e nada do roteiro chegando nos próximos
+##   AHEAD passos de fase (chefe, aviso da Muralha, fala da missão, a Corrente Dourada, aviso de objetivo): a fala
+##   inteira cabe no respiro; tudo isso por HOLD passos seguidos;
 ## - nunca corta uma fala na tela e espera QUIET passos depois que o rádio fecha;
 ## - no máximo uma fala a cada COOLDOWN passos (25 s) e cada fala uma vez por missão;
 ## - um gatilho armado vale por STALE passos (a reação perde o sentido depois); fica a de maior prioridade (LINES).
@@ -33,7 +33,7 @@ const STALE := 480
 ## Olhar à frente no roteiro (passos de fase): a fala dura até ~6,5 s (GameHud.RADIO_SECONDS e a digitação).
 const AHEAD := 420
 ## Ops do roteiro que trazem perigo ou o próprio rádio: a fala não começa se um deles chega dentro de AHEAD.
-const AHEAD_OPS: Array[String] = ["boss", "miniboss", "wall_warn", "wall", "dialogue"]
+const AHEAD_OPS: Array[String] = ["boss", "miniboss", "wall_warn", "wall", "dialogue", "golden_current"]
 ## Chefe cedendo: vida restante (o chefe de fase de máquina ganha a fala do Protocolo mais perto do fim).
 const BOSS_LOW := 0.2
 const BOSS_FINAL_LOW := 0.12
@@ -53,6 +53,7 @@ const LINES: Array = [
 	["section_ss", ["react_section_ss_thalassa", "react_section_ss"]],
 	["section_s", ["react_section_s_duarte", "react_section_s"]],
 	["wall_perfect", ["react_wall_perfect_protocol", "react_wall_perfect"]],
+	["golden_perfect", ["react_golden_perfect_thalassa", "react_golden_perfect"]],
 	["sea_fury", ["react_sea_fury"]],
 	["boss_final_low", ["react_boss_final_low"]],
 	["boss_low", ["react_boss_low"]],
@@ -156,6 +157,9 @@ func on_event(ev: Dictionary) -> void:
 			arm("revived")
 		&"wall_clear":
 			arm("wall_perfect" if bool(ev.get("perfect", false)) else "wall_rough")
+		&"golden_end":
+			if bool(ev.get("perfect", false)):
+				arm("golden_perfect")
 		&"section_clear":
 			_on_section(ev)
 		&"orb":
@@ -300,7 +304,8 @@ func update() -> void:
 
 ## Respiro mensurável (ver o cabeçalho).
 static func calm(s: Sim) -> bool:
-	if s.finished or not s.player.alive or not s.offer.is_empty() or s.stage.sections.wall_end >= 0:
+	if s.finished or not s.player.alive or not s.offer.is_empty() or s.stage.sections.wall_end >= 0 \
+			or s.stage.golden.active():
 		return false
 	if s.boss != null and s.boss.state == SimBoss.State.ENTER:
 		return false

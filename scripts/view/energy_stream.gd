@@ -5,6 +5,8 @@ extends Node2D
 ## (overdrive de cadência 2x). Só desenho: lê a Sim, nunca escreve. Liga e desliga em rampa (o Laser abre em
 ## OPEN_IN s e fecha em OPEN_OUT s; o calor do sol segue PowerView.solar_heat), então nada acende seco.
 ## Os clarões do bico e da ponta ficam na camada aditiva do WorldView (open e heat dizem quanto).
+## Maestria do Laser (1.44, WeaponMastery): a cor do halo, com a luz de sempre (o núcleo e o corpo ficam os de
+## sempre), e, nos níveis de rastro, a energia correndo mais rápida no feixe.
 
 const SHADER := preload("res://shaders/energy_stream.gdshader")
 const OPEN_IN := 0.07
@@ -29,6 +31,10 @@ var open := 0.0
 var heat := 0.0
 ## Onde o Laser parou da última vez (o feixe fecha ali depois que a Sim desliga).
 var top := 0.0
+## Halo frio do Laser (a cor da maestria, com a luz do halo de sempre) e a correnteza pelos degraus de rastro: no
+## Laser o "rastro" é a energia correndo mais rápida no feixe, sem somar luz (1 = a de sempre).
+var halo_cyan := CYAN_HALO
+var flow_gain := 1.0
 
 var _sim: Sim
 var _mat := ShaderMaterial.new()
@@ -39,6 +45,9 @@ var _drawn := false
 
 func setup(sim: Sim) -> void:
 	_sim = sim
+	var level := WeaponMastery.level_in(sim.loadout, &"laser")
+	halo_cyan = WeaponMastery.glow(&"laser", level, CYAN_HALO, 0.0)
+	flow_gain = 1.0 + 0.25 * WeaponMastery.step(level, &"trail")
 	_mat.shader = SHADER
 	material = _mat
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -74,8 +83,9 @@ func _draw() -> void:
 		# Laser: abre a partir do bico (a largura cresce com open) e esquenta com o overdrive.
 		var w := _width * LASER_SPAN * (0.35 + 0.65 * open) * (1.0 + 0.2 * h)
 		var length := maxf(4.0, nose - top)
-		_params(length, w, 0.13 - 0.02 * h, 0.3, open * (1.0 - 0.15 * h), 0.26 * (0.7 if reduce_flashes else 1.0),
-				12.0, 6.0, 420.0 + 260.0 * h, h)
+		var halo := 0.26 * (0.7 if reduce_flashes else 1.0)
+		_params(length, w, 0.13 - 0.02 * h, 0.3, open * (1.0 - 0.15 * h), halo,
+				12.0, 6.0, (420.0 + 260.0 * h) * flow_gain, h)
 		draw_texture_rect(_tex, Rect2(pl.pos.x - w * 0.5, top, w, length), false)
 	elif h > 0.0:
 		# Sem Laser: pluma curta de sol que sobe do bico e se desfaz (não esconde as balas).
@@ -98,4 +108,4 @@ func _params(length: float, width: float, core: float, body: float, intensity: f
 	_mat.set_shader_parameter(&"flow_speed", speed)
 	_mat.set_shader_parameter(&"core_color", CYAN_CORE.lerp(SUN_CORE, sun))
 	_mat.set_shader_parameter(&"body_color", CYAN_BODY.lerp(SUN_BODY, sun))
-	_mat.set_shader_parameter(&"halo_color", CYAN_HALO.lerp(SUN_HALO, sun))
+	_mat.set_shader_parameter(&"halo_color", halo_cyan.lerp(SUN_HALO, sun))

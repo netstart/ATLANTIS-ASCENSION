@@ -35,6 +35,9 @@ var base_chain: int = 0
 ## Multiplicador da dificuldade e da rota de Abismo; a Maré Alta soma tide_mult.
 var point_mult: float = 1.0
 var tide_mult: float = 1.0
+## Abates por arma principal (id em String: o resultado vai para o save em JSON). Só conta: não entra no hash nem
+## em regra nenhuma; a Maestria da arma (WeaponMastery) soma isso no save depois da partida.
+var weapon_kills: Dictionary = {}
 
 
 func multiplier() -> int:
@@ -62,6 +65,11 @@ func on_kill(base_points: int, distance_to_player: float, marked: bool) -> int:
 		add_pressure(3.0)
 	score += gained
 	return gained
+
+
+## Abate creditado à arma principal em uso naquele passo (tiro, poder, bomba ou secundária: é a arma que a nave leva).
+func credit(weapon: StringName) -> void:
+	weapon_kills[String(weapon)] = int(weapon_kills.get(String(weapon), 0)) + 1
 
 
 func on_graze() -> void:

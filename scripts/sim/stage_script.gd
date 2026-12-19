@@ -6,7 +6,8 @@ extends RefCounted
 ## Eventos: wave, dialogue, ocean_shift, scroll_speed, music_layer, miniboss, boss, secret_trigger, end e, da
 ## revisão 11 em diante, section, checkpoint, wall_warn e wall (SimSections). Ondas: enemy, formation (single | line |
 ## v | column), count, x (0..1), spacing, interval (passos entre membros), path, params, from_depth, drop_last, marked,
-## wall (da muralha), escort (entra com um chefe).
+## wall (da muralha), escort (entra com um chefe). Da revisão 14 em diante, golden_current (SimGolden): duration,
+## bpm, grid, pattern.
 
 var mission: Dictionary = {}
 var events: Array = []
@@ -17,6 +18,8 @@ var waiting_boss: bool = false
 var ended: bool = false
 ## Trechos, formações, muralhas e checkpoints (revisão 11).
 var sections := SimSections.new()
+## Corrente Dourada depois do chefe intermediário (revisão 14).
+var golden := SimGolden.new()
 var _pending: Array[Dictionary] = []
 
 
@@ -25,6 +28,7 @@ func setup(p_mission: Dictionary, sim: Sim = null) -> void:
 	mission = p_mission
 	if sim != null:
 		sections.setup(sim)
+		golden.setup(sim)
 	events = (mission.get("events", []) as Array).duplicate()
 	events.sort_custom(func(a: Variant, b: Variant) -> bool:
 		return float((a as Dictionary).get("t", 0.0)) < float((b as Dictionary).get("t", 0.0)))
@@ -37,6 +41,7 @@ func step(sim: Sim) -> void:
 		waiting_boss = false
 	frame += 1
 	sections.step(sim)
+	golden.step(sim)
 	while index < events.size() and float((events[index] as Dictionary).get("t", 0.0)) * 60.0 <= frame:
 		_run(events[index], sim)
 		index += 1
@@ -81,5 +86,7 @@ func _run(ev: Dictionary, sim: Sim) -> void:
 			ended = true
 		&"section", &"checkpoint", &"wall_warn", &"wall":
 			sections.on_event(sim, ev)
+		&"golden_current":
+			golden.on_event(sim, ev)
 		_:
 			sim.on_stage_event(ev)

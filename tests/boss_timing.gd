@@ -10,7 +10,8 @@ const SimTests := preload("res://tests/sim_tests.gd")
 ## --secondary dá à nave a secundária com esse nível da Oficina (missiles ou drones, 1 a 5).
 ## --rev roda com as regras de uma revisão antiga da Sim (SimRevision), para comparar o balanceamento.
 ## --hangar dá à nave o nível típico do hangar no capítulo da missão (Economy.TYPICAL_LEVEL, arredondado para baixo).
-## No fim imprime o resumo por capítulo (linhas "Capítulo").
+## No fim imprime o resumo por capítulo (linhas "Capítulo"). "res N@t1/t2/…" são os níveis de Ressonância da nave 1
+## (revisão 14, SimResonance) e o segundo de cada um; "bênçãos B" as escolhidas.
 
 
 func _init() -> void:
@@ -51,8 +52,9 @@ func _init() -> void:
 			load["hull"] = bonus["hull"]
 		for seed: int in seeds:
 			var row := _run(mission, tables, load, seed, "--hits" in args)
-			print("%s s%d %.0fs %s danos %d casco_min %d abates %d | %s" % [id, seed, row["seconds"],
-					"ok" if row["cleared"] else "PERDEU", row["hits"], row["min_hull"], row["kills"], row["log"]])
+			print("%s s%d %.0fs %s danos %d casco_min %d abates %d res %d@%s bênçãos %d | %s" % [id, seed,
+					row["seconds"], "ok" if row["cleared"] else "PERDEU", row["hits"], row["min_hull"], row["kills"],
+					(row["res"] as Array).size(), "/".join(row["res"]), row["blessings"], row["log"]])
 			var c: Dictionary = chapters.get(chapter, {"runs": 0, "seconds": 0.0, "hits": 0, "lost": 0, "last": 0,
 					"max_hits": 0})
 			c["runs"] = int(c["runs"]) + 1
@@ -80,6 +82,8 @@ func _run(mission: Dictionary, tables: Dictionary, load: Dictionary, seed: int, 
 	var start := {}
 	var fights: Array[String] = []
 	var hits := 0
+	var res: Array[String] = []
+	var blessings := 0
 	var min_hull := sim.player.hull
 	while not sim.finished and sim.frame < 36000:
 		sim.step(bot.decide(sim), mate.decide_wing(sim) if sim.wing != null else null)
@@ -95,8 +99,12 @@ func _run(mission: Dictionary, tables: Dictionary, load: Dictionary, seed: int, 
 				if verbose:
 					fights.append("dano %s %.0fs (%s)" % [ev["cause"], sim.frame / 60.0,
 							sim.boss.id if sim.boss != null else "-"])
+			elif ev["type"] == &"resonance_level" and int(ev["player"]) == 0:
+				res.append("%.0f" % (sim.frame / 60.0))
+			elif ev["type"] == &"blessing":
+				blessings += 1
 			elif ev["type"] == &"boss_dead":
 				fights.append("%s %.0fs" % [ev["id"], (sim.frame - int(start.get(String(ev["id"]), 0))) / 60.0])
 	var r := sim.result()
 	return {"seconds": float(r["seconds"]), "cleared": bool(r["cleared"]), "hits": hits, "min_hull": maxi(0, min_hull),
-			"kills": int(r.get("kills", 0)), "log": ", ".join(fights)}
+			"kills": int(r.get("kills", 0)), "log": ", ".join(fights), "res": res, "blessings": blessings}

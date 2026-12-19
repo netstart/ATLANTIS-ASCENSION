@@ -13,13 +13,15 @@ extends RefCounted
 ## Bolha de poder, escolta e bônus da cápsula: sons próprios, falas curtas no rádio (sem tirar uma fala que ainda está
 ## na tela) e um toque leve na mão.
 
-enum Rank { NONE, LEVEL, OVERDRIVE, ASCEND }
+enum Rank { NONE, RESONANCE, LEVEL, OVERDRIVE, ASCEND }
 
 ## Micro-pausa da cerimônia (s).
 const PAUSE := 0.06
 ## Volume do tom de nível e dos sons da parceira (dB).
 const TONE_DB := -3.0
 const PARTNER_DB := -9.0
+## Volume do som da Ressonância (macio: um a cada meio minuto não pode cansar).
+const RESONANCE_DB := -8.0
 
 var game: Game
 var hud: GameHud
@@ -55,6 +57,8 @@ func on_event(ev: Dictionary) -> void:
 				_ask(who, Rank.LEVEL, ev)
 		&"ascend":
 			_ask(who, Rank.ASCEND, ev)
+		&"resonance_level":
+			_ask(who, Rank.RESONANCE, ev)
 		&"overdrive":
 			_ask(who, Rank.OVERDRIVE, ev)
 		&"power_bubble":
@@ -96,12 +100,16 @@ func _ask(who: int, rank: Rank, ev: Dictionary) -> void:
 	var have: Dictionary = _pending.get(who, {})
 	if int(have.get("rank", Rank.NONE)) >= rank:
 		return
-	_pending[who] = {"rank": rank, "level": int(ev.get("level", 1)), "weapon": String(ev.get("weapon", ""))}
+	_pending[who] = {"rank": rank, "level": int(ev.get("level", 1)), "weapon": String(ev.get("weapon", "")),
+			"upgrade": StringName(String(ev.get("upgrade", "")))}
 
 
 func _perform(who: int, ask: Dictionary) -> void:
 	var local := _local(who)
 	var rank := int(ask["rank"])
+	if rank == Rank.RESONANCE:
+		_resonance(local, int(ask["level"]), ask["upgrade"])
+		return
 	var level := clampi(int(ask["level"]), 1, 12)
 	match rank:
 		Rank.ASCEND:
@@ -129,6 +137,35 @@ func _perform(who: int, ask: Dictionary) -> void:
 		_:
 			caption.show_caption(level_text(level, String(ask["weapon"])), UiTheme.CYAN)
 			Settings.vibrate(16, 0.35, 0)
+
+
+## Nível de Ressonância (1.44, SimResonance): a variante leve da cerimônia. Sem pausa e sem os pips: o som macio
+## (power_resonance, um semitom acima a cada nível, voltando na oitava), a legenda em jade "RESSONÂNCIA 3" sobre "TIRO
+## MAIS LARGO" e um toque bem leve na mão. A parceira do co-op ganha só o som, mais baixo.
+func _resonance(local: bool, level: int, upgrade: StringName) -> void:
+	AudioManager.play("power_resonance", tone_pitch(1 + (maxi(1, level) - 1) % 12), 0.0,
+			RESONANCE_DB if local else PARTNER_DB - 3.0)
+	if not local:
+		return
+	_place()
+	caption.show_caption(resonance_text(level, upgrade), EssenceView.COLOR)
+	Settings.vibrate(8, 0.2, 0)
+
+
+## "RESSONÂNCIA 3" e, na linha de baixo, "TIRO MAIS LARGO" (a melhoria em versalete; duas linhas para caber ao lado
+## da pilha de botões em toda tela e idioma).
+func resonance_text(level: int, upgrade: StringName) -> String:
+	var what := ""
+	match upgrade:
+		&"rate":
+			what = tr("resonance.rate") % roundi(SimResonance.RATE_STEP * 100.0)
+		&"magnet":
+			what = tr("resonance.magnet")
+		&"width":
+			what = tr("resonance.width")
+		&"chain":
+			what = tr("resonance.chain")
+	return (tr("hud.resonance_caption") % level) + ("\n" + what.to_upper() if not what.is_empty() else "")
 
 
 ## "NÍVEL 3 · PULSAR" (o nome da arma em versalete).

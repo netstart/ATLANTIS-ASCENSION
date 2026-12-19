@@ -39,6 +39,8 @@
 	{"id": "react_section_s", "speaker": "farol", "text_key": "dialogue.react_section_s", "color": "#8fe8ff", "mood": "smile", "from_chapter": 1},
 	{"id": "react_wall_perfect_protocol", "speaker": "protocol", "text_key": "dialogue.react_wall_perfect_protocol", "color": "#ff7a7e", "mood": "alert", "from_chapter": 3},
 	{"id": "react_wall_perfect", "speaker": "farol", "text_key": "dialogue.react_wall_perfect", "color": "#8fe8ff", "mood": "smile", "from_chapter": 1},
+	{"id": "react_golden_perfect_thalassa", "speaker": "thalassa", "text_key": "dialogue.react_golden_perfect_thalassa", "color": "#c79bff", "mood": "smile", "from_chapter": 2},
+	{"id": "react_golden_perfect", "speaker": "farol", "text_key": "dialogue.react_golden_perfect", "color": "#8fe8ff", "mood": "smile", "from_chapter": 1},
 	{"id": "react_wall_rough", "speaker": "mare", "text_key": "dialogue.react_wall_rough", "color": "#ffe08a", "mood": "calm", "from_chapter": 1},
 	{"id": "react_sea_fury", "speaker": "mare", "text_key": "dialogue.react_sea_fury", "color": "#ffe08a", "mood": "smile", "from_chapter": 1},
 	{"id": "react_boss_final_low", "speaker": "protocol", "text_key": "dialogue.react_boss_final_low", "color": "#ff7a7e", "mood": "alert", "from_chapter": 1},

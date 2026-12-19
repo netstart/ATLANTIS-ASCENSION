@@ -265,6 +265,8 @@ static func loadout_for(mode: StringName, profile: Dictionary, date: String) -> 
 		out["second_tide"] = true
 	# A evolução visual do hangar vale em todo modo: só veste a nave, não muda a partida.
 	out["ship_level"] = Economy.ship_level(profile, ship)
+	# A Maestria da arma (WeaponMastery) também: só a cor, o rastro e o som do tiro.
+	out["mastery"] = WeaponMastery.levels(profile)
 	# No coop em rede o anfitrião troca a ala pela nave da convidada (LanSession.pack_for).
 	if mode in [&"coop", &"coop_lan"]:
 		out["coop"] = true

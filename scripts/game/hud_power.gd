@@ -88,7 +88,10 @@ func _fit() -> void:
 	var size_now := UiTheme.HEADING_SIZE
 	_label.add_theme_font_size_override("font_size", size_now)
 	var h := _label.get_minimum_size().y
-	var top := _field.position.y + _field.size.y * AT
+	# Legenda de duas linhas (Ressonância: nível e, embaixo, a melhoria) cresce para cima: a última linha fica onde
+	# fica a de uma linha só, longe do que o HUD põe no meio do campo logo abaixo.
+	var lines := _label.text.count("\n") + 1
+	var top := _field.position.y + _field.size.y * AT - h * (lines - 1) / lines
 	var margin := 4.0
 	for r: Rect2 in _avoid:
 		if r.size == Vector2.ZERO or r.end.y < top - GAP or r.position.y > top + h + GAP:

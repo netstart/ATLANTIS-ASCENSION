@@ -11,7 +11,7 @@
 		"seconds": 60,
 		"text_key": "objective.miniboss_steel_albatross"
 	},
-	"length_s": 114.4,
+	"length_s": 127.3,
 	"events": [
 		{
 			"op": "section",
@@ -141,7 +141,7 @@
 			"to": "jetstream",
 			"warn": 3.0,
 			"ramp": 5.0,
-			"t": 28.59
+			"t": 31.82
 		},
 		{
 			"op": "wave",
@@ -275,29 +275,37 @@
 			"t": 53.09
 		},
 		{
+			"op": "golden_current",
+			"duration": 12.0,
+			"bpm": 132.0,
+			"grid": true,
+			"pattern": "whirl",
+			"t": 54.09
+		},
+		{
 			"op": "log",
 			"x": 0.5012758491168106,
-			"t": 53.14
+			"t": 66.09
 		},
 		{
 			"op": "section",
 			"index": 2,
 			"name_key": "section.c7m2.3",
-			"t": 56.13
+			"t": 69.08
 		},
 		{
 			"op": "capsule",
 			"x": 0.3,
-			"t": 56.14
+			"t": 69.09
 		},
 		{
 			"op": "checkpoint",
-			"t": 56.15
+			"t": 69.1
 		},
 		{
 			"op": "capsule",
 			"x": 0.7,
-			"t": 59.14
+			"t": 72.09
 		},
 		{
 			"op": "wave",
@@ -314,7 +322,7 @@
 			"mirror": true,
 			"spacing": 90,
 			"marked": true,
-			"t": 62.14
+			"t": 75.09
 		},
 		{
 			"op": "wave",
@@ -330,7 +338,7 @@
 			},
 			"spacing": 54,
 			"drop_last": "orb",
-			"t": 64.67
+			"t": 77.62
 		},
 		{
 			"op": "wave",
@@ -345,79 +353,32 @@
 				"speed": 26
 			},
 			"marked": true,
-			"t": 67.14
+			"t": 80.09
 		},
 		{
 			"op": "blessing",
-			"t": 70.46
+			"t": 83.41
 		},
 		{
 			"op": "miniboss",
 			"id": "steel_albatross",
-			"t": 73.96
-		},
-		{
-			"op": "wall_warn",
-			"t": 76.96
-		},
-		{
-			"op": "wall",
-			"duration": 9.0,
-			"t": 79.96
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"wall": true,
-			"spacing": 54,
-			"t": 80.01
+			"t": 86.91
 		},
 		{
 			"op": "weather",
 			"to": "clear",
 			"warn": 2.0,
 			"ramp": 4.0,
-			"t": 80.05
+			"t": 89.11
 		},
 		{
-			"op": "wave",
-			"enemy": "volt_ray",
-			"formation": "line",
-			"count": 2,
-			"x": 0.5,
-			"path": "dive",
-			"params": {
-				"side": 1,
-				"amp": 60,
-				"speed": 50
-			},
-			"wall": true,
-			"mirror": true,
-			"spacing": 90,
-			"t": 81.01
+			"op": "wall_warn",
+			"t": 89.91
 		},
 		{
-			"op": "wave",
-			"enemy": "phalanx",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 64
-			},
-			"wall": true,
-			"spacing": 36,
-			"t": 82.01
+			"op": "wall",
+			"duration": 9.0,
+			"t": 92.91
 		},
 		{
 			"op": "wave",
@@ -433,7 +394,7 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 83.01
+			"t": 92.96
 		},
 		{
 			"op": "wave",
@@ -450,7 +411,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 90,
-			"t": 84.01
+			"t": 93.96
 		},
 		{
 			"op": "wave",
@@ -464,7 +425,7 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 85.01
+			"t": 94.96
 		},
 		{
 			"op": "wave",
@@ -480,7 +441,7 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 86.01
+			"t": 95.96
 		},
 		{
 			"op": "wave",
@@ -497,7 +458,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 90,
-			"t": 87.01
+			"t": 96.96
 		},
 		{
 			"op": "wave",
@@ -511,151 +472,59 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 88.01
+			"t": 97.96
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 98.96
+		},
+		{
+			"op": "wave",
+			"enemy": "volt_ray",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 60,
+				"speed": 50
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 90,
+			"t": 99.96
+		},
+		{
+			"op": "wave",
+			"enemy": "phalanx",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 64
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 100.96
 		},
 		{
 			"op": "section",
 			"index": 3,
 			"name_key": "section.c7m2.4",
-			"t": 91.95
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"spacing": 54,
-			"drop_last": "orb",
-			"t": 91.96
-		},
-		{
-			"op": "checkpoint",
-			"t": 91.97
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"spacing": 54,
-			"drop_last": "orb",
-			"t": 94.0
-		},
-		{
-			"op": "wall_warn",
-			"t": 96.85
-		},
-		{
-			"op": "wall",
-			"duration": 10.0,
-			"t": 99.85
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"wall": true,
-			"spacing": 54,
-			"t": 99.9
-		},
-		{
-			"op": "wave",
-			"enemy": "volt_ray",
-			"formation": "line",
-			"count": 2,
-			"x": 0.5,
-			"path": "dive",
-			"params": {
-				"side": 1,
-				"amp": 60,
-				"speed": 50
-			},
-			"wall": true,
-			"mirror": true,
-			"spacing": 90,
-			"t": 100.9
-		},
-		{
-			"op": "wave",
-			"enemy": "phalanx",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 64
-			},
-			"wall": true,
-			"spacing": 36,
-			"t": 101.9
-		},
-		{
-			"op": "wave",
-			"enemy": "gold_lance",
-			"formation": "line",
-			"count": 4,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 85,
-				"stop_y": 130,
-				"hold": 2.0
-			},
-			"wall": true,
-			"spacing": 54,
-			"t": 102.9
-		},
-		{
-			"op": "wave",
-			"enemy": "volt_ray",
-			"formation": "line",
-			"count": 2,
-			"x": 0.5,
-			"path": "dive",
-			"params": {
-				"side": 1,
-				"amp": 60,
-				"speed": 50
-			},
-			"wall": true,
-			"mirror": true,
-			"spacing": 90,
-			"t": 103.9
-		},
-		{
-			"op": "wave",
-			"enemy": "phalanx",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 64
-			},
-			"wall": true,
-			"spacing": 36,
 			"t": 104.9
 		},
 		{
@@ -670,9 +539,54 @@
 				"stop_y": 130,
 				"hold": 2.0
 			},
+			"spacing": 54,
+			"drop_last": "orb",
+			"t": 104.91
+		},
+		{
+			"op": "checkpoint",
+			"t": 104.92
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
+			"spacing": 54,
+			"drop_last": "orb",
+			"t": 106.95
+		},
+		{
+			"op": "wall_warn",
+			"t": 109.8
+		},
+		{
+			"op": "wall",
+			"duration": 10.0,
+			"t": 112.8
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
 			"wall": true,
 			"spacing": 54,
-			"t": 105.9
+			"t": 112.85
 		},
 		{
 			"op": "wave",
@@ -689,7 +603,7 @@
 			"wall": true,
 			"mirror": true,
 			"spacing": 90,
-			"t": 106.9
+			"t": 113.85
 		},
 		{
 			"op": "wave",
@@ -703,7 +617,7 @@
 			},
 			"wall": true,
 			"spacing": 36,
-			"t": 107.9
+			"t": 114.85
 		},
 		{
 			"op": "wave",
@@ -719,11 +633,105 @@
 			},
 			"wall": true,
 			"spacing": 54,
-			"t": 108.9
+			"t": 115.85
+		},
+		{
+			"op": "wave",
+			"enemy": "volt_ray",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 60,
+				"speed": 50
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 90,
+			"t": 116.85
+		},
+		{
+			"op": "wave",
+			"enemy": "phalanx",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 64
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 117.85
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 118.85
+		},
+		{
+			"op": "wave",
+			"enemy": "volt_ray",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 60,
+				"speed": 50
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 90,
+			"t": 119.85
+		},
+		{
+			"op": "wave",
+			"enemy": "phalanx",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 64
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 120.85
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 85,
+				"stop_y": 130,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 121.85
 		},
 		{
 			"op": "end",
-			"t": 110.35
+			"t": 123.3
 		}
 	],
 	"weather": "clouds",
@@ -734,21 +742,21 @@
 			"x": 0.5,
 			"speed": 50.5,
 			"pod": true,
-			"t": 28.5
+			"t": 32.0
 		},
 		{
 			"type": "intercept",
 			"x": 0.75,
 			"speed": 98,
 			"hold": 2.7,
-			"t": 61.0
+			"t": 74.0
 		},
 		{
 			"type": "intercept",
 			"x": 0.25,
 			"speed": 98,
 			"hold": 2.7,
-			"t": 91.0
+			"t": 104.0
 		}
 	]
 }

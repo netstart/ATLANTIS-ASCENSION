@@ -1,7 +1,7 @@
 {
 	"pack_root": "atlantis-mix",
 	"license_id": "atlantis_power_sfx",
-	"note": "Síntese de tools/mix_alert_audio.py (obra do projeto, MIT): aviso e disparo do feixe do chefe, início do duelo, sonar do objetivo, trompa dos reforços, sirene do chefe de meio de fase, esfera, melhora de arma, raspão e o trecho vencido (1.40). Trocam os Kenney agudos, zumbidos ou de 8 bits (1.25.1). Rompimento de superfície e de nuvem no fim do capítulo (1.40). Subida de degrau do Mar (1.42). Estrela trincando, itens que caem na tela e o tique da bandeja do saque (1.42).",
+	"note": "Síntese de tools/mix_alert_audio.py (obra do projeto, MIT): aviso e disparo do feixe do chefe, início do duelo, sonar do objetivo, trompa dos reforços, sirene do chefe de meio de fase, esfera, melhora de arma, raspão e o trecho vencido (1.40). Trocam os Kenney agudos, zumbidos ou de 8 bits (1.25.1). Rompimento de superfície e de nuvem no fim do capítulo (1.40). Subida de degrau do Mar (1.42). Estrela trincando, itens que caem na tela e o tique da bandeja do saque (1.42). Voo da nave e nó novo acendendo na Carta da Ascensão (1.43). Tique e tom da contagem da chegada (1.43). Abertura, peixe acertado, corrente perfeita, fim parcial e o brilho da trilha da Corrente Dourada (1.44).",
 	"files": {
 		"alerts/fx_alarm.ogg": "audio/sfx/fx_alarm.ogg",
 		"alerts/fx_beam_fire.ogg": "audio/sfx/fx_beam_fire.ogg",
@@ -13,13 +13,22 @@
 		"alerts/fx_drop_page.ogg": "audio/sfx/fx_drop_page.ogg",
 		"alerts/fx_duel.ogg": "audio/sfx/fx_duel.ogg",
 		"alerts/fx_glass_crack.ogg": "audio/sfx/fx_glass_crack.ogg",
+		"alerts/fx_golden_end.ogg": "audio/sfx/fx_golden_end.ogg",
+		"alerts/fx_golden_hit.ogg": "audio/sfx/fx_golden_hit.ogg",
+		"alerts/fx_golden_perfect.ogg": "audio/sfx/fx_golden_perfect.ogg",
+		"alerts/fx_golden_shimmer.ogg": "audio/sfx/fx_golden_shimmer.ogg",
+		"alerts/fx_golden_start.ogg": "audio/sfx/fx_golden_start.ogg",
 		"alerts/fx_graze.ogg": "audio/sfx/fx_graze.ogg",
 		"alerts/fx_horn.ogg": "audio/sfx/fx_horn.ogg",
+		"alerts/fx_map_flight.ogg": "audio/sfx/fx_map_flight.ogg",
+		"alerts/fx_map_light.ogg": "audio/sfx/fx_map_light.ogg",
 		"alerts/fx_orb.ogg": "audio/sfx/fx_orb.ogg",
 		"alerts/fx_power_up.ogg": "audio/sfx/fx_power_up.ogg",
 		"alerts/fx_sea_rise.ogg": "audio/sfx/fx_sea_rise.ogg",
 		"alerts/fx_section.ogg": "audio/sfx/fx_section.ogg",
 		"alerts/fx_sonar.ogg": "audio/sfx/fx_sonar.ogg",
+		"alerts/fx_tally_tick.ogg": "audio/sfx/fx_tally_tick.ogg",
+		"alerts/fx_tally_tone.ogg": "audio/sfx/fx_tally_tone.ogg",
 		"alerts/fx_tray_tick.ogg": "audio/sfx/fx_tray_tick.ogg"
 	}
 }

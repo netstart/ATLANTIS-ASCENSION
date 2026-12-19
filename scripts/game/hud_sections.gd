@@ -11,15 +11,22 @@ extends Control
 ##   - Muralha (I): "MURALHA À FRENTE" em coral 3 s antes e "MURALHA ROMPIDA" com o bônus quando passa sem perder
 ##     vida. O aviso fura a fila (é perigo); o resto espera a vez, então o fim de um trecho e o começo do seguinte,
 ##     no mesmo quadro, saem um depois do outro.
+##   - Corrente Dourada (1.44, item P): "CORRENTE DOURADA" em ouro com a dica ao abrir e, no fim, "CORRENTE
+##     PERFEITA" (ou "CORRENTE DOURADA" com a contagem) com os peixes, o bônus e o oricalco; enquanto ela nada, o
+##     contador "CARDUME 12/20" logo abaixo da faixa (ou no lugar dela).
 ## E os "+FORMAÇÃO" pequenos no ponto onde a última nave da formação caiu (no máximo POPUPS ao mesmo tempo).
 ## Só visão: o Game repassa os eventos da Sim e toca os sons. A cada quadro anda só alfa e posição; texto e tamanho
 ## mudam na troca de mensagem. "Reduzir movimento" tira o deslize e a subida (fica o fade).
 
-enum Kind { ANNOUNCE, CLEAR, WALL_WARN, WALL_CLEAR }
+enum Kind { ANNOUNCE, CLEAR, WALL_WARN, WALL_CLEAR, GOLDEN_START, GOLDEN_END }
 
 const ANNOUNCE_SECONDS := 1.2
 const CLEAR_SECONDS := 1.5
 const WALL_SECONDS := 1.6
+const GOLDEN_SECONDS := 1.8
+const GOLDEN_END_SECONDS := 2.2
+## Fundo da faixa da Corrente Dourada (âmbar escuro).
+const GOLDEN_BAND := Color(0.2, 0.13, 0.0, 0.64)
 const FADE_IN := 0.15
 const FADE_OUT := 0.3
 ## Fila: mensagens além disto são descartadas (as mais novas ficam).
@@ -34,8 +41,9 @@ const GAP := 3.0
 const MINUS := "\u2212"
 
 ## Por Kind: segundos na tela e a cor de destaque (fios da faixa e brilho do título).
-const SECONDS: Array[float] = [ANNOUNCE_SECONDS, CLEAR_SECONDS, WALL_SECONDS, CLEAR_SECONDS]
-const ACCENTS: Array[Color] = [UiTheme.CYAN, UiTheme.GOLD, UiTheme.CORAL, UiTheme.MINT]
+const SECONDS: Array[float] = [ANNOUNCE_SECONDS, CLEAR_SECONDS, WALL_SECONDS, CLEAR_SECONDS, GOLDEN_SECONDS,
+		GOLDEN_END_SECONDS]
+const ACCENTS: Array[Color] = [UiTheme.CYAN, UiTheme.GOLD, UiTheme.CORAL, UiTheme.MINT, UiTheme.GOLD, UiTheme.GOLD]
 
 var reduced := false
 ## Ecos de Estilo do trecho que fechou (HudGain.take_echoes): a faixa de trecho vencido pede na hora.
@@ -65,6 +73,9 @@ var _top: float = -1.0
 var _popups: Array[Label] = []
 var _popup_t: Array[float] = []
 var _popup_y: Array[float] = []
+## Contador do cardume da Corrente Dourada (vazio fora dela) e o brilho do último acerto (s).
+var _count: Label
+var _count_flash: float = 0.0
 
 
 func _init() -> void:
@@ -109,6 +120,8 @@ func _init() -> void:
 	_echo = _text(_box, UiTheme.SMALL_SIZE, UiTheme.CYAN, true)
 	_echo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_echo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_count = _text(self, UiTheme.SMALL_SIZE, UiTheme.GOLD, true)
+	_count.visible = false
 
 
 func _ready() -> void:
@@ -168,6 +181,33 @@ func wall_clear(bonus: int) -> void:
 	_push({"kind": Kind.WALL_CLEAR, "title": tr("hud.wall_clear"), "bonus": bonus})
 
 
+## Corrente Dourada aberta: o título em ouro e a dica.
+func golden_start() -> void:
+	_push({"kind": Kind.GOLDEN_START, "title": tr("hud.golden_start"), "detail": tr("hud.golden_hint")})
+
+
+## Fim da Corrente Dourada: peixes acertados de `total`, o bônus e, na perfeita, o oricalco.
+func golden_end(hit: int, total: int, perfect: bool, bonus: int, orichalcum: int) -> void:
+	_push({"kind": Kind.GOLDEN_END, "title": tr("hud.golden_perfect") if perfect else tr("hud.golden_start"),
+			"detail": tr("hud.golden_count") % [hit, total], "bonus": bonus,
+			"stamp": tr("hud.golden_orichalcum") % orichalcum if orichalcum > 0 else ""})
+
+
+## Contador do cardume (GameHud.refresh): à vista só com `on`; pisca a cada peixe novo.
+func golden_count(hit: int, total: int, on: bool) -> void:
+	if not on:
+		_count.visible = false
+		return
+	var text := tr("hud.golden_counter") % [hit, total]
+	if text != _count.text:
+		if _count.visible:
+			_count_flash = 0.35
+		_count.text = text
+		_count.reset_size()
+		_count.size = _count.get_combined_minimum_size()
+	_count.visible = true
+
+
 func _push(msg: Dictionary) -> void:
 	_queue.append(msg)
 	while _queue.size() > QUEUE_MAX:
@@ -198,18 +238,24 @@ func _next() -> void:
 func _fill(kind: int) -> void:
 	var accent := ACCENTS[kind]
 	_title.text = String(_current["title"]).to_upper()
+	var golden := kind == Kind.GOLDEN_START or kind == Kind.GOLDEN_END
+	var title_color := UiTheme.GOLD.lerp(UiTheme.WHITE, 0.3) if golden else UiTheme.WHITE
 	_title.add_theme_color_override("font_color", UiTheme.CORAL.lerp(UiTheme.WHITE, 0.45) if kind == Kind.WALL_WARN else
-			(UiTheme.MINT if kind == Kind.WALL_CLEAR else UiTheme.WHITE))
+			(UiTheme.MINT if kind == Kind.WALL_CLEAR else title_color))
 	_title.add_theme_color_override("font_shadow_color", Color(accent, 0.5))
 	_stamp.text = String(_current.get("stamp", ""))
 	_stamp.visible = not _stamp.text.is_empty()
-	_band.color = Color(0.22, 0.02, 0.07, 0.62) if kind == Kind.WALL_WARN else Color(UiTheme.ABYSS, 0.6)
+	_stamp.add_theme_color_override("font_color", UiTheme.GOLD if golden else UiTheme.CYAN)
+	_band.color = Color(0.22, 0.02, 0.07, 0.62) if kind == Kind.WALL_WARN else (GOLDEN_BAND if golden else
+			Color(UiTheme.ABYSS, 0.6))
 	for line: ColorRect in _lines:
 		line.color = Color(accent, 0.6)
 	var bonus := int(_current.get("bonus", 0))
 	_bonus.text = "+%s" % Locale.format_number(bonus) if bonus > 0 else ""
 	_bonus.visible = bonus > 0
-	_detail.visible = kind == Kind.CLEAR
+	_detail.visible = kind == Kind.CLEAR or golden
+	if golden:
+		_detail.text = String(_current.get("detail", ""))
 	_grade.visible = kind == Kind.CLEAR and not String(_current.get("grade", "")).is_empty()
 	_delta.visible = false
 	if kind == Kind.CLEAR:
@@ -289,6 +335,12 @@ func _fit() -> void:
 ## mensagem na tela termina; a próxima espera), menos o aviso da Muralha.
 func tick(delta: float, above: Array[Control] = [], hold: bool = false) -> void:
 	_tick_popups(delta)
+	_tick_band(delta, above, hold)
+	# Depois da faixa: o contador vai para baixo dela já no lugar deste quadro.
+	_tick_count(delta, above)
+
+
+func _tick_band(delta: float, above: Array[Control], hold: bool) -> void:
 	if _current.is_empty() and not hold and not _queue.is_empty():
 		_next()
 	if _current.is_empty():
@@ -314,6 +366,28 @@ func tick(delta: float, above: Array[Control] = [], hold: bool = false) -> void:
 		_top = top
 		_layout_band()
 	_apply_alpha()
+
+
+## Contador do cardume: logo abaixo da faixa quando ela está à vista, senão no lugar dela (abaixo do que estiver no
+## alto do campo), centrado na faixa livre.
+func _tick_count(delta: float, above: Array[Control]) -> void:
+	if not _count.visible:
+		return
+	_count_flash = maxf(0.0, _count_flash - delta)
+	_count.add_theme_color_override("font_color", UiTheme.GOLD.lerp(UiTheme.WHITE, _count_flash / 0.35))
+	var top := _base_top
+	if _band.visible:
+		# A faixa ou o texto dela (que pode estar mais alto que ela no quadro em que a mensagem troca).
+		top = maxf(_band.position.y + _band.size.y, _box.position.y + _box.size.y + 3.0) + GAP
+	else:
+		var h := _count.size.y
+		for c: Control in above:
+			if c == null or not c.is_visible_in_tree():
+				continue
+			var r := c.get_global_rect()
+			if r.end.x > _lane.x and r.position.x < _lane.y and r.end.y > top and r.position.y < top + h + GAP:
+				top = r.end.y + GAP
+	_count.position = Vector2(floorf((_lane.x + _lane.y - _count.size.x) * 0.5), top).floor()
 
 
 func _layout_band() -> void:
@@ -394,7 +468,7 @@ func band() -> Control:
 ## Rótulos à vista da faixa (testes de layout: cabem na área segura e não encostam em nada).
 func visible_labels() -> Array[Control]:
 	var out: Array[Control] = []
-	for l: Label in [_title, _stamp, _detail, _grade, _bonus, _delta, _echo]:
+	for l: Label in [_title, _stamp, _detail, _grade, _bonus, _delta, _echo, _count]:
 		if l.is_visible_in_tree():
 			out.append(l)
 	return out
@@ -419,6 +493,11 @@ func delta_label() -> Label:
 
 func echo_label() -> Label:
 	return _echo
+
+
+## Contador do cardume (testes).
+func count_label() -> Label:
+	return _count
 
 
 func queued() -> int:

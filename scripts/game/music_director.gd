@@ -16,6 +16,11 @@ extends RefCounted
 ## na escala da trilha que sobe um grau por abate da corrente; pérola: a moeda afinada no arpejo da tônica. Os dois
 ## caem na próxima colcheia (AudioManager.play_on_beat; no máximo 60 ms de espera).
 ## Missões sem trechos (replays antigos, Abismo) e trilhas sem medida tocam como antes.
+##
+## Corrente Dourada (1.44, item P): enquanto o cardume nada, a variação clara da mesma trilha (sem arquivo novo):
+## filtro aberto, realce de agudos acima da Virada (GOLDEN_SHELF), a percussão em laço e, a cada compasso, um sino de
+## brilho afinado na tônica da trilha (fx_golden_shimmer); sem grade, o compasso vem do tempo do cardume. Volta sozinha
+## ao fim (a mistura do trecho de novo).
 
 ## Notas do abate e da pérola (volume e o intervalo que encerra uma rajada de pérolas).
 const KILL_NOTE_DB := -12.0
@@ -36,6 +41,10 @@ const SILENCE_FADE := 0.2
 const SIREN_AT := 0.7
 const SILENCE_MAX := 4.0
 const BOSS_HIT_FADE := 0.08
+## Corrente Dourada: realce de agudos, volume do sino de brilho e a tônica dele (Ré, como o stinger).
+const GOLDEN_SHELF := 1.6
+const GOLDEN_SHIMMER_DB := -9.0
+const GOLDEN_ROOT := 2
 
 var mission_music: String = ""
 ## Última mistura pedida (testes e capturas leem).
@@ -49,6 +58,9 @@ var _siren_done: bool = false
 var _pearl_step: int = 0
 var _last_pearl_ms: int = -100000
 var _done: bool = false
+## Compasso do último sino de brilho da Corrente Dourada (-1 fora dela) e o relógio sem grade (s).
+var _golden_bar: int = -1
+var _golden_t: float = 0.0
 
 
 func setup(sim: Sim) -> void:
@@ -70,7 +82,21 @@ static func boss_ahead(sim: Sim, horizon: int) -> int:
 static func mix_for(sim: Sim, starts: Array[float], length: float) -> Dictionary:
 	var sections := sim.stage.sections
 	var index := sections.index if sections.enabled else -1
-	return MusicTheory.section_mix(index, MusicTheory.section_within(starts, index, sim.stage.frame / 60.0, length))
+	var m := MusicTheory.section_mix(index, MusicTheory.section_within(starts, index, sim.stage.frame / 60.0, length))
+	if sim.stage.golden.active():
+		m = golden_mix(m)
+	return m
+
+
+## A variação clara da Corrente Dourada sobre a mistura do trecho.
+static func golden_mix(base: Dictionary) -> Dictionary:
+	var m := base.duplicate()
+	m["cutoff"] = MusicTheory.OPEN_HZ
+	m["shelf"] = maxf(GOLDEN_SHELF, float(base.get("shelf", 1.0)))
+	m["perc"] = true
+	m["db"] = maxf(0.0, float(base.get("db", 0.0)))
+	m["golden"] = true
+	return m
 
 
 ## A cada quadro (depois do passo da Sim).
@@ -97,11 +123,37 @@ func update(sim: Sim, delta: float) -> void:
 			AudioManager.set_music_layer(perc, PERC_DB, float(info.get("offset", 0.0)), 60.0 / float(info["bpm"]) * 4.0)
 	elif not AudioManager.music_layer().is_empty():
 		AudioManager.set_music_layer("", 0.0, 0.0, 0.5)
+	_golden_shimmer(sim, info, on_track and bool(mix.get("golden", false)), delta)
 	var horizon := roundi(MusicTheory.PREBOSS_FRAMES * maxf(1.0, GameClock.turbo))
 	if boss_ahead(sim, horizon) >= 0:
 		_start_silence()
 	elif not is_equal_approx(AudioManager.music_gain(), float(mix["db"]) if on_track else 0.0):
 		AudioManager.set_music_gain(float(mix["db"]) if on_track else 0.0, SECTION_GAIN_FADE)
+
+
+## Sino de brilho no primeiro tempo de cada compasso da Corrente Dourada (pela posição da trilha com grade; sem grade,
+## quatro pulsos do cardume).
+func _golden_shimmer(sim: Sim, info: Dictionary, on: bool, delta: float) -> void:
+	if not on:
+		_golden_bar = -1
+		_golden_t = 0.0
+		return
+	var bar := 0
+	var pos := AudioManager.music_position()
+	if bool(info.get("grid", false)) and pos >= 0.0:
+		bar = floori((pos - float(info.get("offset", 0.0))) / (60.0 / float(info["bpm"]) * 4.0))
+	else:
+		_golden_t += delta
+		bar = floori(_golden_t / (60.0 / maxf(1.0, sim.stage.golden.bpm) * 4.0))
+	if bar == _golden_bar:
+		return
+	var first := _golden_bar < 0
+	_golden_bar = bar
+	if first and bool(info.get("grid", false)):
+		return
+	var root := MusicTheory.root_of(String(info.get("key", "")))
+	var pitch := MusicTheory.pitch_for(MusicTheory.key_shift(GOLDEN_ROOT, root)) if root >= 0 else 1.0
+	AudioManager.play("fx_golden_shimmer", pitch, 0.0, GOLDEN_SHIMMER_DB)
 
 
 func _start_silence() -> void:
@@ -140,7 +192,9 @@ func on_event(ev: Dictionary, sim: Sim) -> void:
 		&"section_clear":
 			stinger()
 		&"kill":
-			kill_note(sim.scoring.chain)
+			# O peixe-luz da Corrente Dourada já tem o sino dele (GoldenCurrentFx).
+			if not GoldenCurrentFx.consumes_kill(ev):
+				kill_note(sim.scoring.chain)
 		&"pearl":
 			pearl()
 		&"outro", &"finished":

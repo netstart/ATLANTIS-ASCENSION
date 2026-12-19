@@ -14,6 +14,14 @@ extends Screen
 ## devagar) e os nós não são reposicionados; rolando, tudo anda a cada quadro. O sonar do farol escolhido
 ## e as luzes que correm pela rota aberta (1.9) ficam numa camada aditiva leve à parte (_Beacon), que
 ## anda a 60 Hz sem refazer o mapa.
+##
+## O mapa anda (1.43, plano .ai/09 Pilar G2; regras em MapFlight): na volta à Carta com nó novo aberto, a câmera
+## enquadra o nó vencido, a nave do jogador voa dele até o nó novo (0,9 s no salto curto a 2,0 s no longo,
+## MapFlight.fly_seconds; acelera e freia) com rastro (na camada aditiva) e o nó
+## acende (pulso, anel e som). Uma vez por nó (perfil "seen.nodes"). Tocar, clicar ou apertar qualquer botão pula
+## para o fim (o toque não chega aos nós nem ao Jogar; o voltar continua valendo). Com "reduzir movimento" não há
+## voo nem pulso: a câmera corta para o nó novo e ele só brilha. Parado, o voo não custa nada (nave escondida).
+## O cartão leva a barra do capítulo (ChapterBar): "Capítulo 3 · 2/3 · −2.690 m até a superfície".
 
 ## Estratos da Carta: fonte única em AscensionChart (o Profundímetro da partida usa a mesma régua).
 const STRATUM := AscensionChart.STRATUM
@@ -40,6 +48,14 @@ const STRATUM_RUINS: Array[float] = [1.0, 1.0, 1.0, 0.7, 0.6, 0.8, 0.4, 0.0, 0.0
 const STRATUM_KEYS := AscensionChart.STRATUM_KEYS
 ## Rótulo curto do nó por tipo (o tipo também muda a cor do farol).
 const KIND_MARK := {&"miniboss": " ◆", &"boss": " ♛", &"secret": " ◎", &"route": ""}
+## Fases do voo da Carta: nada, câmera parada no nó vencido (MapFlight.HOLD_S) e a nave no ar
+## (MapFlight.fly_seconds).
+const FLY_NONE := 0
+const FLY_HOLD := 1
+const FLY_GO := 2
+## Quantos pontos o rastro deixa atrás da nave e o espaçamento deles (fração do voo).
+const TRAIL_DOTS := 14
+const TRAIL_GAP := 0.022
 
 var camera: float = 600.0
 var velocity: float = 0.0
@@ -71,6 +87,17 @@ var _idle_wait: float = 0.0
 var _clock: float = 0.0
 ## Missão que o controle escolheu e ainda está fora da tela: ganha o foco quando a câmera chegar.
 var _pad_focus: StringName = &""
+var _card_chapter: Label
+## Voo da Carta (MapFlight): plano, fase, nave, captura dos toques que pulam e o acender dos nós novos.
+var _fly_plan: Dictionary = {}
+var _fly_phase: int = FLY_NONE
+var _fly_clock: float = 0.0
+var _fly_u: float = 0.0
+var _fly_ship: CampaignParts.Marker
+var _fly_catch: Control
+var _lit: Array[StringName] = []
+var _light_clock: float = -1.0
+var _light_soft: bool = false
 
 
 func _build() -> void:
@@ -103,6 +130,12 @@ func _build() -> void:
 				_select(n["id"]))
 		add_child(b)
 		_node_buttons[n["id"]] = b
+	_fly_ship = CampaignParts.Marker.new()
+	_fly_ship.name = "FlightShip"
+	_fly_ship.pivot_offset = _fly_ship.size * 0.5
+	_fly_ship.scale = Vector2(1.3, 1.3)
+	_fly_ship.visible = false
+	add_child(_fly_ship)
 	_back = UiTheme.icon_button("arrowLeft", "Back")
 	_back.pressed.connect(func() -> void:
 		AudioManager.play_ui("kenney_ui_back")
@@ -113,6 +146,12 @@ func _build() -> void:
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(_title)
 	_build_card()
+	# Captura dos toques durante o voo: por cima dos nós e do cartão, por baixo do voltar.
+	_fly_catch = _FlightCatch.new(self)
+	_fly_catch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fly_catch.visible = false
+	add_child(_fly_catch)
+	move_child(_back, -1)
 
 
 func _build_card() -> void:
@@ -124,6 +163,9 @@ func _build_card() -> void:
 	_card_title = UiTheme.heading("", UiTheme.HEADING_SIZE, UiTheme.WHITE)
 	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_card_box.add_child(_card_title)
+	_card_chapter = UiTheme.label("", UiTheme.SMALL_SIZE, UiTheme.CYAN, true)
+	_card_chapter.name = "ChapterBar"
+	_card_box.add_child(_card_chapter)
 	var rule := ColorRect.new()
 	rule.color = Color(UiTheme.GOLD, 0.35)
 	rule.custom_minimum_size = Vector2(0, 1)
@@ -193,6 +235,7 @@ func on_show(app: Node) -> void:
 		b.icon = lock if b.disabled else null
 	_focus_y = float(focus["y"])
 	_select(focus["id"])
+	_plan_flight()
 	refresh_texts()
 
 
@@ -247,6 +290,14 @@ func default_focus() -> Control:
 ## a navegação do Godot (rotas lado a lado).
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	# Voo da Carta: tecla ou botão do controle pula para o fim; o voltar (ui_cancel) segue adiante.
+	var stick := event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5
+	if flying() and (stick or (event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed()
+			and not event.is_echo()):
+		skip_flight()
+		if not event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
 		return
 	var step := 1 if event.is_action_pressed("ui_up") else -1 if event.is_action_pressed("ui_down") else 0
 	if step == 0:
@@ -305,6 +356,8 @@ func _update_card() -> void:
 	var record := SaveManager.mission_record(selected)
 	var stars: Array = record["stars"]
 	_card_title.text = tr("stage." + String(selected))
+	_card_chapter.text = ChapterBar.text(selected)
+	_card_chapter.visible = not _card_chapter.text.is_empty()
 	var mission := Sim.load_mission(selected)
 	var objective := String((mission.get("objective", {}) as Dictionary).get("text_key", "star.all_marked"))
 	var texts := [tr("star.clear"), tr("star.no_damage"), tr("star.all_marked"), tr(objective)]
@@ -335,7 +388,7 @@ func _layout() -> void:
 	var width := minf(safe.size.x - 16.0, 340.0)
 	# Rótulos com quebra precisam da largura antes do cálculo da altura do cartão.
 	var inner := width - 24.0
-	for label: Label in [_card_title, _card_best] + _card_stars:
+	for label: Label in [_card_title, _card_chapter, _card_best] + _card_stars:
 		label.custom_minimum_size.x = inner
 	_card.size = Vector2(width, 0)
 	_card.reset_size()
@@ -349,7 +402,14 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_clock += delta
-	if _focus_y >= 0.0 and size.y > 0.0:
+	if _light_clock >= 0.0:
+		_light_clock += delta
+		if _light_clock > MapFlight.LIGHT_S:
+			_light_clock = -1.0
+			_lit.clear()
+	if _fly_phase != FLY_NONE and size.y > 0.0:
+		_step_flight(delta)
+	elif _focus_y >= 0.0 and size.y > 0.0:
 		_target = maxf(0.0, _focus_y - size.y * 0.55)
 		camera = maxf(0.0, _target - 320.0)
 		_focus_y = -1.0
@@ -366,7 +426,7 @@ func _process(delta: float) -> void:
 	_beacon.queue_redraw()
 	# Foco do controle no farol assim que ele aparece; no caminho da câmera ele pode sumir de novo (e
 	# sumir solta o foco), então o pedido só termina com a câmera parada.
-	if _pad_focus != &"":
+	if _pad_focus != &"" and not flying():
 		var node := _node_buttons[_pad_focus] as Control
 		if node.is_visible_in_tree() and not node.has_focus():
 			node.grab_focus()
@@ -401,6 +461,7 @@ func _sync_backdrop() -> void:
 
 ## Rolagem pelo dedo (o _MapView repassa): arrastar para baixo revela o que está acima.
 func drag(relative_y: float, pressed: bool) -> void:
+	skip_flight()
 	_dragging = pressed
 	_target = -1.0
 	if pressed:
@@ -420,6 +481,194 @@ func _place_nodes() -> void:
 		b.position = (at - b.size * 0.5).floor()
 		var on_screen := at.y - b.size.y * 0.5 > safe.position.y + HEADER and at.y < size.y + 40.0
 		b.visible = on_screen and (n["kind"] != &"secret" or not b.disabled)
+
+
+# --- O mapa anda (1.43) ------------------------------------------------------------------------------------
+
+## Monta a cena dos nós que abriram desde a última visita (MapFlight) e já os marca como vistos no save.
+func _plan_flight() -> void:
+	_end_flight()
+	var news := MapFlight.pending(SaveManager.data)
+	if news.is_empty():
+		return
+	var last := &""
+	if _app != null:
+		last = StringName(String(_app.last_result.get("mission", "")))
+	_fly_plan = MapFlight.plan(SaveManager.data, news, last)
+	MapFlight.mark_seen(SaveManager.data, news)
+	SaveManager.save_profile()
+	var to: StringName = _fly_plan["to"]
+	if to != selected:
+		_select(to)
+	_focus_y = float(Economy.node(to)["y"])
+	var reduced := bool(Settings.get_value("reduce_motion"))
+	if _fly_plan["from"] == &"" or reduced:
+		# "Reduzir movimento": a câmera corta para o nó novo, sem o deslize de abertura.
+		if reduced and size.y > 0.0:
+			camera = _camera_for(_focus_y)
+			_focus_y = -1.0
+		_light_up(_fly_plan["light"], reduced)
+		return
+	_fly_phase = FLY_HOLD
+	_fly_clock = 0.0
+	_fly_u = 0.0
+	var lock := UiTheme.icon("locked")
+	for id: StringName in _fly_plan["light"]:
+		var b: Button = _node_buttons[id]
+		b.disabled = true
+		b.icon = lock
+	var p: Dictionary = SaveManager.data["selected"]
+	_fly_ship.ship = String(p.get("ship", "falcon"))
+	_fly_ship.paint = ListScreen.paint_of(String(p.get("cosmetic", "")))
+	_fly_catch.visible = true
+
+
+## O voo está tocando (câmera no nó vencido ou nave no ar)? O acender do nó novo não conta: não segura nada.
+func flying() -> bool:
+	return _fly_phase != FLY_NONE
+
+
+## Nó que a nave está levando (ou levou) ao acender; vazio sem cena.
+func flight_target() -> StringName:
+	return StringName(_fly_plan.get("to", &""))
+
+
+## Nós que estão acendendo agora.
+func lit_nodes() -> Array[StringName]:
+	return _lit
+
+
+## Toque, clique, tecla ou arrasto durante o voo: tudo vai para o fim (nave pousada, nó aceso).
+func skip_flight() -> void:
+	if flying():
+		_land()
+
+
+func _step_flight(delta: float) -> void:
+	_focus_y = -1.0
+	_target = -1.0
+	velocity = 0.0
+	_fly_clock += delta
+	var from := Economy.node(_fly_plan["from"])
+	var to := Economy.node(_fly_plan["to"])
+	var a := Vector2(float(from["x"]), float(from["y"]))
+	var b := Vector2(float(to["x"]), float(to["y"]))
+	if _fly_phase == FLY_HOLD:
+		_fly_u = 0.0
+		if _fly_clock >= MapFlight.HOLD_S:
+			_fly_phase = FLY_GO
+			_fly_clock = 0.0
+			AudioManager.play_ui("fx_map_flight")
+	else:
+		var u := clampf(_fly_clock / float(_fly_plan["seconds"]), 0.0, 1.0)
+		_fly_u = u * u * (3.0 - 2.0 * u)
+		if u >= 1.0:
+			_land()
+			return
+	var at := a.lerp(b, _fly_u)
+	camera = _camera_for(at.y)
+	_fly_ship.visible = true
+	var c := Vector2(size.x * at.x, screen_y(at.y, 1.0))
+	var dir := Vector2(size.x * (b.x - a.x), a.y - b.y)
+	_fly_ship.rotation = dir.angle() + PI * 0.5 if dir.length() > 1.0 else 0.0
+	_fly_ship.position = (c - _fly_ship.size * 0.5).floor()
+
+
+## Câmera que põe o y do mundo na altura em que a tela abre na próxima missão.
+func _camera_for(world_y: float) -> float:
+	return clampf(world_y - size.y * 0.55, 0.0, maxf(0.0, STRATUM * STRATA - size.y))
+
+
+func _land() -> void:
+	_fly_phase = FLY_NONE
+	_fly_ship.visible = false
+	_fly_catch.visible = false
+	var to: StringName = _fly_plan["to"]
+	for id: StringName in _fly_plan["light"]:
+		var b: Button = _node_buttons[id]
+		b.disabled = not is_open(id)
+		b.icon = UiTheme.icon("locked") if b.disabled else null
+	_focus_y = -1.0
+	_target = -1.0
+	if size.y > 0.0:
+		camera = _camera_for(float(Economy.node(to)["y"]))
+	else:
+		_focus_y = float(Economy.node(to)["y"])
+	if FocusNav.pad:
+		_pad_focus = selected
+	_light_up(_fly_plan["light"], false)
+
+
+## O nó novo acende: anel e brilho na camada aditiva e o som; sem "reduzir movimento", o farol pulsa.
+func _light_up(ids: Array, soft: bool) -> void:
+	_lit.clear()
+	for id: Variant in ids:
+		_lit.append(StringName(id))
+	_light_clock = 0.0
+	_light_soft = soft
+	AudioManager.play_ui("fx_map_light")
+	if soft:
+		return
+	for id: StringName in _lit:
+		var b: Button = _node_buttons[id]
+		b.pivot_offset = b.size * 0.5
+		var tween := b.create_tween()
+		tween.tween_property(b, "scale", Vector2(1.35, 1.35), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(b, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Some com a cena sem tocar o resto (a tela saiu, ou vai abrir de novo).
+func _end_flight() -> void:
+	_fly_phase = FLY_NONE
+	_fly_plan = {}
+	_lit.clear()
+	_light_clock = -1.0
+	if _fly_ship != null:
+		_fly_ship.visible = false
+		_fly_catch.visible = false
+	for b: Button in _node_buttons.values():
+		b.scale = Vector2.ONE
+
+
+## Rastro da nave (pontos que somem atrás dela) e o acender dos nós novos, na camada aditiva.
+func _draw_flight(ci: CanvasItem) -> void:
+	var w := size.x
+	if _fly_phase == FLY_GO:
+		var from := Economy.node(_fly_plan["from"])
+		var to := Economy.node(_fly_plan["to"])
+		var a := Vector2(float(from["x"]), float(from["y"]))
+		var b := Vector2(float(to["x"]), float(to["y"]))
+		for k: int in range(TRAIL_DOTS):
+			var u := _fly_u - TRAIL_GAP * float(k + 1)
+			if u < 0.0:
+				break
+			var at := a.lerp(b, u)
+			var p := Vector2(w * at.x, screen_y(at.y, 1.0))
+			var fade := 1.0 - float(k) / TRAIL_DOTS
+			var r := 10.0 * fade + 3.0
+			ci.draw_texture_rect(_glow, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false,
+					Color(UiTheme.CYAN, 0.55 * fade))
+			ci.draw_texture_rect(_glow, Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), false, Color(1.0, 0.95, 0.8, fade))
+	if _light_clock < 0.0:
+		return
+	var t := clampf(_light_clock / MapFlight.LIGHT_S, 0.0, 1.0)
+	for id: StringName in _lit:
+		var n := Economy.node(id)
+		var c := Vector2(w * float(n["x"]), screen_y(float(n["y"]), 1.0))
+		if c.y < -120.0 or c.y > size.y + 120.0:
+			continue
+		var glow := sin(t * PI) if _light_soft else 1.0 - t
+		var r := NODE_SIZE * (1.1 if _light_soft else 0.9 + 0.8 * t)
+		ci.draw_texture_rect(_glow, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(UiTheme.GOLD, 0.9 * glow))
+		if _light_soft:
+			continue
+		for k: int in range(2):
+			var u := clampf(t * 1.4 - 0.25 * k, 0.0, 1.0)
+			if u <= 0.0 or u >= 1.0:
+				continue
+			var rr := NODE_SIZE * (0.5 + 1.6 * (1.0 - pow(1.0 - u, 2.0)))
+			var flat := Vector2(rr, rr * 0.62)
+			ci.draw_texture_rect(_ring, Rect2(c - flat, flat * 2.0), false, Color(1.0, 0.95, 0.75, 0.85 * (1.0 - u)))
 
 
 func layout_controls() -> Array[Control]:
@@ -530,6 +779,8 @@ func draw_map(ci: CanvasItem) -> void:
 func draw_beacon(ci: CanvasItem) -> void:
 	var w := size.x
 	var h := size.y
+	if _fly_phase != FLY_NONE or _light_clock >= 0.0:
+		_draw_flight(ci)
 	for n: Dictionary in Economy.CAMPAIGN:
 		if bool(n.get("bridge", false)) or not is_open(n["id"]):
 			continue
@@ -555,6 +806,23 @@ func draw_beacon(ci: CanvasItem) -> void:
 		var r := NODE_SIZE * (0.55 + 0.9 * (1.0 - pow(1.0 - u, 2.0)))
 		var flat := Vector2(r, r * 0.62)
 		ci.draw_texture_rect(_ring, Rect2(c - flat, flat * 2.0), false, Color(UiTheme.GOLD, 0.7 * (1.0 - u)))
+
+
+## Pega os toques durante o voo (por cima dos nós e do cartão) e pula para o fim.
+class _FlightCatch:
+	extends Control
+
+	var _map: MapScreen
+
+	func _init(map: MapScreen) -> void:
+		_map = map
+		name = "FlightCatch"
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(event: InputEvent) -> void:
+		if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
+			_map.skip_flight()
+			accept_event()
 
 
 class _Beacon:

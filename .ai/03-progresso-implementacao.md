@@ -888,3 +888,28 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   páginas e glifos caindo com feixe da cor e voando para a bandeja, Ecos de Estilo resumidos na tarja do trecho.
   Testes: `music_tests`, `music_view_tests`, `sea_state_tests`, `sea_view_tests`, `radio_react_tests`,
   `live_gain_tests`, `layout_tests`.
+- ✅ `1.43.0` A subida continua (plano `.ai/09`, Pilar G e item R). Chegada com contagem
+  (`scripts/game/arrival_tally.gd`): na subida de saída de uma vitória, painel "CHEGADA" sobre o cenário soma
+  Trechos, Muralhas, Formações, Resgate e Estrelas com tique e tom subindo, terminando exatamente no placar da Sim e,
+  no fim do capítulo, junto com o rompimento (atraso máximo de 0,8 s; toque pula). Resultado abre com a subida
+  (`scripts/app/ui/results_climb.gd`): Profundímetro grande sobe do nó de partida ao de chegada em 1,2 s, marcos e
+  notas de trecho acendendo, "Você subiu N m"; na derrota para onde caiu com "Quase lá" e recorde; Abismo com
+  contador de profundidade. Mapa que anda (`scripts/core/map_flight.gd`, save versão 4 com `seen.nodes`): a nave voa
+  do nó vencido ao novo (0,9 a 2 s conforme a distância) e o nó acende, uma vez por nó. Barra do capítulo no cartão
+  de missão (`scripts/app/ui/chapter_bar.gd`): "Capítulo 3 · 2/3 · −2.690 m até a superfície" (superfície = nível do
+  mar da Carta). Cerimônia no hangar (`scripts/app/ui/hangar_rise.gd`): a peça nova sai do holograma da fase, é
+  varrida e vira pintura com acorde e "NÍVEL N · peça"; no nível 10 em dourado. Testes: `arrival_tally_tests`,
+  `results_climb_tests`, `carta_tests`, `hangar_rise_tests`, `layout_tests`.
+- ✅ `1.44.0` Ressonância, Maestria e Corrente Dourada (plano `.ai/09`, itens K e P; inclui a 1.43.0, que não teve
+  commit próprio). Ressonância (`scripts/sim/sim_resonance.gd`, `SimRevision` 14, réplica rev-13): abates soltam
+  essência imantada que enche um anel em volta do botão de PODER; cada anel cheio dá um nível com melhoria automática
+  (cadência +8%, ímã, largura, Corrente) e cerimônia leve; a oferta de bênção sai nos níveis 2, 5 e 8 no lugar dos
+  pontos fixos do roteiro (segura durante a Corrente Dourada); bot: 5 a 8 níveis por fase, intervalo mediano de 30 s.
+  Corrente Dourada (`scripts/sim/sim_golden.gd`, `data/golden_currents.json`, op `golden_current` do gerador): 1 s
+  depois do chefe intermediário, se o trecho II terminou sem perder casco, 12 s de cardume dourado inofensivo no tempo
+  da música; acertar todos dá "CORRENTE PERFEITA" (5000 pontos, 2 orichalcum e medalha grande); trilha clareia.
+  Maestria da arma (`scripts/core/weapon_mastery.gd`, save versão 5): cada abate soma experiência permanente à arma
+  (níveis 1 a 10, nível 10 em cerca de 8 h numa arma), recompensas só cosméticas (tom do tiro, rastro, som de
+  impacto) sem perder legibilidade, barra subindo no resultado e faixa no hangar. `game.gd` dividido
+  (`game_cues.gd`). `boss_timing` semente 7: todas vencidas, todas abaixo de 330 s. Testes: `resonance_tests`,
+  `resonance_view_tests`, `golden_current_tests`, `golden_current_view_tests`, `mastery_tests`.

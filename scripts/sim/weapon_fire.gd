@@ -49,19 +49,26 @@ static func fire(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary, fr
 	return _pulsar(player, pool, weapon_def, frame, dmg_mult, rate)
 
 
-static func _interval(base: int, rate: float) -> int:
-	return maxi(2, roundi(base / maxf(rate, 0.1)))
+## Passos entre disparos. Com a cadência da Ressonância (revisão 14) o intervalo exato ganha o resto do anterior
+## (fire_carry), para +5% valer +5% na média mesmo com intervalos inteiros; sem ela, o arredondamento de antes.
+static func _interval(base: int, rate: float, player: SimPlayer = null) -> int:
+	if player == null or player.cadence <= 1.0:
+		return maxi(2, roundi(base / maxf(rate, 0.1)))
+	var exact := base / maxf(rate * player.cadence, 0.1) + player.fire_carry
+	var n := maxi(2, floori(exact + 0.5))
+	player.fire_carry = exact - n
+	return n
 
 
 static func _pulsar(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary, frame: int, dmg_mult: float,
 		rate: float) -> int:
-	var interval := _interval(PULSAR_INTERVAL, rate)
+	var interval := _interval(PULSAR_INTERVAL, rate, player)
 	player.fire_timer = interval - 1
 	var i := clampi(player.level - 1, 0, 3)
 	var count := PULSAR_COUNT[i]
 	var backs := 2 if player.level >= 3 else 0
 	var per_bullet := dps(weapon_def, player.dps_level()) * dmg_mult / (60.0 / PULSAR_INTERVAL) / (count + backs * 0.5)
-	var spread := PULSAR_SPREAD[i]
+	var spread := PULSAR_SPREAD[i] * player.spread
 	var wobble := sin(frame * 0.25) * 6.0 if player.level >= 4 else 0.0
 	var origin := player.pos + Vector2(0, -14)
 	var shot := BulletKinds.player_index(&"shot_pulsar")
@@ -80,7 +87,7 @@ static func _pulsar(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary,
 
 
 static func _plasma(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary, dmg_mult: float, rate: float) -> int:
-	player.fire_timer = _interval(PLASMA_INTERVAL, rate) - 1
+	player.fire_timer = _interval(PLASMA_INTERVAL, rate, player) - 1
 	var i := clampi(player.level - 1, 0, 3)
 	var count := PLASMA_COUNT[i]
 	# Metade do dano no impacto e metade na explosão (que costuma pegar mais de um alvo).
@@ -89,7 +96,7 @@ static func _plasma(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary,
 	var kind := BulletKinds.player_index(&"plasma_l" if big else &"plasma_s")
 	var fired := 0
 	for k: int in range(count):
-		var deg := -90.0 + (k - (count - 1) * 0.5) * 9.0
+		var deg := -90.0 + (k - (count - 1) * 0.5) * 9.0 * player.spread
 		var idx := pool.spawn(player.pos + Vector2(0, -14), Vector2.from_angle(deg_to_rad(deg)) * PLASMA_SPEED,
 				10.0 if big else 6.0, kind, per_bullet * 0.6)
 		if idx >= 0:
@@ -100,13 +107,13 @@ static func _plasma(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary,
 
 static func _railgun(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary, dmg_mult: float, rate: float) -> int:
 	var i := clampi(player.level - 1, 0, 3)
-	player.fire_timer = _interval(RAIL_INTERVAL[i], rate) - 1
+	player.fire_timer = _interval(RAIL_INTERVAL[i], rate, player) - 1
 	var count := RAIL_COUNT[i]
 	var per_bullet := dps(weapon_def, player.dps_level()) * dmg_mult / (60.0 / RAIL_INTERVAL[i]) / count
 	var kind := BulletKinds.player_index(&"rail")
 	var fired := 0
 	for k: int in range(count):
-		var x := (k - (count - 1) * 0.5) * 7.0
+		var x := (k - (count - 1) * 0.5) * 7.0 * player.spread
 		var idx := pool.spawn(player.pos + Vector2(x, -16), Vector2(0, -RAIL_SPEED), 3.0, kind, per_bullet)
 		if idx >= 0:
 			pool.pierce[idx] = RAIL_PIERCE[i]

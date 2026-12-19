@@ -15,6 +15,9 @@ chefe seguem a mesma regra: a Descida da s4 fica sem ondas, e o Rompimento das d
 chefe e a saída depois da última Muralha. Os modos com roteiro montado na hora (Diário, Sobrevivência, Abismo
 e Boss Rush, scripts/core/modes.gd) não têm trechos.
 
+1.44 (plano 09, item P): depois do chefe intermediário de cada missão entra o op "golden_current" (a Corrente
+Dourada, 12 s; add_golden), com o andamento da trilha e a coreografia do cardume; o resto do roteiro anda junto.
+
 Uso: python -I tools/gen_missions.py   (escreve data/stages/ e imprime um resumo)
 """
 import importlib.util
@@ -526,7 +529,22 @@ MIN_VIRADA = 12.0
 LATE_FILLS = 0.9
 # Ops de trecho num instante só deles: o roteiro ordena por tempo (sort_custom não é estável) e o trecho precisa
 # abrir antes da primeira onda dele.
-SECTION_OPS = ("section", "checkpoint", "wall_warn", "wall")
+SECTION_OPS = ("section", "checkpoint", "wall_warn", "wall", "golden_current")
+
+# Corrente Dourada (1.44, plano 09 item P; scripts/sim/sim_golden.gd): GOLDEN_LEAD s depois do chefe intermediário
+# (o roteiro só anda depois que ele cai) abre uma janela de GOLDEN_SECONDS s sem ondas. Se o jogador venceu o trecho
+# II sem perder casco, um cardume de peixes-luz dourados nada nela (coreografia de data/golden_currents.json, no
+# andamento da trilha); senão, é só um respiro. Tudo depois do chefe anda GOLDEN_LEAD + GOLDEN_SECONDS s, e o respiro
+# de depois do chefe (add_breathers) fica para depois da corrente.
+GOLDEN_SECONDS = 12.0
+GOLDEN_LEAD = 1.0
+GOLDEN_PATTERNS = [row["id"] for row in json.loads((ROOT / "data" / "golden_currents.json").read_text(encoding="utf-8"))]
+MUSIC_TRACKS = json.loads((ROOT / "data" / "music.json").read_text(encoding="utf-8"))["tracks"]
+# Andamento do cardume: o BPM medido da trilha levado para GOLDEN_TEMPO (as coreografias foram feitas para ele) pelo
+# primeiro fator que cabe; trilha sem grade de tempo estável (data/music.json "grid") usa GOLDEN_FALLBACK_BPM.
+GOLDEN_TEMPO = (96.0, 144.0)
+GOLDEN_FACTORS = (1.0, 2.0, 1.5, 0.75, 0.5)
+GOLDEN_FALLBACK_BPM = 120.0
 
 
 def _segments_at(segs: list, at: float) -> tuple:
@@ -707,6 +725,46 @@ def script(mission_id: str, spec: dict, scale: float, shrink: float = 1.0) -> tu
     return events, cuts, bounds, spans, t
 
 
+def golden_bpm(track: str) -> tuple:
+    """Andamento do cardume (pulsos por minuto) e se ele cai na grade da trilha."""
+    info = MUSIC_TRACKS.get(track, {})
+    if info.get("grid"):
+        for factor in GOLDEN_FACTORS:
+            bpm = float(info["bpm"]) * factor
+            if GOLDEN_TEMPO[0] <= bpm < GOLDEN_TEMPO[1]:
+                return round(bpm, 3), True
+    return GOLDEN_FALLBACK_BPM, False
+
+
+def add_golden(mission_id: str, music: str, events: list, bounds: list, length: float) -> float:
+    """Corrente Dourada depois do chefe intermediário ("mid_*"): empurra o resto do roteiro (e as fronteiras dos
+    trechos) até o primeiro op depois do chefe cair no fim da janela (a janela engole o respiro de BREATHER s que
+    add_breathers já abriu ali: sem dois respiros seguidos e sem alongar a fase à toa) e põe o op golden_current na
+    folga. Devolve a duração nova."""
+    mid = next((e for e in events if e["op"] == "miniboss" and e["id"].startswith("mid_")), None)
+    if mid is None:
+        return length
+    at = mid["t"]
+    after = [e["t"] for e in events if e["t"] > at] + [b for b in bounds if b > at]
+    gap = min(min(after) - at, BREATHER) if after else 0.0
+    shift = round(GOLDEN_LEAD + GOLDEN_SECONDS - gap, 2)
+    for e in events:
+        if e["t"] > at:
+            e["t"] = round(e["t"] + shift, 2)
+    bounds[:] = [round(b + shift, 2) if b > at else b for b in bounds]
+    bpm, grid = golden_bpm(music)
+    pattern = GOLDEN_PATTERNS[sum(map(ord, mission_id)) % len(GOLDEN_PATTERNS)]
+    events.append({"op": "golden_current", "duration": GOLDEN_SECONDS, "bpm": bpm, "grid": grid, "pattern": pattern,
+                   "t": round(at + GOLDEN_LEAD, 2)})
+    events.sort(key=lambda e: e["t"])
+    return round(length + shift, 2)
+
+
+def golden_spans(events: list) -> list:
+    """Janela (começo, fim) de cada Corrente Dourada."""
+    return [(e["t"], e["t"] + e["duration"]) for e in events if e["op"] == "golden_current"]
+
+
 def _drop_waves(events: list, start: float, end: float) -> None:
     """Tira as ondas comuns do sorteio em [start, end) (glifos, escoltas e a muralha ficam)."""
     events[:] = [e for e in events if not (e["op"] == "wave" and start <= e["t"] < end and e.get("enemy") != "glyph"
@@ -832,6 +890,10 @@ def add_weather(mission_id: str, out: dict, length: float) -> None:
             t = next(e["t"] for e in out["events"] if e["op"] in ("boss", "miniboss") and e["id"] == boss) - 6.0
         else:
             t = anchor * length
+        for g0, g1 in golden_spans(out["events"]):
+            # Clima não muda dentro da Corrente Dourada (o severo empurra a nave): a frente vem logo depois dela.
+            if g0 - 3.5 <= t <= g1:
+                t = g1 + 0.5
         severe = to in SEVERE
         out["events"].append({"op": "weather", "to": to, "warn": 3.0 if severe else 2.0,
                               "ramp": 5.0 if severe else 4.0, "t": round(max(0.5, t), 2)})
@@ -910,6 +972,8 @@ def add_objectives(mission_id: str, spec: dict, out: dict) -> None:
             if e["op"] in OBJECTIVE_BLOCKERS or e["op"] == "wave" and (e.get("enemy") == "glyph" or e.get("escort"))]
     # A muralha (1.40) ocupa do aviso ao fim: nenhum objetivo começa nem passa por ela.
     busy += wall_spans(out["events"])
+    # A Corrente Dourada (1.44) também: ela é um respiro.
+    busy += golden_spans(out["events"])
     kinds = ["rescue"] + rng.sample(["sabotage", "intercept"], 2)
     want = 3 if chapter >= 4 else 2
     placed = []
@@ -952,6 +1016,7 @@ def add_sea(mission_id: str, out: dict) -> None:
     bosses = [e["t"] for e in out["events"] if e["op"] in ("boss", "miniboss")]
     goals = [(o["t"], objective_seconds(o)) for o in out.get("objectives", [])]
     walls = wall_spans(out["events"])
+    golden = golden_spans(out["events"])
     t = SEA_FIRST
     while t <= length - SEA_TAIL:
         # Um instante só dela: o roteiro ordena por tempo (sort_custom não é estável) e os empates mudariam replays.
@@ -959,7 +1024,9 @@ def add_sea(mission_id: str, out: dict) -> None:
         near_boss = any(t - 2.0 <= b <= t + SEA_BOSS_CLEAR for b in bosses)
         near_goal = any(g - 2.0 <= t <= g + d + 1.0 for g, d in goals)
         near_wall = any(a - 2.0 <= t <= b for a, b in walls)
-        clear = round(t, 2) not in taken and not near_boss and not near_goal and not near_wall
+        # O navio cruza o campo em ~20 s: nenhum entra a tempo de atirar dentro da Corrente Dourada.
+        near_golden = any(a - SEA_BOSS_CLEAR <= t <= b for a, b in golden)
+        clear = round(t, 2) not in taken and not near_boss and not near_goal and not near_wall and not near_golden
         if clear:
             enemy, count, params, extra = rng.choice(SEA_WAVES)
             formation = "line" if count > 1 else "single"
@@ -989,8 +1056,10 @@ def _build(mission_id: str, spec: dict, shrink: float) -> dict:
         events, cuts, bounds, spans, t = script(mission_id, spec, BOSS_MISSION_FILL, shrink)
     place_bosses(spec["chapter"], events, cuts, t)
     add_breathers(events, bounds)
+    music = CHAPTER_MUSIC.get(spec["chapter"], spec["music"])
+    t = add_golden(mission_id, music, events, bounds, t)
     add_sections(mission_id, events, bounds)
-    out = {"id": mission_id, "chapter": spec["chapter"], "name_key": spec["name"], "music": CHAPTER_MUSIC.get(spec["chapter"], spec["music"]),
+    out = {"id": mission_id, "chapter": spec["chapter"], "name_key": spec["name"], "music": music,
            "scroll_speed": spec["scroll"], "backdrop": spec["backdrop"], "seed_salt": sum(map(ord, mission_id)),
            "objective": spec["objective"], "length_s": round(t, 1), "events": events}
     for key in ("secret", "route", "score_mult", "weapon_lock", "tutorial", "secret_mission", "dark"):

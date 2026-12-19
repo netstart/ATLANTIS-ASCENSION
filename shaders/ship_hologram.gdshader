@@ -13,6 +13,12 @@ uniform sampler2D base_tex : filter_linear_mipmap;
 // Quadros na tira (largura / altura).
 uniform float frames = 9.0;
 uniform vec3 holo_color = vec3(0.35, 0.95, 1.0);
+// Oficina (1.43, scripts/app/ui/hangar_rise.gd): contorno fraco da nave inteira (0 = só as peças, como na fase) e
+// reforço das peças novas (1 = como na fase). A coroa da Ascendida usa os dois para o ouro aparecer sobre o casco.
+uniform float hull_outline = 0.0;
+uniform float part_boost = 1.0;
+// Peças que mudam de cor sem mudar de forma (o acabamento de ouro da coroa): a diferença de cor também vira peça.
+uniform float color_diff = 0.0;
 
 varying float target_frame;
 varying float hull_frame;
@@ -30,13 +36,15 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float local_u = UV.x * frames - target_frame;
-	float hull_a;
+	vec4 hull;
 	if (hull_frame < 0.0) {
-		hull_a = texture(base_tex, vec2(local_u, UV.y)).a;
+		hull = texture(base_tex, vec2(local_u, UV.y));
 	} else {
-		hull_a = texture(TEXTURE, vec2((hull_frame + local_u) / frames, UV.y)).a;
+		hull = texture(TEXTURE, vec2((hull_frame + local_u) / frames, UV.y));
 	}
+	float hull_a = hull.a;
 	float mask = clamp(t.a - hull_a * 1.15, 0.0, 1.0);
+	mask = max(mask, clamp(length(t.rgb * t.a - hull.rgb * hull.a) * color_diff - 0.15, 0.0, 1.0) * t.a);
 	// Borda: onde a peça encontra o vazio (alfa dos vizinhos) acende mais.
 	vec2 px = TEXTURE_PIXEL_SIZE * 1.5;
 	float inner = min(min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
@@ -47,6 +55,9 @@ void fragment() {
 	// Linhas de varredura na altura da peça (sobem devagar) e um tremular leve.
 	float scan = 0.72 + 0.28 * sin((UV.y * 90.0 - TIME * 6.0 * moving) * 3.14159);
 	float flicker = 1.0 - 0.12 * moving * step(0.93, fract(sin(floor(TIME * 24.0) * 12.9898) * 43758.5453));
-	vec3 col = holo_color * (0.55 + lum * 0.9) * scan + vec3(0.6, 1.0, 1.0) * rim * 0.6;
-	COLOR = vec4(col, mask * opacity * flicker * (0.75 + 0.25 * rim));
+	vec3 col = holo_color * (0.55 + lum * 0.9) * scan * mix(1.0, part_boost, step(0.01, mask))
+			+ vec3(0.6, 1.0, 1.0) * rim * 0.6;
+	float part = clamp(mask * part_boost, 0.0, 1.0) * (0.75 + 0.25 * rim);
+	float outline = t.a * (0.4 + 0.6 * rim) * hull_outline;
+	COLOR = vec4(col, max(part, outline) * opacity * flicker);
 }

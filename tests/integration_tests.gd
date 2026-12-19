@@ -36,10 +36,17 @@ const DeathViewTests := preload("res://tests/death_view_tests.gd")
 const AscentViewTests := preload("res://tests/ascent_view_tests.gd")
 const SectionViewTests := preload("res://tests/section_view_tests.gd")
 const PowerFeelTests := preload("res://tests/power_feel_tests.gd")
+const ResonanceViewTests := preload("res://tests/resonance_view_tests.gd")
+const GoldenCurrentViewTests := preload("res://tests/golden_current_view_tests.gd")
 const LiveGainTests := preload("res://tests/live_gain_tests.gd")
 const MusicViewTests := preload("res://tests/music_view_tests.gd")
 const RadioReactTests := preload("res://tests/radio_react_tests.gd")
 const SeaViewTests := preload("res://tests/sea_view_tests.gd")
+const ArrivalTallyTests := preload("res://tests/arrival_tally_tests.gd")
+const CartaTests := preload("res://tests/carta_tests.gd")
+const HangarRiseTests := preload("res://tests/hangar_rise_tests.gd")
+const ResultsClimbTests := preload("res://tests/results_climb_tests.gd")
+const MasteryTests := preload("res://tests/mastery_tests.gd")
 
 var _count: int = 0
 var _failures: int = 0
@@ -136,6 +143,10 @@ func _ready() -> void:
 		await SectionViewTests.new().run_view(self, _check)})
 	units.append({"name": "Sentir o poder", "weight": 2.0, "run": func() -> void:
 		await PowerFeelTests.new().run_view(self, _check)})
+	units.append({"name": "Ressonância", "weight": 2.0, "run": func() -> void:
+		await ResonanceViewTests.new().run_view(self, _check)})
+	units.append({"name": "Corrente Dourada", "weight": 1.5, "run": func() -> void:
+		await GoldenCurrentViewTests.new().run_view(self, _check)})
 	units.append({"name": "Ganho ao vivo", "weight": 1.5, "run": func() -> void:
 		await LiveGainTests.new().run_view(self, _check)})
 	units.append({"name": "Ganho ao vivo (regras)", "weight": 3.0, "run": func() -> void:
@@ -150,6 +161,31 @@ func _ready() -> void:
 				"run": func() -> void: await radio.run_layout(self, _check, c, LayoutTests.check_screen_controls)})
 	units.append({"name": "Mar à vista", "weight": 1.5, "run": func() -> void:
 		await SeaViewTests.new().run_view(self, _check)})
+	units.append({"name": "Chegada com contagem", "weight": 3.0, "run": func() -> void:
+		await ArrivalTallyTests.new().run_view(self, _check)})
+	units.append({"name": "Carta anda (regras)", "weight": 0.3, "run": func() -> void:
+		CartaTests.new().run_unit(_check)})
+	units.append({"name": "Carta anda", "weight": 1.5, "run": func() -> void:
+		await CartaTests.new().run_view(self, _check)})
+	var carta := CartaTests.new()
+	for c: Dictionary in cases:
+		units.append({"name": "Barra do capítulo [%s]" % c["label"], "weight": 0.3 * (c["langs"] as Array).size(),
+				"run": func() -> void: await carta.run_layout_case(self, _check, c)})
+	units.append({"name": "Subida no resultado", "weight": 2.0, "run": func() -> void:
+		ResultsClimbTests.new().run_unit(_check)
+		await ResultsClimbTests.new().run_view(self, _check)})
+	var climb := ResultsClimbTests.new()
+	for c: Dictionary in cases:
+		units.append({"name": "Subida no resultado [%s]" % c["label"], "weight": 0.3 * (c["langs"] as Array).size(),
+				"run": func() -> void: await climb.run_layout_case(self, _check, c)})
+	units.append({"name": "Maestria da arma (regras)", "weight": 6.0, "run": func() -> void:
+		MasteryTests.new().run_unit(_check)})
+	units.append({"name": "Maestria da arma", "weight": 3.0, "run": func() -> void:
+		await MasteryTests.new().run_view(self, _check)})
+	var mastery := MasteryTests.new()
+	for c: Dictionary in cases:
+		units.append({"name": "Maestria da arma [%s]" % c["label"], "weight": 0.4 * (c["langs"] as Array).size(),
+				"run": func() -> void: await mastery.run_layout_case(self, _check, c)})
 	units.append({"name": "Menus de comando (regras)", "weight": 0.5, "run": func() -> void:
 		CommandTests.new().run(_check)
 		CampaignTests.new().run(_check)
@@ -167,6 +203,13 @@ func _ready() -> void:
 		units.append({"name": "Oficina [%s]" % c["label"], "weight": 1.7,
 				"run": func() -> void: await hangar.run_layout_case(self, _check, c)})
 	units.append({"name": "Oficina (fluxo)", "weight": 1.0, "run": func() -> void: await hangar.run_flow(self, _check)})
+	var rise := HangarRiseTests.new()
+	units.append({"name": "Subida do hangar", "weight": 1.5, "run": func() -> void: await rise.run_view(self, _check)})
+	units.append({"name": "Subida do hangar (selo em 270)", "weight": 1.0, "run": func() -> void:
+		await rise.run_badge_bounce(self, _check)})
+	for c: Dictionary in cases:
+		units.append({"name": "Subida do hangar [%s]" % c["label"], "weight": 0.25 * (c["langs"] as Array).size(),
+				"run": func() -> void: await rise.run_layout_case(self, _check, c)})
 	units.append({"name": "Loja, Naves e Eventos", "weight": 0.7, "run": func() -> void:
 		await StoreTests.new().run_view(self, _check)})
 	units.append({"name": "Turbo e Play Billing", "weight": 0.3, "run": func() -> void:

@@ -2,7 +2,8 @@ class_name MissionCard
 extends PanelContainer
 ## Cartão da missão na aba Campanha (1.15): o nome, os 4 objetivos com as estrelas ganhas, o recorde e a
 ## nota, o selo do Poder contra o recomendado da missão (só informa, nunca bloqueia) e JOGAR. Abre por
-## cima da trilha; o fundo escurecido, o X e o voltar fecham.
+## cima da trilha; o fundo escurecido, o X e o voltar fecham. Sob o cabeçalho, a barra do capítulo (1.43,
+## ChapterBar): "Capítulo 3 · 2/3 · −2.690 m até a superfície".
 
 signal play_pressed(id: StringName)
 signal closed
@@ -11,6 +12,7 @@ var mission: StringName = &""
 
 var _title: Label
 var _kind: Label
+var _chapter: Label
 var _stars: Array[Label] = []
 var _best: Label
 var _badge_slot: HBoxContainer
@@ -45,6 +47,9 @@ func _init() -> void:
 		AudioManager.play_ui("kenney_ui_back")
 		closed.emit())
 	head.add_child(_close)
+	_chapter = UiTheme.label("", UiTheme.SMALL_SIZE, UiTheme.CYAN, true)
+	_chapter.name = "ChapterBar"
+	box.add_child(_chapter)
 	var rule := ColorRect.new()
 	rule.color = Color(UiTheme.GOLD, 0.35)
 	rule.custom_minimum_size = Vector2(0, 1)
@@ -86,6 +91,8 @@ func show_mission(id: StringName, power: int) -> void:
 	if n.has("route"):
 		kind += " · " + tr("map.route_" + String(n["route"]))
 	_kind.text = kind.to_upper()
+	_chapter.text = ChapterBar.text(id)
+	_chapter.visible = not _chapter.text.is_empty()
 	var mission_def := Sim.load_mission(id)
 	var objective := String((mission_def.get("objective", {}) as Dictionary).get("text_key", "star.all_marked"))
 	var texts := [tr("star.clear"), tr("star.no_damage"), tr("star.all_marked"), tr(objective)]
@@ -97,7 +104,10 @@ func show_mission(id: StringName, power: int) -> void:
 	var grade := int(record.get("grade", Grade.NONE))
 	if grade != Grade.NONE:
 		_best.text += "   ·   " + tr("map.grade") % Grade.letter(grade)
+	# Sai da fileira já: só com queue_free o selo velho ainda mede neste quadro, e o cartão reaberto ficava largo
+	# demais (passava da tela em 270 de largura).
 	for child: Node in _badge_slot.get_children():
+		_badge_slot.remove_child(child)
 		child.queue_free()
 	_badge_slot.add_child(CommandKit.power_badge(power, Economy.mission_recommended_power(id)))
 	_play.text = tr("boot.play").to_upper()
@@ -108,7 +118,7 @@ func show_mission(id: StringName, power: int) -> void:
 func fit_width(width: float) -> void:
 	var inner := width - 24.0
 	_title.custom_minimum_size.x = maxf(60.0, inner - UiTheme.TOUCH_MIN - 6.0)
-	for label: Label in _stars + [_best]:
+	for label: Label in _stars + [_best, _chapter]:
 		label.custom_minimum_size.x = inner
 	size = Vector2(width, 0)
 	reset_size()

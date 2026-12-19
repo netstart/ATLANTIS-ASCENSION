@@ -64,6 +64,10 @@ var _pending_replay: Replay
 var _replay_return: StringName = &""
 ## Coop em rede local: a semente que o anfitrião sorteou para a corrida.
 var _lan_seed: int = 0
+## Maestria da arma (WeaponMastery): a partida em jogo conta (nem bot, nem replay, nem a convidada do coop em rede)
+## e o que as armas ganharam nesta corrida até aqui (o resultado mostra a soma de todas as fases).
+var _mastery_on: bool = false
+var _mastery_gains: Array[Dictionary] = []
 
 var _layer: CanvasLayer
 var _root: Control
@@ -206,6 +210,7 @@ func start_mode(mode: StringName, bot: bool = false) -> void:
 		return
 	run_mode = mode
 	run_score = 0
+	_mastery_gains = []
 	run_queue = Modes.run(mode, SaveManager.data, today(), Modes.date_seed(today()))
 	_run_loadout = Modes.loadout_for(mode, SaveManager.data, today())
 	_next_in_run(bot)
@@ -218,6 +223,7 @@ func watch_replay(key: String) -> bool:
 		return false
 	_replay_return = current
 	run_mode = &""
+	_mastery_gains = []
 	_pending_replay = r
 	play_mission(r.mission, false, r.seed, r.loadout)
 	return true
@@ -238,6 +244,7 @@ func _rematch_boss(boss_id: StringName) -> void:
 	run_mode = &"practice"
 	run_queue = []
 	run_score = 0
+	_mastery_gains = []
 	_practice_mission = Modes.boss_only(boss_id, 0)
 	play_mission(_practice_mission, false, -1, _last_loadout)
 
@@ -273,6 +280,7 @@ func lan_begin() -> void:
 func _on_lan_started(pack: Dictionary) -> void:
 	run_mode = &"coop_lan"
 	run_score = 0
+	_mastery_gains = []
 	run_queue.clear()
 	for id: Variant in pack["missions"]:
 		run_queue.append(Sim.load_mission(StringName(String(id))))
@@ -292,6 +300,10 @@ func _on_lan_ended(_reason: StringName) -> void:
 	game = null
 	_layer.visible = true
 	run_mode = &""
+	# A maestria das fases já jogadas desta corrida fica (a da fase interrompida, não: ela não terminou).
+	_mastery_on = false
+	_mastery_gains = []
+	SaveManager.save_profile()
 	AudioManager.play_music("")
 	go(&"lan")
 
@@ -303,6 +315,7 @@ func _process(delta: float) -> void:
 
 ## Inicia uma missão: esconde os menus e cria a cena Game.
 func play(mission_id: StringName, bot: bool = false, seed: int = -1, loadout: Dictionary = {}) -> void:
+	_mastery_gains = []
 	play_mission(Sim.load_mission(mission_id), bot, seed, loadout)
 
 
@@ -327,6 +340,7 @@ func play_mission(mission: Dictionary, bot: bool = false, seed: int = -1, loadou
 	# Traços "Quase lá" do Profundímetro: por missão e modo; nunca no replay, no bot nem na convidada do coop LAN.
 	if not bot and _pending_replay == null and (run_mode != &"coop_lan" or lan.is_host) and AscentRecord.tracks(mission):
 		game.ascent_key = AscentRecord.key(String(mission.get("id", "")), String(run_mode))
+	_mastery_on = not bot and _pending_replay == null and (run_mode != &"coop_lan" or lan.is_host)
 	if _pending_replay != null:
 		game.playback = _pending_replay
 		_pending_replay = null
@@ -346,6 +360,11 @@ func _on_mission_finished(result: Dictionary) -> void:
 		AudioManager.play_music("")
 		go(_replay_return if _replay_return != &"" else &"records")
 		return
+	_add_mastery(result)
+	if bool(result.get("restart", false)) or bool(result.get("quit", false)):
+		# Recomeçar ou sair também guarda a maestria (nenhuma partida é perdida), sem tela de resultado.
+		_mastery_gains.clear()
+		SaveManager.save_profile()
 	if bool(result.get("restart", false)):
 		if run_mode in [&"", &"practice"]:
 			play(mission_id)
@@ -360,6 +379,11 @@ func _on_mission_finished(result: Dictionary) -> void:
 		run_mode = &""
 		go(back_to)
 		return
+	# A tela de resultado (ResultsClimb) compara a subida com os traços e o recorde do Abismo de ANTES desta partida.
+	result["ascent_before"] = AscentRecord.read(SaveManager.data, ascent_key)
+	result["abyss_before"] = int(SaveManager.data.get("abyss_depth", 0))
+	var played: Dictionary = (SaveManager.data["missions"] as Dictionary).get(String(mission_id), {})
+	result["cleared_before"] = bool(played.get("cleared", false))
 	# Antes da fila da corrida: no Arcade e na Segunda Maré a vitória no meio da corrida também grava.
 	AscentRecord.record(SaveManager.data, ascent_key, float(result.get("progress", 0.0)),
 			bool(result.get("cleared", false)))
@@ -368,6 +392,8 @@ func _on_mission_finished(result: Dictionary) -> void:
 		if run_mode == &"coop_lan" and lan.state != LanSession.State.PLAYING:
 			# A parceira caiu entre duas missões: a corrida acaba aqui, na sala.
 			run_mode = &""
+			_mastery_gains.clear()
+			SaveManager.save_profile()
 			go(&"lan")
 			return
 		_next_in_run()
@@ -378,10 +404,20 @@ func _on_mission_finished(result: Dictionary) -> void:
 		lan.error = &""
 	result["mode"] = String(run_mode)
 	result["run_score"] = run_score
+	result["mastery"] = _mastery_gains
+	_mastery_gains = []
 	last_result = record_result(result, run_mode)
 	_save_record(result, recording)
 	run_mode = &"" if run_mode == &"practice" else run_mode
 	go(&"results")
+
+
+## Maestria da arma: os abates desta fase somam no save, antes da fila da corrida (no Arcade cada fase conta).
+func _add_mastery(result: Dictionary) -> void:
+	if _mastery_on:
+		_mastery_gains = WeaponMastery.merge(_mastery_gains, WeaponMastery.add(SaveManager.data,
+				result.get("weapon_kills", {})))
+	_mastery_on = false
 
 
 ## Grava o resultado no save (Economy.apply_result: estrelas, recorde, moedas, fragmentos, asas,
