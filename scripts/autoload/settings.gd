@@ -45,6 +45,9 @@ const DEFAULTS := {
 	## PC e Steam: "portrait" (janela em pé, modo tate), "landscape" (janela deitada, campo 9:16 no centro) ou
 	## "fullscreen" (a orientação segue o monitor; monitor girado no sistema = tate em tela cheia).
 	"window_mode": "portrait",
+	## Abates e pérolas caem na colcheia da música (1.42.0): "auto" (PC sim; Android só com latência de saída medida
+	## abaixo de 40 ms), "on" ou "off". Sem tela nas opções por enquanto.
+	"beat_sync": "auto",
 }
 
 var path: String = PATH

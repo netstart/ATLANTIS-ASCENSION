@@ -295,10 +295,9 @@ static func apply_result(profile: Dictionary, result: Dictionary, ships: Array, 
 	var won := bool(result.get("cleared", false))
 	var credits := CREDITS_BASE + floori(score / float(CREDITS_PER_SCORE)) + CREDITS_PER_STAR * fresh
 	credits = roundi(credits * (1.0 + district_bonus(profile, &"credits")))
-	var orichalcum := int(result.get("orichalcum", 0)) if won else 0
-	orichalcum = roundi(orichalcum * (1.0 + district_bonus(profile, &"orichalcum")))
-	var pearls := floori(int(result.get("pearls", 0)) / float(PEARLS_PER_WALLET))
-	pearls = roundi(pearls * (1.0 + district_bonus(profile, &"pearls")))
+	var loot := loot_gain(profile, int(result.get("orichalcum", 0)), int(result.get("pearls", 0)), won)
+	var orichalcum: int = loot["orichalcum"]
+	var pearls: int = loot["pearls"]
 	var districts_before := int(profile.get("rescued_total", 0))
 	profile["rescued_total"] = districts_before + int(result.get("rescued", 0))
 	if int(result.get("bosses_met", 0)) > 0:
@@ -362,6 +361,25 @@ static func apply_result(profile: Dictionary, result: Dictionary, ships: Array, 
 			new_districts.append(d["id"])
 	out["new_districts"] = new_districts
 	return out
+
+
+## Oricalco e Pérolas de Maré que uma missão rende (a regra de apply_result, também usada ao vivo pela bandeja do
+## saque do HUD, HudGain): o oricalco só na vitória, as pérolas recolhidas viram 1 da carteira a cada
+## PEARLS_PER_WALLET, e os distritos abertos no começo da missão somam o bônus deles.
+static func loot_gain(profile: Dictionary, orichalcum: int, pearls: int, won: bool) -> Dictionary:
+	var ori := roundi((orichalcum if won else 0) * (1.0 + district_bonus(profile, &"orichalcum")))
+	var wallet := roundi(floori(pearls / float(PEARLS_PER_WALLET)) * (1.0 + district_bonus(profile, &"pearls")))
+	return {"orichalcum": ori, "pearls": wallet}
+
+
+## A missão rende fragmentos desta aeronave ao ser vencida (o mesmo critério de apply_result)?
+static func gives_fragments(profile: Dictionary, def: Dictionary, mission: StringName) -> bool:
+	if not released(def) or (profile["unlocked"]["ships"] as Array).has(String(def["id"])):
+		return false
+	var ending := String(def.get("ending", ""))
+	if not ending.is_empty() and (profile["story"]["endings"] as Array).has(ending):
+		return false
+	return (def.get("sources", []) as Array).has(String(mission))
 
 
 ## Aeronave que vem de um final (Ascension: final verdadeiro). Abre na primeira vitória depois dele.

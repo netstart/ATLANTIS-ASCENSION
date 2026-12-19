@@ -27,6 +27,8 @@ var caption: HudPower
 ## Pausa da Game (Game._hitstop_for); vazia nos testes que não querem pausa.
 var hitstop := Callable()
 var reduced := false
+## Rádio que nota (1.42): ligado, a primeira entrada da escolta na missão é fala dele (sem o "Atlante na escolta!").
+var reactions: RadioReactions
 
 ## Pedidos do quadro por nave (índice 0 ou 1): {rank, level, weapon}.
 var _pending: Dictionary = {}
@@ -66,7 +68,7 @@ func on_event(ev: Dictionary) -> void:
 			AudioManager.play("power_bubble_lost", 1.0, 0.04, -8.0 if local else PARTNER_DB - 3.0)
 		&"drone_join":
 			AudioManager.play("power_drone_join", 1.0, 0.0, -4.0 if local else PARTNER_DB)
-			if local:
+			if local and (reactions == null or not reactions.takes_join(ev)):
 				_radio(tr("hud.squad_join"), RescuePodArt.HALO)
 		&"drone_sacrifice":
 			AudioManager.play_priority("power_drone_lost", 1.0, 0.03, -2.0 if local else PARTNER_DB)

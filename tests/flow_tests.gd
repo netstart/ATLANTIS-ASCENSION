@@ -198,6 +198,8 @@ func _contrast(check: Callable) -> void:
 			waters.append_array([palette["shoal"], palette["lit"]])
 			# Marcos de trecho (1.40): todas as cores dos papéis, antes da neblina (a mais clara).
 			waters.append_array(SectionLandmarks.colors(palette))
+			# Espuma do Mar (1.42, SeaSwell): a cor cheia, antes do alfa (a mais clara que ela chega a pintar).
+			waters.append_array(SeaSwell.colors(palette))
 		# Rompimento das m3 (1.40): a paleta misturada com a do capítulo seguinte, no começo, no meio e no fim.
 		for pair: Array in _breach_pairs():
 			for u: float in [0.0, 0.5, 1.0]:

@@ -1,0 +1,21 @@
+{
+	"pack_root": "atlantis-mix",
+	"license_id": "atlantis_power_sfx",
+	"note": "Síntese de tools/mix_music_layers.py (obra do projeto, MIT), 1.42.0: percussão em laço da Escalada por trilha (no BPM e na tonalidade de data/music.json), stingers de trecho vencido em maior e menor e a nota afinada do abate (grave e aguda).",
+	"files": {
+		"music_layers/fx_note_kill_high.ogg": "audio/sfx/fx_note_kill_high.ogg",
+		"music_layers/fx_note_kill_low.ogg": "audio/sfx/fx_note_kill_low.ogg",
+		"music_layers/fx_stinger_major.ogg": "audio/sfx/fx_stinger_major.ogg",
+		"music_layers/fx_stinger_minor.ogg": "audio/sfx/fx_stinger_minor.ogg",
+		"music_layers/layer_perc_bogart_cyber_power.ogg": "audio/sfx/layer_perc_bogart_cyber_power.ogg",
+		"music_layers/layer_perc_bogart_neon_action.ogg": "audio/sfx/layer_perc_bogart_neon_action.ogg",
+		"music_layers/layer_perc_davidkbd_binary_chaos.ogg": "audio/sfx/layer_perc_davidkbd_binary_chaos.ogg",
+		"music_layers/layer_perc_davidkbd_orbital_assault.ogg": "audio/sfx/layer_perc_davidkbd_orbital_assault.ogg",
+		"music_layers/layer_perc_davidkbd_plasma_storm.ogg": "audio/sfx/layer_perc_davidkbd_plasma_storm.ogg",
+		"music_layers/layer_perc_esiltir_calamity.ogg": "audio/sfx/layer_perc_esiltir_calamity.ogg",
+		"music_layers/layer_perc_fardifferent_another_step_back.ogg": "audio/sfx/layer_perc_fardifferent_another_step_back.ogg",
+		"music_layers/layer_perc_fardifferent_ritual.ogg": "audio/sfx/layer_perc_fardifferent_ritual.ogg",
+		"music_layers/layer_perc_fardifferent_temples.ogg": "audio/sfx/layer_perc_fardifferent_temples.ogg",
+		"music_layers/layer_perc_flow_tactical_combat.ogg": "audio/sfx/layer_perc_flow_tactical_combat.ogg"
+	}
+}

@@ -4,7 +4,7 @@ extends RefCounted
 ## A cena (Game) só lê o estado e os eventos e desenha; o bot e os testes rodam a Sim direto.
 ##
 ## Ordem de um passo: escolha de bênção pendente → hitstop → jogador → tiro, secundárias e especial →
-## roteiro → inimigos e chefe → balas → colisões → coletáveis → limpeza → rank → fim de missão.
+## roteiro → inimigos e chefe → balas → colisões → coletáveis → limpeza → rank e mar → fim de missão.
 ## Eventos para a visualização e o áudio se acumulam em `events` até alguém chamar take_events().
 
 const STEP := 1.0 / 60.0
@@ -64,6 +64,8 @@ var missiles: Array[Dictionary] = []
 var drones: Array[Vector2] = []
 ## Bolhas de poder (revisão 12): o nível perdido num dano, subindo até ser recuperado (contrato em SimPower).
 var power_bubbles: Array[Dictionary] = []
+## O Mar (revisão 13, SeaState): o rank à vista em 5 estados e o multiplicador das pérolas.
+var sea := SeaState.new()
 var stage := StageScript.new()
 ## Clima e mar (frentes, vento ou corrente, turbulência, resistência do meio).
 var weather := Weather.new()
@@ -237,6 +239,7 @@ func setup(p_mission: Dictionary, p_tables: Dictionary, p_loadout: Variant, seed
 	objectives.setup(self)
 	weather.setup(mission, tables.get("weather", {}), rng)
 	SimPower.setup(self)
+	sea.setup(self)
 	for c: int in range(COLUMNS):
 		_columns.append([])
 
@@ -375,6 +378,7 @@ func step(input: SimInput, input2: SimInput = null) -> void:
 	_cleanup()
 	if bool((DIFFICULTY[difficulty] as Dictionary)["rank"]):
 		rank = clampf(rank + 0.002 * STEP + (0.0003 if player.level >= 3 else 0.0), 0.0, 1.0)
+	sea.step(self)
 	_check_finish()
 
 
@@ -1093,6 +1097,7 @@ func collect(kind: StringName, frames: int, who: SimPlayer = null) -> void:
 			emit(&"medal", {"value": scoring.on_medal(), "pos": who.pos})
 		&"pearl":
 			scoring.on_pearl()
+			sea.on_pearl()
 			emit(&"pearl", {"pos": who.pos})
 		&"bomb":
 			player.bombs = mini(player.bombs + 1, 4)
@@ -1132,33 +1137,9 @@ func _check_finish() -> void:
 
 # --- Resultado e verificação ---------------------------------------------------------------------
 
-## Estrelas da missão (plano mestre 4.5): concluir, sem perder casco, 100% dos marcados, objetivo.
+## Estrelas da missão (plano mestre 4.5; regras em SimResult).
 func stars() -> Array[bool]:
-	var objective := false
-	var obj: Dictionary = mission.get("objective", {})
-	match StringName(String(obj.get("type", ""))):
-		&"miniboss_time":
-			objective = miniboss_seconds >= 0.0 and miniboss_seconds <= float(obj.get("seconds", 30.0))
-		&"no_bomb":
-			objective = scoring.bombs_used == 0
-		&"log":
-			objective = log_found
-		&"grazes":
-			objective = scoring.grazes >= int(obj.get("count", 100))
-		&"chain":
-			objective = scoring.max_chain >= int(obj.get("count", 40))
-		&"secret":
-			objective = secret_found != &""
-		&"score":
-			objective = scoring.score >= int(obj.get("count", 100000))
-		&"rescue":
-			objective = rescued >= int(obj.get("count", 10))
-		&"capsule_combo":
-			objective = max_capsule_combo >= int(obj.get("count", 5))
-		&"boss_time":
-			objective = boss_seconds >= 0.0 and boss_seconds <= float(obj.get("seconds", 90.0))
-	var all_marked := scoring.marked_killed >= scoring.marked_total
-	return [cleared, cleared and scoring.hull_lost == 0, cleared and all_marked, cleared and objective]
+	return SimResult.stars(self)
 
 
 func result() -> Dictionary:
@@ -1166,14 +1147,14 @@ func result() -> Dictionary:
 		"mission": String(mission_id), "cleared": cleared, "score": scoring.score, "stars": stars(),
 		"kills": scoring.kills, "marked": [scoring.marked_killed, scoring.marked_total], "grazes": scoring.grazes,
 		"max_chain": scoring.max_chain, "medals": scoring.medals, "max_medal": scoring.max_medal,
-		"pearls": scoring.pearls, "hull_lost": scoring.hull_lost, "bombs_used": scoring.bombs_used,
+		"pearls": sea.pearls(scoring.pearls), "hull_lost": scoring.hull_lost, "bombs_used": scoring.bombs_used,
 		"seconds": frame * STEP, "miniboss_seconds": miniboss_seconds, "log_found": log_found,
 		"secret": String(secret_found), "blessings": mods.taken.duplicate(), "difficulty": String(difficulty),
 		"orichalcum": floori(scoring.medals / 2.0) + bosses_killed * 5 + objectives.orichalcum,
 		"bosses": bosses_killed, "objectives": objectives.results.duplicate(true),
 		"rescued": rescued, "max_capsule_combo": max_capsule_combo, "ending": String(ending), "revives": revives,
 		"lane": Hazards.favorite_lane(self), "bosses_met": bosses_met, "captured": captured, "depth": abyss_depth,
-		"drones": SimSquad.count(self),
+		"drones": SimSquad.count(self), "sea_peak": sea.peak, "pearls_raw": scoring.pearls,
 		# Data do Diário jogado (Modes.daily), não a do fim (passar da meia-noite não muda o dia); vazio fora dele.
 		"daily": String(mission.get("daily", "")),
 		"progress": progress(), "boss_left": boss.hp / maxf(1.0, boss.max_hp) if boss != null and boss.is_final
@@ -1195,3 +1176,8 @@ func progress() -> float:
 ## Hash do estado (teste de determinismo em 1x, 2x, 3x e em qualquer qualidade gráfica; SimHash).
 func state_hash() -> String:
 	return SimHash.of(self)
+
+
+## Estado do mar agora (SeaState.CALM a SeaState.FURY; antes da revisão 13, sempre calmo).
+func sea_state() -> int:
+	return sea.state

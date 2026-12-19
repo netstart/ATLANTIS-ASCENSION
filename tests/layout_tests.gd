@@ -7,6 +7,9 @@ extends RefCounted
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const SectionViewTests := preload("res://tests/section_view_tests.gd")
 const PowerFeelTests := preload("res://tests/power_feel_tests.gd")
+const LiveGainTests := preload("res://tests/live_gain_tests.gd")
+const RadioReactTests := preload("res://tests/radio_react_tests.gd")
+const SeaViewTests := preload("res://tests/sea_view_tests.gd")
 const SCREENS: Array[StringName] = [&"boot", &"hub", &"map", &"results", &"credits", &"hangar", &"ships",
 		&"options", &"logbook", &"story", &"events", &"shop", &"city", &"practice", &"season", &"records", &"ranking",
 		&"lan"]
@@ -103,6 +106,9 @@ func run_hud_case(host: Node, check: Callable, c: Dictionary) -> void:
 		check_depth(game, hsafe, check, tag)
 		SectionViewTests.check_layout(game, hsafe, check, tag, check_screen_controls)
 		PowerFeelTests.check_layout(game, hsafe, check, tag, check_screen_controls)
+		LiveGainTests.check_layout(game, hsafe, check, tag, check_screen_controls)
+		RadioReactTests.check_layout(game, hsafe, check, tag, check_screen_controls)
+		SeaViewTests.check_layout(game, hsafe, check, tag, check_screen_controls)
 		# PODER com a Corrente cheia: o nome do poder aparece e também cabe, nas duas mãos.
 		game.sim.player.power_charge = Powers.SEGMENTS
 		game.hud().refresh(game.sim, 0.5)
@@ -115,6 +121,8 @@ func run_hud_case(host: Node, check: Callable, c: Dictionary) -> void:
 		check_depth(game, hsafe, check, tag + " canhoto")
 		SectionViewTests.check_layout(game, hsafe, check, tag + " canhoto", check_screen_controls)
 		PowerFeelTests.check_layout(game, hsafe, check, tag + " canhoto", check_screen_controls)
+		LiveGainTests.check_layout(game, hsafe, check, tag + " canhoto", check_screen_controls)
+		SeaViewTests.check_layout(game, hsafe, check, tag + " canhoto", check_screen_controls)
 		# Vaga do Turbo ocupada (a compra é do outro teste): ainda cabe e não encosta em nada.
 		game.hud().set_turbo(true, 1.5)
 		check_screen_controls(game.hud().layout_controls(), hsafe, check, tag + " turbo canhoto")

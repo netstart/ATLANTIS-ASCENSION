@@ -121,14 +121,8 @@ var _pressure_full := false
 var _objective_panel: PanelContainer
 var _objective: Label
 var _tracker := HudObjective.new()
-var _offer_panel: PanelContainer
-var _offer_title: Label
-var _offer_buttons: Array[Button] = []
-var _revive_panel: PanelContainer
-var _revive_text: Label
-var _revive_yes: Button
-var _revive_no: Button
-var _dim: ColorRect
+## Pausa, reviver e bênçãos (HudPanels, com o véu escuro).
+var _panels := HudPanels.new()
 ## Rádio: painel de vidro com moldura chanfrada do retrato, nome de quem fala e texto digitado.
 var _radio_panel: PanelContainer
 var _radio_frame: PanelContainer
@@ -143,8 +137,6 @@ var _chip: PowerChip
 var _prompt: Label
 ## Barra do chefe: placa com o nome, trilho, rastro do dano, preenchimento e marcas das etapas.
 var _boss_root: HudBossBar
-var _pause_panel: PanelContainer
-var _pause_box: VBoxContainer
 var _side_shade: Array[ColorRect] = []
 var _frame_lines: Array[ColorRect] = []
 var _radio_left: float = 0.0
@@ -155,7 +147,12 @@ var _depth: HudDepthGauge
 ## Faixa dos trechos e Muralhas e os "+FORMAÇÃO" (1.40).
 var _sections := HudSections.new()
 var _hint: HudHint
+## Estrelas ao vivo e bandeja do saque abaixo do placar, e os itens que caem na tela e voam até ela (1.42).
+var _gain := HudGain.new()
+var _drops := HudDrops.new()
+var _gain_h: float = 0.0
 var _refit_frames: int = 0
+var _sea := HudSea.new()
 
 
 func _init() -> void:
@@ -188,7 +185,15 @@ func _ready() -> void:
 	add_child(_side_panel)
 	_depth = HudDepthGauge.new()
 	add_child(_depth)
+	add_child(_sea)
+	_drops.reduced_motion = _reduced
+	_drops.reduced_flashes = bool(Settings.get_value("reduce_flashes"))
+	_drops.plain = GfxQuality.level() == 0
+	add_child(_drops)
 	_build_top()
+	_gain.reduced = _reduced
+	_gain.drops = _drops
+	add_child(_gain)
 	_boss_root = HudBossBar.new()
 	_boss_root.reduced = _reduced
 	add_child(_boss_root)
@@ -198,20 +203,19 @@ func _ready() -> void:
 	add_child(_hint)
 	_build_banner()
 	_sections.reduced = _reduced
+	_sections.echo_source = _gain.take_echoes
 	add_child(_sections)
 	_prompt = _label(UiTheme.HEADING_SIZE, UiTheme.GOLD, true)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt.visible = false
 	_build_buttons()
-	_dim = ColorRect.new()
-	_dim.color = Color(UiTheme.ABYSS, 0.6)
-	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dim.visible = false
-	add_child(_dim)
-	_build_offer_panel()
-	_build_revive_panel()
-	_build_pause_panel()
+	add_child(_panels)
+	_panels.revive_chosen.connect(revive_chosen.emit)
+	_panels.blessing_chosen.connect(blessing_chosen.emit)
+	_panels.resume_pressed.connect(resume_pressed.emit)
+	_panels.restart_pressed.connect(restart_pressed.emit)
+	_panels.quit_pressed.connect(quit_pressed.emit)
 	refresh_texts()
 
 
@@ -385,75 +389,14 @@ func _build_banner() -> void:
 	add_child(_chip)
 
 
-## Painel das bênçãos (plano mestre 4.11): a fase congela até o jogador escolher 1 de 3.
-func _build_offer_panel() -> void:
-	_offer_panel = HudKit.glass(UiTheme.GOLD)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
-	_offer_panel.add_child(list)
-	_offer_title = UiTheme.heading("", UiTheme.HEADING_SIZE, UiTheme.GOLD)
-	_offer_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_offer_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	list.add_child(_offer_title)
-	for i: int in range(3):
-		var b := Button.new()
-		b.name = "Blessing%d" % i
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 58)
-		b.pressed.connect(func() -> void: blessing_chosen.emit(i))
-		list.add_child(b)
-		_offer_buttons.append(b)
-	add_child(_offer_panel)
-
-
-func _build_revive_panel() -> void:
-	_revive_panel = HudKit.glass(UiTheme.CORAL)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
-	_revive_panel.add_child(list)
-	_revive_text = UiTheme.heading("", UiTheme.HEADING_SIZE, UiTheme.CORAL)
-	_revive_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_revive_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	list.add_child(_revive_text)
-	_revive_yes = Button.new()
-	_revive_yes.name = "Revive"
-	_revive_yes.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN + 10.0)
-	UiTheme.style_primary(_revive_yes)
-	_revive_yes.pressed.connect(func() -> void: revive_chosen.emit(true))
-	list.add_child(_revive_yes)
-	_revive_no = Button.new()
-	_revive_no.name = "GiveUp"
-	_revive_no.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
-	_revive_no.pressed.connect(func() -> void: revive_chosen.emit(false))
-	list.add_child(_revive_no)
-	add_child(_revive_panel)
-
-
-func _build_pause_panel() -> void:
-	_pause_panel = HudKit.glass(UiTheme.CYAN)
-	_pause_box = HudKit.menu_box(_pause_panel, [["Resume", resume_pressed], ["Restart", restart_pressed],
-			["Quit", quit_pressed]])
-	add_child(_pause_panel)
-
-
 # --- Painéis ---------------------------------------------------------------------------------
 
 func show_revive() -> void:
-	_revive_text.text = tr("hud.revive_title")
-	_revive_yes.text = Iap.revive_text(SaveManager.data)
-	_revive_no.text = tr("hud.give_up")
-	var field: Rect2 = layout.get("field", Rect2(Vector2.ZERO, size))
-	var width := field.size.x - 32.0
-	_revive_text.custom_minimum_size.x = width - 28.0
-	_revive_panel.size.x = width
-	_open_panel(_revive_panel)
-	_refit_panels()
-	FocusNav.arm(_revive_yes)
+	_panels.show_revive()
 
 
-## Painéis com texto quebrado medem a altura só depois que o contêiner dá a largura ao rótulo:
-## encolhe-os de novo nos quadros seguintes (PanelContainer nunca encolhe sozinho) e recentraliza.
+## Objetivo e rádio com texto quebrado medem a altura só depois que o contêiner dá a largura ao rótulo:
+## encolhe-os de novo nos quadros seguintes (PanelContainer nunca encolhe sozinho).
 func _refit_panels() -> void:
 	_refit_frames = 3
 	_refit_now()
@@ -466,37 +409,20 @@ func _process(_delta: float) -> void:
 
 
 func _refit_now() -> void:
-	var field: Rect2 = layout.get("field", Rect2(Vector2.ZERO, size))
-	for panel: Control in [_revive_panel, _offer_panel, _pause_panel, _objective_panel, _radio_panel]:
+	for panel: Control in [_objective_panel, _radio_panel]:
 		if not panel.visible:
 			continue
 		var width := panel.size.x
 		panel.reset_size()
 		panel.size.x = maxf(width, panel.size.x)
-		if panel != _objective_panel and panel != _radio_panel:
-			panel.position = (field.get_center() - panel.size * 0.5).floor()
 
 
 func hide_revive() -> void:
-	_revive_panel.visible = false
-	_sync_dim()
+	_panels.hide_revive()
 
 
 func revive_visible() -> bool:
-	return _revive_panel.visible
-
-
-func _open_panel(panel: Control) -> void:
-	var was := panel.visible
-	panel.visible = true
-	_sync_dim()
-	if not was:
-		UiFx.enter(panel)
-
-
-## Véu escuro atrás de pausa, reviver e bênçãos: o painel de vidro lê bem sobre a ação congelada.
-func _sync_dim() -> void:
-	_dim.visible = _pause_panel.visible or _revive_panel.visible or _offer_panel.visible
+	return _panels.revive_visible()
 
 
 func refresh_texts() -> void:
@@ -505,27 +431,16 @@ func refresh_texts() -> void:
 	_power.retext()
 	_turbo_caption.text = _turbo_label(_turbo_rate)
 	_tide.text = tr("hud.tide_button")
-	_offer_title.text = tr("hud.blessing_title")
-	(_pause_box.get_node("Title") as Label).text = tr("hud.paused")
-	(_pause_box.get_node("Resume") as Button).text = tr("hud.resume")
-	(_pause_box.get_node("Restart") as Button).text = tr("hud.restart")
-	(_pause_box.get_node("Quit") as Button).text = tr("hud.quit")
+	_panels.refresh_texts()
 
 
 func set_paused(paused: bool) -> void:
-	if paused:
-		_open_panel(_pause_panel)
-		_pause_panel.reset_size()
-		var field: Rect2 = layout.get("field", Rect2(Vector2.ZERO, size))
-		_pause_panel.position = (field.get_center() - _pause_panel.size * 0.5).floor()
-		(_pause_box.get_node("Resume") as Button).grab_focus()
-	else:
-		_pause_panel.visible = false
-		_sync_dim()
+	_panels.set_paused(paused)
 
 
-## Objetivo e dicas da missão (mostrados no começo).
-func setup_mission(sim: Sim) -> void:
+## Objetivo e dicas da missão (mostrados no começo). `rewards`: a partida paga a economia da campanha (a bandeja e as
+## estrelas ao vivo só aparecem assim).
+func setup_mission(sim: Sim, rewards: bool = true) -> void:
 	var obj: Dictionary = sim.mission.get("objective", {})
 	_objective.text = "%s · %s" % [tr(String(sim.mission.get("name_key", ""))), tr(String(obj.get("text_key", "")))]
 	_objective_left = OBJECTIVE_SECONDS
@@ -534,47 +449,26 @@ func setup_mission(sim: Sim) -> void:
 	_tutorial = bool(sim.mission.get("tutorial", false))
 	_hint.start(_tutorial)
 	_depth.setup(sim, {}, 0)
+	_gain.setup(sim, SaveManager.data, rewards, DB.rows("ships"))
+	if layout.has("field"):
+		apply_layout(layout, safe)
 
 
 func show_offer(sim: Sim) -> void:
-	var table: Dictionary = sim.tables.get("blessings", {})
-	var module := not sim.offer.is_empty() and bool((table.get(sim.offer[0], {}) as Dictionary).get("abyss", false))
-	_offer_title.text = tr("hud.module_title" if module else "hud.blessing_title")
-	for i: int in range(_offer_buttons.size()):
-		var b := _offer_buttons[i]
-		b.visible = i < sim.offer.size()
-		if b.visible:
-			CommandKit.fill_offer(b, table.get(sim.offer[i], {}))
-	_open_panel(_offer_panel)
-	_place_offer()
-	_refit_panels()
-	FocusNav.arm(_offer_buttons[0])
+	_panels.show_offer(sim)
 
 
 func hide_offer() -> void:
-	_offer_panel.visible = false
-	_sync_dim()
+	_panels.hide_offer()
 
 
 ## Painel das bênçãos (testes de layout).
 func offer_panel() -> Control:
-	return _offer_panel
+	return _panels.offer_panel()
 
 
 func offer_visible() -> bool:
-	return _offer_panel.visible
-
-
-func _place_offer() -> void:
-	var field: Rect2 = layout.get("field", Rect2(Vector2.ZERO, size))
-	var width := field.size.x - 16.0
-	for b: Button in _offer_buttons:
-		b.custom_minimum_size.x = width - 28.0
-	_offer_title.custom_minimum_size.x = width - 28.0
-	_offer_panel.size = Vector2(width, 0)
-	_offer_panel.reset_size()
-	_offer_panel.size.x = width
-	_offer_panel.position = (field.get_center() - _offer_panel.size * 0.5).floor()
+	return _panels.offer_visible()
 
 
 # --- Layout ----------------------------------------------------------------------------------
@@ -627,10 +521,7 @@ func apply_layout(p_layout: Dictionary, p_safe: Rect2) -> void:
 	_place_boss(field)
 	_place_depth(field)
 	_place_radio()
-	if _pause_panel.visible:
-		set_paused(true)
-	if _offer_panel.visible:
-		_place_offer()
+	_panels.place(field)
 	_refit_panels()
 
 
@@ -640,21 +531,32 @@ func _place_depth(field: Rect2) -> void:
 	var left := String(Settings.get_value("handedness")) == "left" and _portrait_mode
 	var top := _boss_root.bottom()
 	if _portrait_mode:
-		top = maxf(top, maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y))
+		top = maxf(top, maxf((layout["hud"] as Rect2).end.y, maxf(_pause.get_rect().end.y, _gain.bottom(top))))
 	_depth.place(field, top, _portrait_mode, left, safe)
 	var g := _depth.gutter()
 	var lane := field.grow_individual(-g if left else 0.0, 0.0, 0.0 if left else -g, 0.0)
-	_tracker.place(lane, _portrait_mode, left, safe.position.y + 86.0)
+	_tracker.place(lane, _portrait_mode, left, _side_panel.get_rect().end.y)
 	var stack := _btn + 6.0 if _portrait_mode else 8.0
 	_hint.place(field, lane.position.x + (4.0 if left else stack), lane.end.x - (stack if left else 4.0))
 	# Faixa dos trechos: logo abaixo do placar e da pausa (no PC, no alto do campo); o resto desce ela no quadro.
-	var strip := maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y) if _portrait_mode else field.position.y
+	var strip := maxf(maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y), _gain.bottom(0.0)) \
+			if _portrait_mode else field.position.y
 	_sections.place(field, strip + 3.0, lane.position.x + 2.0, lane.end.x - 2.0)
 
 
 ## Faixa dos trechos e "+FORMAÇÃO" (o Game repassa os eventos da Sim).
 func sections() -> HudSections:
 	return _sections
+
+
+## Estrelas ao vivo e bandeja do saque (o Game repassa os eventos e os Ecos de Estilo).
+func gain() -> HudGain:
+	return _gain
+
+
+## Itens que caem na tela (testes).
+func drops() -> HudDrops:
+	return _drops
 
 
 ## Profundímetro (o Game liga a memória "Quase lá" da missão; testes leem a régua).
@@ -679,19 +581,25 @@ func _place_top() -> void:
 		_mult_pill.position = Vector2(_lives_box.position.x - 10.0 - _mult_pill.size.x, hud.position.y + 3.0)
 		_pressure_track.position = Vector2(hud.position.x + 4.0, hud.end.y - 3.0)
 		_pressure_track.size = Vector2(minf(90.0, hud.size.x * 0.3), 2.0)
+		# Estrelas e bandeja logo abaixo do placar (o rótulo dele passa um pouco da faixa), até a pausa.
+		var under := ceilf(maxf(hud.end.y, _score.position.y + _score.get_combined_minimum_size().y)) + 1.0
+		_gain.place(Vector2(hud.position.x + 4.0, under), _pause.position.x - hud.position.x - 10.0, field)
 	else:
 		var top := Vector2(field.end.x + 12.0, safe.position.y + 8.0)
 		var width := _panel_width(field)
 		_side_panel.visible = true
 		_side_panel.position = top
-		_side_panel.size = Vector2(width, 78)
 		_score.add_theme_font_size_override("font_size", UiTheme.scaled(UiTheme.TITLE_SIZE))
 		_score.position = top + Vector2(12, 6)
 		# Pílula à direita do placar; casco na segunda linha; pressão no rodapé do painel.
 		_mult_pill.reset_size()
 		_mult_pill.position = top + Vector2(width - 12.0 - _mult_pill.size.x, 13)
 		_lives_box.position = top + Vector2(13, 46)
-		_pressure_track.position = top + Vector2(12, 66)
+		# Estrelas e bandeja na terceira linha (com a bandeja: o painel cresce); pressão no rodapé.
+		_gain.place(top + Vector2(12, 64), width - 24.0, field)
+		var row := _gain.bottom(top.y + 62.0) - top.y
+		_side_panel.size = Vector2(width, row + 16.0)
+		_pressure_track.position = top + Vector2(12, row + 4.0)
 		_pressure_track.size = Vector2(width - 24.0, 3.0)
 	_pressure.position = _pressure_track.position
 	_pressure.size.y = _pressure_track.size.y
@@ -700,8 +608,9 @@ func _place_top() -> void:
 	_chain_bar.size.y = 2.0
 	# Sobre o campo (telas curtas) o HUD de cima fica mais transparente para não esconder balas.
 	var alpha := 0.82 if overlay else 1.0
-	for node: CanvasItem in [_score, _lives_box, _pressure_track, _pressure]:
+	for node: CanvasItem in [_score, _lives_box, _pressure_track, _pressure, _gain]:
 		node.modulate.a = alpha
+	_gain_h = _gain.size.y
 
 
 func _place_buttons(field: Rect2) -> void:
@@ -810,6 +719,8 @@ func _place_weapon() -> void:
 
 func _place_boss(field: Rect2) -> void:
 	var top := field.position.y + (28.0 if bool(layout.get("hud_overlay", false)) else 6.0)
+	if _portrait_mode:
+		top = _gain.below(top, 3.0)
 	var right := field.end.x - 8.0
 	if _pause.get_rect().grow(4.0).intersects(Rect2(field.position.x, top, field.size.x, 24.0)):
 		right = minf(right, _pause.position.x - 6.0)
@@ -822,6 +733,8 @@ func _place_radio() -> void:
 	var width := field.size.x - 16.0
 	var top := 30.0 if bool(layout.get("hud_overlay", false)) else 8.0
 	var pos := Vector2(field.position.x + 8.0, field.position.y + top)
+	if _portrait_mode:
+		pos.y = _gain.below(pos.y, 4.0)
 	if _boss_root.visible:
 		pos.y = _boss_root.bottom() + 6.0
 	var left_room := field.position.x - safe.position.x - 32.0
@@ -906,6 +819,8 @@ func show_power(title: String, tier: int, tint: Color, icon: Texture2D) -> void:
 		return
 	var field: Rect2 = layout.get("field", Rect2(Vector2.ZERO, size))
 	var top := field.position.y + (30.0 if bool(layout.get("hud_overlay", false)) else 8.0)
+	if _portrait_mode:
+		top = _gain.below(top, 4.0)
 	if _boss_root.visible:
 		top = _boss_root.bottom() + 4.0
 	_chip.pop(icon, "%s · %s" % [title, numeral], tint, field.get_center().x, top, field.size.x - 24.0, _reduced)
@@ -940,9 +855,13 @@ func refresh(sim: Sim, delta: float) -> void:
 	_tracker.refresh(sim)
 	_hint.tick(sim.frame, delta)
 	# Com o objetivo da missão à vista (5 s do começo) a faixa espera: o nome do trecho I vem depois do título.
-	_sections.tick(delta, [_boss_root, _radio_panel, _chip, _objective_panel], _objective_panel.visible)
-	_depth.refresh(sim, [_tracker, _power_name, _hint, _sections.band()])
-	if _offer_panel.visible and sim.offer.is_empty():
+	_gain.refresh(sim, delta)
+	if _gain.size.y != _gain_h and layout.has("field"):
+		# A bandeja desceu ou subiu uma linha: o que fica abaixo dela no alto do campo acompanha.
+		apply_layout(layout, safe)
+	_sections.tick(delta, [_boss_root, _radio_panel, _chip, _objective_panel, _gain], _objective_panel.visible)
+	_depth.refresh(sim, [_tracker, _power_name, _hint, _sections.band(), _gain])
+	if _panels.offer_visible() and sim.offer.is_empty():
 		hide_offer()
 	if _boss_root.refresh(sim, delta):
 		_place_radio()
@@ -955,6 +874,7 @@ func refresh(sim: Sim, delta: float) -> void:
 	_refresh_radio(delta)
 	_banner.tick(delta)
 	_chip.tick(delta)
+	_sea.refresh(sim, _mult_pill, _portrait_mode, delta)
 
 
 ## Placar com contagem rápida (alcança o alvo em ~0,3 s) e pulso dourado nos saltos grandes.
@@ -966,8 +886,9 @@ func _refresh_score(sim: Sim, delta: float) -> void:
 		if score < _score_shown or _reduced:
 			_score_shown = score
 		if jump >= SCORE_PULSE and not _reduced:
-			_score.pivot_offset = Vector2(0.0, _score.size.y * 0.5)
-			_score_tween = HudKit.pop(_score, _score_tween, 1.14, Color(1.0, 0.88, 0.55, _score.modulate.a),
+			# Cresce a partir de 40% da altura: o topo não sai da área segura e a base não chega na bandeja.
+			_score.pivot_offset = Vector2(0.0, _score.size.y * 0.4)
+			_score_tween = HudKit.pop(_score, _score_tween, 1.08, Color(1.0, 0.88, 0.55, _score.modulate.a),
 					Color(1, 1, 1, _score.modulate.a), 0.32)
 	if _score_shown < _score_target:
 		var gap := _score_target - _score_shown
@@ -1176,7 +1097,7 @@ func _refresh_radio(delta: float) -> void:
 ## Controles que precisam caber na área segura (testes de layout).
 func layout_controls() -> Array[Control]:
 	return [_score, _pause, _special, _bomb, _power, _turbo, _weapon, _tide, _power_name, _depth.label, _depth.title,
-			_hint, _tracker.label]
+			_hint, _tracker.label, _gain]
 
 
 ## Botão PODER (o Game chama charged/empty; testes leem o nome em name_label).

@@ -44,6 +44,8 @@ var mission_id: StringName = &"c1m1"
 var mission_data: Dictionary = {}
 ## O jogador ainda pode reviver nesta missão (campanha e sobrevivência; desligado nos testes do bot).
 var can_revive: bool = false
+## A partida paga a economia da campanha (o App liga): o HUD mostra a bandeja do saque e as estrelas ao vivo.
+var rewards: bool = true
 ## Gravação da partida (entrada de cada passo) e, quando houver, o replay a reproduzir no lugar do jogador.
 var recording: Replay
 var playback: Replay
@@ -81,6 +83,7 @@ var _saved_splits: Array[int] = []
 var _backdrop: OceanBackdrop
 var _weather: WeatherView
 var _weather_audio := WeatherAudio.new()
+var _music := MusicDirector.new()
 ## Monitor de FPS: só na partida de verdade, rebaixa a qualidade uma vez quando o aparelho não aguenta.
 var _fps_guard := FpsGuard.new()
 var _clip: Control
@@ -122,6 +125,7 @@ var _reported: bool = false
 var _music_intensity: int = 0
 ## Cerimônia de nível, Ascensão, Sobrecarga, bolhas e escolta no HUD e no som (1.41).
 var _ceremony := PowerCeremony.new()
+var _radio_react := RadioReactions.new()
 
 
 ## Configura antes de entrar na árvore.
@@ -213,8 +217,9 @@ func _ready() -> void:
 	_hud.turbo_pressed.connect(_on_turbo_pressed)
 	_hud.revive_chosen.connect(_on_revive_choice)
 	_hud.blessing_chosen.connect(func(index: int) -> void: _choice = index)
-	_hud.setup_mission(sim)
+	_hud.setup_mission(sim, rewards)
 	_ceremony.setup(self, _hud, _hitstop_for if lan == null else Callable())
+	_radio_react.setup(self, _hud)
 	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
 			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
 	_hud.depth_gauge().set_ghost(_ghost_sim)
@@ -232,6 +237,7 @@ func _ready() -> void:
 	_hud.set_turbo(turbo, GameClock.turbo)
 	GameClock.ticked.connect(_on_tick)
 	AudioManager.play_music(String(sim.mission.get("music", "")))
+	_music.setup(sim)
 
 
 func _exit_tree() -> void:
@@ -239,6 +245,7 @@ func _exit_tree() -> void:
 		GameClock.ticked.disconnect(_on_tick)
 	_weather_audio.stop()
 	AudioManager.set_music_intensity(0)
+	_music.finish()
 	GameClock.paused = true
 	GameClock.time_scale = 1.0
 	GameClock.turbo = 1.0
@@ -653,6 +660,7 @@ func _process(delta: float) -> void:
 	if intensity != _music_intensity:
 		_music_intensity = intensity
 		AudioManager.set_music_intensity(intensity)
+	_music.update(sim, delta)
 	if quit_at > 0.0 and sim.frame >= int(quit_at * 60.0):
 		_report_and_quit()
 	if sim.finished:
@@ -716,8 +724,11 @@ func _on_death_landed(_at: Vector2, big: bool, kind: StringName) -> void:
 
 
 func _on_event(ev: Dictionary) -> void:
+	_music.on_event(ev, sim)
 	_world.on_event(ev)
 	_ceremony.on_event(ev)
+	_hud.gain().on_event(ev, sim)
+	_radio_react.on_event(ev)
 	for c: Dictionary in _style.observe(ev, sim):
 		_show_style(c)
 	match StringName(ev["type"]):
@@ -760,8 +771,6 @@ func _on_event(ev: Dictionary) -> void:
 			# O tom sobe com o valor só até +30% (a +60% a moeda em quadrada chegava a ~4 kHz de centro) e mais baixo:
 			# era a coleta mais alta da partida.
 			AudioManager.play("coin_medal", 0.95 + minf(0.3, float(ev.get("value", 100)) / 20000.0), 0.0, -6.0)
-		&"pearl":
-			AudioManager.play("coin_pearl", 1.0, 0.1, -1.0)
 		&"player_hit":
 			AudioManager.play("kenney_player_hit")
 			Settings.vibrate(80, -1.0, 2)
@@ -957,7 +966,6 @@ func _on_section(ev: Dictionary) -> void:
 			sections.cleared(tr(String(ev.get("name_key", ""))), _hud.depth_gauge().altitude_text(),
 					float(ev.get("kills_pct", 0.0)), String(ev.get("grade", "")), int(ev.get("bonus", 0)),
 					AscentRecord.split_delta(score, _split_reference(i)))
-			AudioManager.play_priority("fx_section", 1.0, 0.0, -4.0)
 		&"formation_clear":
 			var field: Rect2 = _hud.layout.get("field", Rect2())
 			sections.formation(field.position + (ev.get("pos", Vector2.ZERO) as Vector2))
@@ -1075,7 +1083,7 @@ func _on_weather(ev: Dictionary) -> void:
 		Settings.vibrate(25, 0.3, 0)
 
 
-## Ecos de Estilo: frase no campo, som que sobe com o destaque e um toque leve na mão.
+## Ecos de Estilo: frase no campo (com trechos, no resumo do trecho vencido: HudGain), som e um toque leve na mão.
 func _show_style(c: Dictionary) -> void:
 	if not bool(Settings.get_value("style_callouts")):
 		return
@@ -1083,7 +1091,8 @@ func _show_style(c: Dictionary) -> void:
 	var text := tr(String(c["key"]))
 	if int(c.get("arg", 0)) > 0:
 		text = text % int(c["arg"])
-	_callouts.pop(text, tier)
+	if not _hud.gain().absorb_echo(c, sim):
+		_callouts.pop(text, tier)
 	AudioManager.play("fx_power_up" if tier >= 3 else "kenney_medal", 1.15 + 0.12 * tier, 0.0, -9.0 + 2.0 * tier)
 	Settings.vibrate(12 + 10 * tier, 0.3 + 0.2 * tier, 0 if tier < 3 else 1)
 

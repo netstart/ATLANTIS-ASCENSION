@@ -320,6 +320,8 @@ func play_mission(mission: Dictionary, bot: bool = false, seed: int = -1, loadou
 		lan.begin_round()
 		game.lan = lan
 	game.can_revive = not bot and run_mode in [&"", &"survival", &"abyss"]
+	# Bandeja do saque e estrelas ao vivo no HUD: só onde o resultado paga a economia da campanha.
+	game.rewards = run_mode == &"" and _pending_replay == null
 	if not bot and bool(Settings.get_value("ghost")) and run_mode in [&"", &"practice"]:
 		game.ghost = Replay.load_key(Replay.key_for(String(mission.get("id", "")), ""))
 	# Traços "Quase lá" do Profundímetro: por missão e modo; nunca no replay, no bot nem na convidada do coop LAN.

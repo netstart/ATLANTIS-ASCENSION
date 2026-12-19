@@ -25,9 +25,12 @@ extends RefCounted
 ##  12: sentir o poder (SimPower, SimSquad): asas de fogo com a arma no teto, nível Ascensão (o chefe intermediário cai
 ##      com a arma no teto), Sobrecarga (orbe no máximo), bolha de poder com o nível perdido e drones de escolta das
 ##      cápsulas (o último se sacrifica no lugar de um nível). Os níveis 1 ao teto atiram igual à revisão 11.
+##  13: o Mar à vista (SeaState): o rank vira Calmo, Agitado, Revolto, Tempestade e Fúria (90 s no teto sem dano), com
+##      o evento sea_state na troca, e as pérolas do resultado valem ×1 a ×2 pelo estado em que cada uma foi pega. Os
+##      pontos e o rank seguem iguais à revisão 12.
 ## A saída da fase continua na marca "outro" da carga, anterior a este número (SimOutro).
 
-const CURRENT := 12
+const CURRENT := 13
 
 
 ## Revisão das regras de uma partida com esta carga.

@@ -27,8 +27,14 @@ são os mais agudos ou "8 bits" que tocam na partida (medidas em tools/mix_alert
   - fx_breach_surface  rompimento da superfície na vitória da última missão do capítulo (1.40, Pilar B3): baque
                   sub de 70 a 32 Hz, o "splash" de ruído que abre de 300 Hz a 2,2 kHz e fecha, e bolhas graves
                   subindo na cauda de sala; 1,4 s;
+  - fx_sea_rise   o Mar sobe um degrau (1.42, plano .ai/09 item L; HudSea): vaga macia de ruído que abre de 200 Hz
+                  a 1,1 kHz e volta, com Lá3 e Mi4 de sino macio no meio; 0,8 s; o jogo sobe o tom a cada degrau;
   - fx_breach_cloud    rompimento da nuvem (céu, espaço, circuito): rajada de vento que abre de 250 Hz a 1,8 kHz e
                   volta, com um Ré2 que sobe uma quinta por baixo (o "chegamos"); 1,4 s.
+  - fx_glass_crack, fx_drop_fragment, fx_drop_core, fx_drop_page, fx_tray_tick  o ganho ao vivo (1.42, plano .ai/09
+                  Pilar F e item Q): a estrela "sem dano" trincando (estalos secos e lascas abafadas, até 3,6 kHz), o
+                  cristal de fragmento (arpejo Lá-Dó#-Mi-Lá), o núcleo de oricalco (pulso que sobe uma oitava), a
+                  página e o glifo (folha e terça menor Mi-Sol) e o tique da bandeja.
 
 Tudo é síntese do projeto (MIT, a mesma entrada atlantis_power_sfx do registro de licenças): usa os osciladores,
 filtros, reverberação e limitador de tools/mix_power_audio.py, com sementes fixas (rodar de novo gera o mesmo som).
@@ -70,7 +76,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from mix_power_audio import (  # noqa: E402  (síntese compartilhada com os sons dos poderes)
-    SR, PEAK_DB, bell, boom, bus, db, echo, env, fft_filter, glide, mix, n_of, noise, osc, reverb, svf, times,
+    SR, PEAK_DB, bell, boom, bus, db, echo, env, fft_filter, glide, mix, n_of, noise, osc, reverb, shimmer, svf, times,
 )
 
 FFMPEG_DEFAULT = r"D:\.ai\tools\ffmpeg\bin\ffmpeg.exe"
@@ -304,11 +310,106 @@ def breach_cloud() -> np.ndarray:
     return mix([(reverb(y, 1.0, 0.2, 923, 2000.0), 0.0)], total * 1000.0, 220.0, 3.0)
 
 
+def sea_rise() -> np.ndarray:
+    total = 0.8
+    t = times(total)
+    # O mar sobe um degrau (1.42, item L): uma vaga macia de ruído que abre de 200 Hz a 1,1 kHz e volta (a onda
+    # passando), com um Lá3 de sino macio e a quinta por cima no meio da vaga. Sem ataque seco: toca na partida
+    # inteira, a cada degrau, e o jogo sobe o tom (terça, quinta, oitava) até a Fúria.
+    swell = np.sin(np.pi * np.minimum(t / total, 1.0)) ** 1.5
+    cut = 200.0 + 900.0 * np.sin(np.pi * np.minimum(t / 0.7, 1.0)) ** 2
+    wash = svf(noise(total, 931), cut, 0.6) * swell
+    bell_a = soft_bell(220.0, 0.6, 0.22)
+    bell_e = soft_bell(329.6, 0.5, 0.18)
+    y = bus([(wash, 0.0), (bell_a, -8.0, 0.22), (bell_e, -12.0, 0.3)])
+    y = fft_filter(y, hi=2500.0)
+    return mix([(reverb(y, 0.7, 0.15, 932, 2200.0), 0.0)], total * 1000.0, 180.0, 2.0)
+
+
+# ---------------------------------------------------------------- 1.42: o ganho cai na tela (plano .ai/09, F e Q)
+
+def glass_crack() -> np.ndarray:
+    """Estrela "sem dano" trincando no primeiro dano: estalo seco de vidro (ruído em banda de 1,4 a 3,2 kHz, 6 ms),
+    quatro lascas que tinem em parciais inarmônicas abafadas (1,2 a 2,9 kHz, cada uma um pouco depois) e um baque
+    grave curto por baixo; nada acima de 3,6 kHz (o dono não quer agudo)."""
+    total = 0.5
+    t = times(total)
+    snap = svf(noise(total, 1421), 2200.0, 1.4, "band") * np.exp(-t / 0.006)
+    # A trinca corre: estalos secos menores em 70 ms, cada um mais fraco (o vidro rachando, não um sino).
+    rng = np.random.default_rng(1420)
+    for k in range(7):
+        at = 0.008 + 0.009 * k + rng.uniform(0.0, 0.004)
+        burst = svf(noise(total, 1430 + k), rng.uniform(1500.0, 3000.0), 1.2, "band") \
+            * np.exp(-np.maximum(0.0, t - at) / 0.003) * (t >= at) * (0.85 - 0.09 * k)
+        snap = snap + burst
+    shards = np.zeros(n_of(total))
+    for k, (f, at, tau) in enumerate(((1187.0, 0.0, 0.11), (1733.0, 0.018, 0.08), (2391.0, 0.035, 0.06),
+                                     (2861.0, 0.05, 0.045))):
+        ping = bell(f, total - at, (1.0, 1.51, 2.03), tau * 0.6, attack=0.001)
+        i = n_of(at)
+        shards[i:i + len(ping)] += ping[:len(shards) - i] * (0.9 - 0.15 * k)
+    thunk = osc(glide(240.0, 150.0, 0.08), total) * env(total, 0.001, 0.025)
+    y = bus([(snap, 0.0), (shards, -8.0), (thunk, -10.0)])
+    y = fft_filter(y, lo=120.0, hi=3600.0)
+    return mix([(reverb(y, 0.35, 0.12, 1422, 2800.0), 0.0)], total * 1000.0, 120.0, 2.0)
+
+
+def drop_fragment() -> np.ndarray:
+    """Cristal de fragmento de aeronave caindo do chefe (feixe dourado): arpejo de sinos Lá-Dó#-Mi-Lá subindo (outra
+    tríade e mais brilhante que a melhora e o trecho vencido) com um brilho de cristais espalhado e o Lá grave por
+    baixo; 1,1 s."""
+    notes = (440.0, 554.4, 659.3, 880.0)
+    layers = [(soft_bell(f, 0.8 if k == 3 else 0.4, 0.35 if k == 3 else 0.16), -2.0 if k == 3 else -4.0, 0.07 * k)
+              for k, f in enumerate(notes)]
+    glint = shimmer(1.0, 9, 1423, 1500.0, 3200.0)
+    layers.append((glint, -16.0, 0.2))
+    layers.append(((tone(110.0, 1.0, (1.0, 0.3, 0.1)) * env(1.0, 0.02, 0.35)), -9.0))
+    y = fft_filter(bus(layers), hi=3400.0)
+    return mix([(reverb(y, 0.8, 0.2, 1424, 2600.0), 0.0)], 1100.0, 200.0, 1.0)
+
+
+def drop_core() -> np.ndarray:
+    """Núcleo de oricalco do chefe intermediário (feixe ciano): pulso de energia que sobe uma oitava (Mi3 a Mi4) com
+    a bolha grave, um baque curto e um sino Si4 no topo; 0,7 s."""
+    d = 0.18
+    rise = tone(glide(164.8, 329.6, d, 0.7), d, (1.0, 0.4, 0.15)) * env(d, 0.01, 0.12)
+    y = bus([(boom(0.3, 90.0, 55.0, 0.08, 1425), -8.0), (rise, -2.0), (soft_bell(493.9, 0.55, 0.22), -4.0, 0.12),
+             (soft_bell(987.8, 0.4, 0.12), -14.0, 0.14)])
+    y = fft_filter(y, hi=3000.0)
+    return mix([(reverb(y, 0.5, 0.15, 1426, 2400.0), 0.0)], 700.0, 150.0, 1.0)
+
+
+def drop_page() -> np.ndarray:
+    """Página do diário e glifo (feixe violeta): folha que vira (ruído em banda de 1,1 kHz com tremor de 22 Hz,
+    curto) e dois sinos em terça menor Mi5-Sol5 com cauda de sala, mistério e não fanfarra; 0,9 s."""
+    total = 0.9
+    t = times(total)
+    flutter = svf(noise(total, 1427), glide(900.0, 1500.0, 0.2), 0.9, "band") \
+        * (0.6 + 0.4 * np.sin(2.0 * np.pi * 22.0 * t)) * env(total, 0.01, 0.06)
+    y = bus([(flutter, -6.0), (soft_bell(659.3, 0.6, 0.25), -3.0, 0.06), (soft_bell(784.0, 0.7, 0.3), -2.0, 0.16),
+             (tone(196.0, 0.8, (1.0, 0.25)) * env(0.8, 0.05, 0.3), -12.0, 0.06)])
+    y = fft_filter(y, hi=3200.0)
+    return mix([(reverb(y, 0.9, 0.25, 1428, 2400.0), 0.0)], total * 1000.0, 200.0, 1.0)
+
+
+def tray_tick() -> np.ndarray:
+    """Tique da bandeja do saque (item que chega, 10 pérolas que viram 1 da carteira): toque de madeira e vidro
+    pequeno, um Sol5 macio com a quinta e um clique grave; 0,16 s."""
+    total = 0.16
+    t = times(total)
+    click = svf(noise(total, 1429), 900.0, 1.0, "band") * np.exp(-t / 0.004)
+    y = bus([(soft_bell(784.0, total, 0.04), 0.0), (soft_bell(1174.7, total, 0.025), -8.0), (click, -9.0)])
+    return mix([(fft_filter(y, hi=3200.0), 0.0)], total * 1000.0, 40.0, 1.0)
+
+
 SOUNDS = {
     "beam_warn": beam_warn, "beam_fire": beam_fire, "duel": duel, "sonar": sonar, "horn": horn, "alarm": alarm,
     "orb": orb, "power_up": power_up, "graze": graze, "section": section,
-    "breach_surface": breach_surface, "breach_cloud": breach_cloud,
+    "breach_surface": breach_surface, "breach_cloud": breach_cloud, "sea_rise": sea_rise,
 }
+# 1.42: estrela trincando, itens que caem na tela e o tique da bandeja do saque (HudGain e HudDrops).
+SOUNDS.update({"glass_crack": glass_crack, "drop_fragment": drop_fragment, "drop_core": drop_core,
+               "drop_page": drop_page, "tray_tick": tray_tick})
 
 
 def main() -> int:

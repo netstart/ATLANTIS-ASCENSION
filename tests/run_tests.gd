@@ -21,6 +21,8 @@ const EscortTests := preload("res://tests/escort_tests.gd")
 const AscentTests := preload("res://tests/ascent_tests.gd")
 const SectionTests := preload("res://tests/section_tests.gd")
 const SurgeTests := preload("res://tests/surge_tests.gd")
+const MusicTests := preload("res://tests/music_tests.gd")
+const SeaStateTests := preload("res://tests/sea_state_tests.gd")
 const ScriptGate := preload("res://tests/script_gate.gd")
 const SEMVER := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
 
@@ -99,6 +101,8 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: Profundímetro", "weight": 0.05, "run": func(c: Callable) -> void: AscentTests.new().run_unit(c)},
 		{"name": "Regras: trechos", "weight": 3.0, "run": func(c: Callable) -> void: SectionTests.new().run_unit(c)},
 		{"name": "Regras: sentir o poder", "weight": 4.0, "run": func(c: Callable) -> void: SurgeTests.new().run_unit(c)},
+		{"name": "Regras: música que sobe", "weight": 0.1, "run": func(c: Callable) -> void: MusicTests.new().run_unit(c)},
+		{"name": "Regras: mar à vista", "weight": 2.0, "run": func(c: Callable) -> void: SeaStateTests.new().run_unit(c)},
 	]
 
 

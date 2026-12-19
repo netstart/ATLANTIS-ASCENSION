@@ -8,6 +8,7 @@ extends Node2D
 ##     (shaders/seabed_floor.gdshader), com neblina por profundidade, cáusticas e raios de luz
 ##   1 estruturas altas no chão (colunas, basalto, agulhas de gelo, torres) projetadas na mesma
 ##     perspectiva e inclinadas para fora do centro da câmera (parallax de altura); crescem no Ocean Shift
+##   1b espuma e ondulação do Mar na partida (SeaSwell, 1.42): mais riscos e mais largos de Calmo a Fúria
 ##   2 partículas do capítulo (chuva, brasas, neve, vento, estrelas, faíscas)
 ##   3 primeiro plano 1,5x sobre o campo: algas e bolhas só nas bordas, opacidade ≤ 0,35
 ## Tudo é função da rolagem da Sim (só leitura) e da posição da nave (câmera), nada volta à partida.
@@ -123,6 +124,8 @@ var _material: ShaderMaterial
 var _pillars: PillarLayer
 var _front: ForegroundLayer
 var _rain: ParticleLayer
+## Espuma e ondulação do Mar (SeaSwell, 1.42): só na partida acompanhada.
+var _swell: SeaSwell
 var _drift_offset := Vector2.ZERO
 var _cam_x: float = 0.0
 ## Progresso mostrado (anda até `progress` no máximo LIFT_RATE por segundo) e o último enviado ao shader.
@@ -162,6 +165,8 @@ func _ready() -> void:
 	_landmarks.visible = false
 	_landmarks.detail = detail
 	add_child(_landmarks)
+	_swell = SeaSwell.new()
+	add_child(_swell)
 	_rain = ParticleLayer.new()
 	add_child(_rain)
 	_front = ForegroundLayer.new()
@@ -443,6 +448,9 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_rain.view_size = view_size
 		_rain.queue_redraw()
 	if _sim != null:
+		_swell.field = field
+		_swell.view_size = view_size
+		_swell.apply(_sim.sea_state(), vs, palette, detail, reduce_motion, get_process_delta_time())
 		_overlay.vscroll = vs
 		_overlay.sprint = _sprint()
 		_overlay.light = palette["foam"]

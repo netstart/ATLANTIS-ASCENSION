@@ -6,6 +6,8 @@ extends Control
 ##   - anúncio de trecho (1,2 s): o nome em versalete e, como carimbo, a altura atual do Profundímetro;
 ##   - trecho vencido (1,5 s): o nome, "92% abatidos · A" com a nota na cor da régua (Grade), o bônus em ouro e a
 ##     parcial contra o recorde (H): "+12.400" ciano à frente, "−3.100" coral atrás;
+##     Embaixo, o resumo dos Ecos de Estilo do trecho (1.42, Pilar F4: "Ecos ×3 · Dança das balas", na cor do mais
+##     alto), que saíram do meio das balas para cá;
 ##   - Muralha (I): "MURALHA À FRENTE" em coral 3 s antes e "MURALHA ROMPIDA" com o bônus quando passa sem perder
 ##     vida. O aviso fura a fila (é perigo); o resto espera a vez, então o fim de um trecho e o começo do seguinte,
 ##     no mesmo quadro, saem um depois do outro.
@@ -36,6 +38,8 @@ const SECONDS: Array[float] = [ANNOUNCE_SECONDS, CLEAR_SECONDS, WALL_SECONDS, CL
 const ACCENTS: Array[Color] = [UiTheme.CYAN, UiTheme.GOLD, UiTheme.CORAL, UiTheme.MINT]
 
 var reduced := false
+## Ecos de Estilo do trecho que fechou (HudGain.take_echoes): a faixa de trecho vencido pede na hora.
+var echo_source := Callable()
 
 var _band: ColorRect
 var _lines: Array[ColorRect] = []
@@ -48,6 +52,7 @@ var _detail: Label
 var _grade: Label
 var _bonus: Label
 var _delta: Label
+var _echo: Label
 var _queue: Array[Dictionary] = []
 var _current: Dictionary = {}
 var _left: float = 0.0
@@ -101,6 +106,9 @@ func _init() -> void:
 	_grade = _text(_row2, UiTheme.FONT_SIZE, UiTheme.WHITE, true)
 	_bonus = _text(_row2, UiTheme.SMALL_SIZE, UiTheme.GOLD, true)
 	_delta = _text(_row2, UiTheme.SMALL_SIZE, UiTheme.CYAN, true)
+	_echo = _text(_box, UiTheme.SMALL_SIZE, UiTheme.CYAN, true)
+	_echo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_echo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 func _ready() -> void:
@@ -145,7 +153,7 @@ func announce(name: String, altitude: String) -> void:
 ## contra o recorde (null: sem referência, não aparece).
 func cleared(name: String, altitude: String, kills: float, grade: String, bonus: int, delta: Variant) -> void:
 	_push({"kind": Kind.CLEAR, "title": name, "stamp": altitude, "kills": kills, "grade": grade, "bonus": bonus,
-			"delta": delta})
+			"delta": delta, "echoes": echo_source.call() if echo_source.is_valid() else []})
 
 
 func wall_warn() -> void:
@@ -217,6 +225,32 @@ func _fill(kind: int) -> void:
 			_delta.text = delta_text(int(delta), _title.get_theme_font(&"font"))
 			_delta.add_theme_color_override("font_color", UiTheme.CYAN if int(delta) >= 0 else UiTheme.CORAL)
 	_row2.visible = _detail.visible or _bonus.visible or _delta.visible
+	_echo.text = echo_text(_current.get("echoes", []))
+	_echo.visible = not _echo.text.is_empty()
+	if _echo.visible:
+		_echo.add_theme_color_override("font_color", StyleCallouts.COLORS[_best_echo(_current["echoes"])["tier"]])
+
+
+## Resumo dos Ecos de um trecho: "Ecos ×3 · Dança das balas" (o mais alto; no empate, o último), sem a exclamação da
+## frase. Vazio sem Ecos.
+static func echo_text(echoes: Array) -> String:
+	if echoes.is_empty():
+		return ""
+	var best := _best_echo(echoes)
+	var phrase := TranslationServer.translate(String(best.get("key", "")))
+	# Troca o número à mão: uma frase sem "%d" (ou o texto ainda sem tradução) não quebra o resumo.
+	phrase = phrase.replace("%d", str(int(best.get("arg", 0))))
+	phrase = phrase.trim_prefix("¡").trim_suffix("!").trim_suffix("！").strip_edges()
+	var count := TranslationServer.translate("hud.section_echoes").replace("%d", str(echoes.size()))
+	return "%s · %s" % [count, phrase]
+
+
+static func _best_echo(echoes: Array) -> Dictionary:
+	var best: Dictionary = echoes[0]
+	for e: Variant in echoes:
+		if int((e as Dictionary).get("tier", 0)) >= int(best.get("tier", 0)):
+			best = e
+	return {"key": best.get("key", ""), "arg": best.get("arg", 0), "tier": clampi(int(best.get("tier", 0)), 0, 3)}
 
 
 ## "+12.400" ou "−3.100" (o menos tipográfico quando a fonte tem; senão o hífen).
@@ -231,6 +265,11 @@ func _fit() -> void:
 	_title.add_theme_font_size_override(&"font_size", UiTheme.scaled(UiTheme.FONT_SIZE))
 	_title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_title.custom_minimum_size.x = 0.0
+	# O resumo dos Ecos corta com reticências no que não couber (sem ele a faixa ficaria larga demais).
+	var font := _echo.get_theme_font(&"font")
+	var natural := font.get_string_size(_echo.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			_echo.get_theme_font_size(&"font_size")).x + 2.0 if font != null else 0.0
+	_echo.custom_minimum_size.x = minf(natural, room)
 	_box.reset_size()
 	if _box.get_combined_minimum_size().x > room:
 		_title.add_theme_font_size_override(&"font_size", UiTheme.scaled(UiTheme.SMALL_SIZE))
@@ -355,7 +394,7 @@ func band() -> Control:
 ## Rótulos à vista da faixa (testes de layout: cabem na área segura e não encostam em nada).
 func visible_labels() -> Array[Control]:
 	var out: Array[Control] = []
-	for l: Label in [_title, _stamp, _detail, _grade, _bonus, _delta]:
+	for l: Label in [_title, _stamp, _detail, _grade, _bonus, _delta, _echo]:
 		if l.is_visible_in_tree():
 			out.append(l)
 	return out
@@ -376,6 +415,10 @@ func stamp_text() -> String:
 
 func delta_label() -> Label:
 	return _delta
+
+
+func echo_label() -> Label:
+	return _echo
 
 
 func queued() -> int:

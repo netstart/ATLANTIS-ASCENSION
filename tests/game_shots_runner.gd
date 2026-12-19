@@ -41,6 +41,8 @@ extends Node
 ## nível N da fase (1 a 5) durante toda a partida, para ver mísseis, ogivas e drones de cada nível.
 ## Profundímetro (1.39): `--ascent=0.35,0.6` voa com os traços "Quase lá" da missão (coral na última derrota, dourado
 ## no melhor progresso), como se o perfil já os tivesse.
+## Ganho ao vivo (1.42): `--loot` em cada segundo de --at grava a estrela trincada e os itens caindo (loot_<s>_1),
+## já na bandeja (loot_<s>_2) e o trecho vencido com o resumo dos Ecos (loot_<s>_3).
 ## Sentir o poder (1.41): `--feel` para a partida em cada segundo de --at e grava a nave com a arma no teto (pintura da
 ## fase em holograma, asas atirando), três Atlantes de escolta, duas bolhas de poder (uma piscando no último segundo)
 ## e a cerimônia de nível (anel e legenda), e logo depois a Ascensão com a Sobrecarga:
@@ -48,6 +50,7 @@ extends Node
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
+const LiveGainTests := preload("res://tests/live_gain_tests.gd")
 const GAME := preload("res://scenes/game/Game.tscn")
 ## Segundos de jogo em que saem os Poderes I, II e III de cada nave.
 const CASTS: Array[float] = [9.0, 17.0, 26.0]
@@ -129,6 +132,8 @@ var _section_seen := ""
 var _section_shots: int = 0
 ## Modo --feel (1.41).
 var _feel := false
+## Modo --loot (1.42): estrela trincada, itens caindo e chegando na bandeja, resumo dos Ecos (LiveGainTests.shots).
+var _loot := false
 
 
 func _ready() -> void:
@@ -194,6 +199,8 @@ func _ready() -> void:
 			Settings.set_value("handedness", "left")
 		elif arg == "--feel":
 			_feel = true
+		elif arg == "--loot":
+			_loot = true
 		elif arg == "--sections":
 			_sections = true
 			_shots = [9999.0]
@@ -283,6 +290,8 @@ func _process(_delta: float) -> void:
 		var tag := "%03d" % int(at) if is_equal_approx(at, roundf(at)) else "%05.1f" % at
 		if _feel:
 			await _feel_shots(tag)
+		elif _loot:
+			await LiveGainTests.shots(self, _game, _out, tag, _label)
 		else:
 			await _capture("%s/game_%s_%s.png" % [_out, tag, _label])
 		if _shots.is_empty() or _game.sim.finished:

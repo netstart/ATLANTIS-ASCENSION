@@ -36,6 +36,12 @@ const MUSIC_INTENSITY_GAIN: Array[float] = [1.0, 1.3, 1.6]
 const MUSIC_INTENSITY_CUTOFF := 3500.0
 const MUSIC_INTENSITY_RISE := 0.6
 const MUSIC_INTENSITY_FALL := 1.1
+## Música que sobe junto (1.42.0; MusicDirector e MusicTheory): passa-baixa do trecho (no mesmo filtro do clima, o
+## menor corte dos dois vale), ganho do trecho e do silêncio antes do chefe (AudioEffectAmplify no fim do bus Music:
+## não briga com o volume das opções, o duck nem o crossfade) e a camada de percussão em laço, presa à fase da trilha.
+const SECTION_FADE := 0.6
+## A percussão fica presa à trilha: se ela sair mais que isto da posição certa (a trilha deu a volta), salta para lá.
+const LAYER_RESYNC := 0.03
 
 ## Ids pedidos sem arquivo (diagnóstico e testes).
 var missing: Dictionary = {}
@@ -54,6 +60,18 @@ var _fade_tween: Tween
 var _music_presence: int = -1
 var _music_intensity: int = 0
 var _intensity_tween: Tween
+## Piso do realce (a Virada) e o corte do passa-baixa pedido pelo trecho.
+var _presence_floor: float = 1.0
+var _section_hz: float = MUFFLE_OPEN_HZ
+## Ganho do trecho/silêncio no bus Music (índice do AudioEffectAmplify) e o tween dele.
+var _music_gain: int = -1
+var _gain_tween: Tween
+## Camada de percussão: o player (bus Music), o id tocando e o volume pedido.
+var _layer: AudioStreamPlayer
+var _layer_id: String = ""
+var _layer_tween: Tween
+## Sons quantizados à espera da colcheia: {"at" (ms), "id", "pitch", "db"}.
+var _beat_queue: Array[Dictionary] = []
 ## Camadas de ambiente: id → {player, level, target, db}.
 var _ambience: Dictionary = {}
 var _muffle: float = 0.0
@@ -69,6 +87,7 @@ func _ready() -> void:
 	_music_a = _make_player("Music")
 	_music_b = _make_player("Music")
 	_active_music = _music_a
+	_layer = _make_player("Music")
 	for i: int in range(POOL_SIZE):
 		_pool.append(_make_player("SFX"))
 	apply_volumes()
@@ -105,6 +124,11 @@ func _setup_buses() -> void:
 		AudioServer.add_bus_effect(music, shelf)
 		_music_presence = AudioServer.get_bus_effect_count(music) - 1
 		AudioServer.set_bus_effect_enabled(music, _music_presence, false)
+	# Ganho do trecho e do silêncio antes do chefe (o último do bus; 0 dB e desligado até um trecho pedir).
+	if music >= 0 and _music_gain < 0:
+		AudioServer.add_bus_effect(music, AudioEffectAmplify.new())
+		_music_gain = AudioServer.get_bus_effect_count(music) - 1
+		AudioServer.set_bus_effect_enabled(music, _music_gain, false)
 
 
 func _make_player(bus: String) -> AudioStreamPlayer:
@@ -194,19 +218,24 @@ func set_music_intensity(level: int) -> void:
 		return
 	var rising := level > _music_intensity
 	_music_intensity = level
+	_tween_presence(rising)
+
+
+## Leva o realce ao maior entre o nível da Corrente e o piso do trecho; desliga quando volta ao plano.
+func _tween_presence(rising: bool) -> void:
 	var index := AudioServer.get_bus_index("Music")
 	if index < 0 or _music_presence < 0:
 		return
 	var effect := AudioServer.get_bus_effect(index, _music_presence) as AudioEffectHighShelfFilter
 	if effect == null:
 		return
+	var target := maxf(MUSIC_INTENSITY_GAIN[_music_intensity], _presence_floor)
 	if _intensity_tween != null:
 		_intensity_tween.kill()
 	AudioServer.set_bus_effect_enabled(index, _music_presence, true)
 	_intensity_tween = create_tween()
-	_intensity_tween.tween_property(effect, "gain", MUSIC_INTENSITY_GAIN[level],
-			MUSIC_INTENSITY_RISE if rising else MUSIC_INTENSITY_FALL)
-	if level == 0:
+	_intensity_tween.tween_property(effect, "gain", target, MUSIC_INTENSITY_RISE if rising else MUSIC_INTENSITY_FALL)
+	if target <= 1.0:
 		_intensity_tween.tween_callback(AudioServer.set_bus_effect_enabled.bind(index, _music_presence, false))
 
 
@@ -319,15 +348,21 @@ func stop_ambience() -> void:
 ## Abafa a música e o ambiente (0 = limpo, 1 = no fundo do mar turvo).
 func set_muffle(amount: float) -> void:
 	_muffle = clampf(amount, 0.0, 1.0)
+	_apply_lowpass()
+
+
+## O passa-baixa de cada bus: o clima abafa música e ambiente; o trecho, só a música (vale o menor corte).
+func _apply_lowpass() -> void:
 	var hz := MUFFLE_OPEN_HZ * pow(MUFFLE_CLOSED_HZ / MUFFLE_OPEN_HZ, _muffle)
 	for bus: String in ["Music", AMBIENCE_BUS]:
 		var index := AudioServer.get_bus_index(bus)
 		if index < 0 or AudioServer.get_bus_effect_count(index) == 0:
 			continue
+		var cut := minf(hz, _section_hz) if bus == "Music" else hz
 		var low := AudioServer.get_bus_effect(index, 0) as AudioEffectLowPassFilter
 		if low != null:
-			low.cutoff_hz = hz
-		AudioServer.set_bus_effect_enabled(index, 0, _muffle > 0.01)
+			low.cutoff_hz = cut
+		AudioServer.set_bus_effect_enabled(index, 0, cut < MUFFLE_OPEN_HZ - 1.0)
 
 
 func muffle() -> float:
@@ -335,6 +370,8 @@ func muffle() -> float:
 
 
 func _process(delta: float) -> void:
+	_run_beat_queue()
+	_sync_layer()
 	for id: String in _ambience.keys():
 		var layer: Dictionary = _ambience[id]
 		var level := move_toward(float(layer["level"]), float(layer["target"]), AMBIENCE_RATE * delta)
@@ -428,3 +465,171 @@ static func _path(dir: String, id: String) -> String:
 		if ResourceLoader.exists(file_path):
 			return file_path
 	return ""
+
+
+# ---------------------------------------------------------------- música que sobe junto (1.42.0)
+
+## Corte do passa-baixa do trecho na música (OPEN = aberto). Chamado a cada quadro pela Descida: sem tween.
+func set_music_filter(hz: float) -> void:
+	hz = clampf(hz, 20.0, MUFFLE_OPEN_HZ)
+	if is_equal_approx(hz, _section_hz):
+		return
+	_section_hz = hz
+	_apply_lowpass()
+
+
+func music_filter() -> float:
+	return _section_hz
+
+
+## Ganho do trecho/silêncio (dB) na música, em `seconds` (0 = já). 0 dB desliga o efeito no fim.
+func set_music_gain(db: float, seconds: float = SECTION_FADE) -> void:
+	var index := AudioServer.get_bus_index("Music")
+	if index < 0 or _music_gain < 0:
+		return
+	var amp := AudioServer.get_bus_effect(index, _music_gain) as AudioEffectAmplify
+	if amp == null:
+		return
+	if _gain_tween != null:
+		_gain_tween.kill()
+		_gain_tween = null
+	AudioServer.set_bus_effect_enabled(index, _music_gain, true)
+	if seconds <= 0.0:
+		amp.volume_db = db
+	else:
+		_gain_tween = create_tween()
+		_gain_tween.tween_property(amp, "volume_db", db, seconds)
+	if is_zero_approx(db):
+		if _gain_tween != null:
+			_gain_tween.tween_callback(AudioServer.set_bus_effect_enabled.bind(index, _music_gain, false))
+		else:
+			AudioServer.set_bus_effect_enabled(index, _music_gain, false)
+
+
+## Ganho pedido agora (dB; 0 sem efeito).
+func music_gain() -> float:
+	var index := AudioServer.get_bus_index("Music")
+	if index < 0 or _music_gain < 0 or not AudioServer.is_bus_effect_enabled(index, _music_gain):
+		return 0.0
+	return (AudioServer.get_bus_effect(index, _music_gain) as AudioEffectAmplify).volume_db
+
+
+## Piso do realce de agudos (ganho do high-shelf; 1 = plano): a Virada mantém a trilha brilhante.
+func set_presence_floor(gain: float) -> void:
+	if is_equal_approx(gain, _presence_floor):
+		return
+	var rising := gain > _presence_floor
+	_presence_floor = gain
+	_tween_presence(rising)
+
+
+func presence_floor() -> float:
+	return _presence_floor
+
+
+## Camada em laço (id de efeito) presa à fase da trilha tocando: começa na posição certa e entra em `fade`.
+## "" para (sai em `fade`). `offset`: o primeiro tempo forte da trilha (s); a camada começa nele.
+func set_music_layer(id: String, db: float = 0.0, offset: float = 0.0, fade: float = 1.0) -> void:
+	if _layer_tween != null:
+		_layer_tween.kill()
+	if id.is_empty():
+		if _layer_id.is_empty():
+			return
+		_layer_id = ""
+		_layer_tween = create_tween()
+		_layer_tween.tween_property(_layer, "volume_db", SILENT_DB, fade)
+		_layer_tween.tween_callback(_layer.stop)
+		return
+	if id != _layer_id or not _layer.playing:
+		var stream := _stream(SFX_DIR, id)
+		if stream == null:
+			return
+		_make_loop(stream)
+		_layer_id = id
+		_layer.set_meta(&"offset", offset)
+		_layer.stream = stream
+		_layer.volume_db = SILENT_DB
+		_layer.play(_layer_position())
+	_layer_tween = create_tween()
+	_layer_tween.tween_property(_layer, "volume_db", db, fade)
+
+
+func music_layer() -> String:
+	return _layer_id
+
+
+## Posição tocada da trilha (s), com o pedaço já mixado desde o último bloco; -1 sem trilha.
+func music_position() -> float:
+	if _music_id.is_empty() or not _active_music.playing:
+		return -1.0
+	return _active_music.get_playback_position() + AudioServer.get_time_since_last_mix()
+
+
+## Onde a camada deveria estar agora: a trilha menos o primeiro tempo forte, no comprimento do laço.
+func _layer_position() -> float:
+	var length := _layer.stream.get_length() if _layer.stream != null else 0.0
+	var pos := music_position()
+	if length <= 0.0 or pos < 0.0:
+		return 0.0
+	return fposmod(pos - float(_layer.get_meta(&"offset", 0.0)), length)
+
+
+func _sync_layer() -> void:
+	if _layer_id.is_empty() or not _layer.playing or _layer.stream == null:
+		return
+	var length := _layer.stream.get_length()
+	var want := _layer_position()
+	var diff := absf(_layer.get_playback_position() + AudioServer.get_time_since_last_mix() - want)
+	if minf(diff, length - diff) > LAYER_RESYNC:
+		_layer.seek(want)
+
+
+## Quantizar está ligado (opção "beat_sync": auto/on/off; no automático PC sim, Android só com pouca latência)?
+func beat_sync_enabled() -> bool:
+	return MusicTheory.quantize_allowed(String(Settings.get_value("beat_sync")), OS.get_name(),
+			AudioServer.get_output_latency())
+
+
+## Toca um efeito na próxima colcheia da trilha (espera até MusicTheory.QUANTIZE_MAX; senão já). Dois pedidos do
+## mesmo id na mesma colcheia viram um só, com o tom mais alto (a rajada não come a nota). Sem trilha medida, sem
+## grade estável ou com a quantização desligada, toca já.
+func play_on_beat(id: String, pitch: float = 1.0, volume_db: float = 0.0) -> bool:
+	var info := MusicTheory.track(_music_id)
+	var pos := music_position()
+	var wait := 0.0
+	if bool(info.get("grid", false)) and pos >= 0.0 and beat_sync_enabled():
+		wait = MusicTheory.quantize_delay(pos, float(info["bpm"]), float(info["offset"]))
+	if wait <= 0.0:
+		return play(id, pitch, 0.0, volume_db)
+	var at := Time.get_ticks_msec() + int(round(wait * 1000.0))
+	for queued: Dictionary in _beat_queue:
+		if String(queued["id"]) == id and absi(int(queued["at"]) - at) <= 8:
+			queued["pitch"] = maxf(float(queued["pitch"]), pitch)
+			return true
+	_beat_queue.append({"at": at, "id": id, "pitch": pitch, "db": volume_db})
+	return true
+
+
+## Sons quantizados: toca os que vencem até meio quadro à frente (o quadro seguinte já passaria da colcheia).
+func _run_beat_queue() -> void:
+	if _beat_queue.is_empty():
+		return
+	var now := Time.get_ticks_msec() + 8
+	var i := 0
+	while i < _beat_queue.size():
+		var q := _beat_queue[i]
+		if int(q["at"]) <= now:
+			play(String(q["id"]), float(q["pitch"]), 0.0, float(q["db"]))
+			_beat_queue.remove_at(i)
+		else:
+			i += 1
+
+
+## Volta a música ao normal (fim da partida, vitória, derrota, saída): filtro aberto, ganho 0, sem piso de realce,
+## sem percussão e sem notas à espera.
+func reset_music_fx(fade: float = 0.3) -> void:
+	_beat_queue.clear()
+	set_music_layer("", 0.0, 0.0, fade)
+	set_music_filter(MUFFLE_OPEN_HZ)
+	set_music_gain(0.0, fade)
+	set_presence_floor(1.0)

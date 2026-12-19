@@ -873,3 +873,18 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   o número do nível, drones nas cores da cápsula com falas de rádio e "+BÔNUS"; 8 sons novos em
   `tools/mix_power_audio.py`. `boss_timing` semente 7: todas vencidas, 155–301 s (antes 155–326). Testes:
   `tests/surge_tests.gd`, `tests/power_feel_tests.gd`, `layout_tests`, folha nova no `livery_shots_runner`.
+- ✅ `1.42.0` Música e ganho ao vivo (plano `.ai/09`, Pilares E e F e itens L, N, O e Q). Música
+  (`scripts/game/music_director.gd`, `scripts/core/music_theory.gd`, `data/music.json` medido por
+  `tools/measure_music.py`): Descida abafada que abre com o trecho, percussão sintetizada no BPM na Escalada
+  (`tools/mix_music_layers.py`), realce de agudos na Virada, 1,5 s de silêncio com sonar e sirene antes do chefe que
+  troca a trilha, stinger de 3 sinos na tonalidade a cada trecho vencido; notas de abate e de pérola afinadas na escala,
+  subindo um grau por abate da corrente e quantizadas na colcheia (até 60 ms; opção `beat_sync`, no Android só com
+  latência medida abaixo de 40 ms). Mar visível (`scripts/sim/sea_state.gd`, `SimRevision` 13): Calmo, Agitado, Revolto,
+  Tempestade e Fúria a partir do rank, ícone de onda com forma própria, aviso a cada degrau, espuma no cenário e
+  pérolas ×1 a ×1,5 (bot: +20% de pérolas). Rádio que nota (`scripts/game/radio_reactions.gd`): 35 falas em 26
+  gatilhos (Quase lá, recorde, nota S, Muralha perfeita, Fúria, última vida, Ascensão, esquadrilha…), só em respiros,
+  no máximo uma a cada 25 s. Ganho ao vivo (`hud_gain.gd`, `hud_drops.gd`, `live_gain.gd`): estrelas ao vivo com a
+  "sem dano" trincando, bandeja de orichalcum, pérolas e cápsulas igual ao pagamento final, fragmento, núcleo,
+  páginas e glifos caindo com feixe da cor e voando para a bandeja, Ecos de Estilo resumidos na tarja do trecho.
+  Testes: `music_tests`, `music_view_tests`, `sea_state_tests`, `sea_view_tests`, `radio_react_tests`,
+  `live_gain_tests`, `layout_tests`.

@@ -1,0 +1,190 @@
+{
+	"_doc": "Gerado por tools/measure_music.py (não editar à mão): BPM, primeiro tempo forte (s), tonalidade e modo de cada trilha; nota de base MIDI das amostras tocadas afinadas.",
+	"tracks": {
+		"aroldv_cyberpunk_boss": {
+			"bpm": 90.0,
+			"offset": 0.6288,
+			"key": "F#",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 11.2,
+			"key_score": 0.929,
+			"length": 117.333
+		},
+		"bogart_cyber_power": {
+			"bpm": 101.0,
+			"offset": 0.8532,
+			"key": "F",
+			"mode": "major",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 8.01,
+			"key_score": 0.848,
+			"length": 68.911
+		},
+		"bogart_neon_action": {
+			"bpm": 140.0,
+			"offset": 0.8134,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 10.8,
+			"key_score": 0.784,
+			"length": 92.571
+		},
+		"dancramp_cyber_side_scroller": {
+			"bpm": 132.50999999999945,
+			"offset": 0.8127,
+			"key": "G",
+			"mode": "minor",
+			"grid": false,
+			"grid_stability": 0.67,
+			"pulse_contrast": 1.95,
+			"key_score": 0.861,
+			"length": 67.2
+		},
+		"davidkbd_binary_chaos": {
+			"bpm": 95.0,
+			"offset": 0.0,
+			"key": "D",
+			"mode": "major",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 11.45,
+			"key_score": 0.801,
+			"length": 123.789
+		},
+		"davidkbd_orbital_assault": {
+			"bpm": 120.0,
+			"offset": 0.9593,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 6.95,
+			"key_score": 0.658,
+			"length": 162.0
+		},
+		"davidkbd_plasma_storm": {
+			"bpm": 132.0,
+			"offset": 1.317,
+			"key": "G",
+			"mode": "major",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 8.93,
+			"key_score": 0.643,
+			"length": 72.727
+		},
+		"esiltir_calamity": {
+			"bpm": 130.0,
+			"offset": 0.4209,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 11.5,
+			"key_score": 0.777,
+			"length": 96.0
+		},
+		"fardifferent_another_step_back": {
+			"bpm": 84.5,
+			"offset": 1.3736,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 9.41,
+			"key_score": 0.806,
+			"length": 124.97
+		},
+		"fardifferent_ritual": {
+			"bpm": 85.0,
+			"offset": 2.78,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 9.57,
+			"key_score": 0.844,
+			"length": 141.176
+		},
+		"fardifferent_temples": {
+			"bpm": 128.0,
+			"offset": 1.8284,
+			"key": "A",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 10.51,
+			"key_score": 0.728,
+			"length": 90.001
+		},
+		"flow_apex_onslaught": {
+			"bpm": 136.0,
+			"offset": 0.8356,
+			"key": "F",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 7.79,
+			"key_score": 0.701,
+			"length": 84.706
+		},
+		"flow_final_onslaught": {
+			"bpm": 135.0,
+			"offset": 0.2934,
+			"key": "F",
+			"mode": "major",
+			"grid": false,
+			"grid_stability": 0.6,
+			"pulse_contrast": 3.75,
+			"key_score": 0.683,
+			"length": 113.778
+		},
+		"flow_tactical_combat": {
+			"bpm": 128.0,
+			"offset": 0.8851,
+			"key": "G#",
+			"mode": "minor",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 7.62,
+			"key_score": 0.655,
+			"length": 75.0
+		},
+		"flow_tide_rising": {
+			"bpm": 105.0,
+			"offset": 1.6822,
+			"key": "F",
+			"mode": "major",
+			"grid": true,
+			"grid_stability": 0.88,
+			"pulse_contrast": 6.75,
+			"key_score": 0.825,
+			"length": 167.903
+		},
+		"mintodog_space_boss_battle": {
+			"bpm": 87.5,
+			"offset": 1.3075,
+			"key": "F",
+			"mode": "major",
+			"grid": true,
+			"grid_stability": 1.0,
+			"pulse_contrast": 10.09,
+			"key_score": 0.724,
+			"length": 104.229
+		}
+	},
+	"samples": {
+		"coin_pearl_1": 89.65,
+		"coin_pearl_2": 96.8,
+		"coin_pearl_3": 95.04,
+		"fx_note_kill_low": 64.0,
+		"fx_note_kill_high": 76.01,
+		"fx_stinger_major": 74.0,
+		"fx_stinger_minor": 74.0
+	}
+}
