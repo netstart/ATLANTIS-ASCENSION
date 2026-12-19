@@ -388,7 +388,7 @@ static func _beam(sim: Sim, pw: Powers, e: Dictionary, spec: Dictionary) -> bool
 	e["angles"] = angles
 	e["angle"] = angles[0]
 	var weapon_def: Dictionary = (sim.tables["weapons"] as Dictionary).get(p.weapon, {})
-	var amount := WeaponFire.dps(weapon_def, p.level) * float(spec.get("mult", 2.0)) * Sim.STEP
+	var amount := WeaponFire.dps(weapon_def, p.dps_level()) * float(spec.get("mult", 2.0)) * Sim.STEP
 	var half := float(e["width"]) * 0.5
 	var length := float(e["length"])
 	for a: float in angles:
@@ -622,7 +622,7 @@ static func _drones(sim: Sim, pw: Powers, e: Dictionary, spec: Dictionary) -> bo
 		return true
 	var bullets: PackedVector2Array = e["bullets"]
 	var weapon_def: Dictionary = (sim.tables["weapons"] as Dictionary).get(p.weapon, {})
-	var amount := WeaponFire.dps(weapon_def, p.level) * DRONE_SHARE * DRONE_INTERVAL * Sim.STEP
+	var amount := WeaponFire.dps(weapon_def, p.dps_level()) * DRONE_SHARE * DRONE_INTERVAL * Sim.STEP
 	for k: int in range(count):
 		if (frames + k * 2) % DRONE_INTERVAL == 0 and pw.reserve(1) > 0:
 			bullets.append(points[k] + Vector2(0, -6))

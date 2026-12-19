@@ -34,6 +34,11 @@ const PLAYER: Array[Dictionary] = [
 			"glow": Color(0.75, 0.45, 1.0)},
 	{"id": &"shot_drone_gold", "radius": 4.0, "texture": "res://assets/art/generated/bullets/shot_drone_gold.png",
 			"glow": Color(1.0, 0.92, 0.65)},
+	# Revisão 12 (SimPower, SimSquad): asas de fogo no teto da arma e o feixe fino dos drones de escolta.
+	{"id": &"shot_wing", "radius": 3.0, "texture": "res://assets/art/generated/bullets/shot_pulsar.png",
+			"glow": Color(1.0, 0.7, 0.35)},
+	{"id": &"shot_escort", "radius": 3.0, "texture": "res://assets/art/generated/bullets/shot_pulsar.png",
+			"glow": Color(0.45, 1.0, 0.85)},
 ]
 
 

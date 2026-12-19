@@ -405,6 +405,11 @@ func strongest_target(sim: Sim) -> Vector2:
 
 # --- Medidor e modificadores -------------------------------------------------------------------
 
+## Carga de fora do medidor (Sobrecarga, SimPower): as mesmas regras do enchimento normal.
+func fill(sim: Sim, amount: float) -> void:
+	_fill(sim, amount)
+
+
 func _fill(sim: Sim, amount: float) -> void:
 	if active(sim) or amount <= 0.0:
 		return
@@ -447,7 +452,7 @@ func _resonance_mult(sim: Sim) -> float:
 	if _level_restore < 0:
 		return 1.0
 	var def: Dictionary = (sim.tables["weapons"] as Dictionary).get(sim.player.weapon, {})
-	return WeaponFire.dps(def, sim.player.level) / maxf(1.0, WeaponFire.dps(def, _level_restore))
+	return WeaponFire.dps(def, sim.player.dps_level()) / maxf(1.0, WeaponFire.dps(def, _level_restore))
 
 
 func _recompute(sim: Sim) -> void:
@@ -499,7 +504,8 @@ func _strip(sim: Sim) -> void:
 func resonance_on(sim: Sim) -> void:
 	if _level_restore < 0:
 		_level_restore = sim.player.level
-	sim.player.level = sim.player.max_level()
+	# A Ascensão da fase (revisão 12, SimPower) já está acima do máximo: a Ressonância não a tira.
+	sim.player.level = maxi(sim.player.level, sim.player.max_level())
 
 
 func resonance_off(sim: Sim) -> void:

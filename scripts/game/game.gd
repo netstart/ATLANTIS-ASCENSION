@@ -120,6 +120,8 @@ var _slowmo: float = 0.0
 var _reported: bool = false
 ## Intensidade da música aplicada pela Corrente (0/1/2): só reavisa o AudioManager quando o nível muda.
 var _music_intensity: int = 0
+## Cerimônia de nível, Ascensão, Sobrecarga, bolhas e escolta no HUD e no som (1.41).
+var _ceremony := PowerCeremony.new()
 
 
 ## Configura antes de entrar na árvore.
@@ -212,6 +214,7 @@ func _ready() -> void:
 	_hud.revive_chosen.connect(_on_revive_choice)
 	_hud.blessing_chosen.connect(func(index: int) -> void: _choice = index)
 	_hud.setup_mission(sim)
+	_ceremony.setup(self, _hud, _hitstop_for if lan == null else Callable())
 	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
 			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
 	_hud.depth_gauge().set_ghost(_ghost_sim)
@@ -616,6 +619,8 @@ func _process(delta: float) -> void:
 		_lan_frame(delta)
 	for ev: Dictionary in sim.take_events():
 		_on_event(ev)
+	_ceremony.flush()
+	_ceremony.tick(delta)
 	for c: Dictionary in _style.tick(sim):
 		_show_style(c)
 	_tick_slowmo(delta)
@@ -712,6 +717,7 @@ func _on_death_landed(_at: Vector2, big: bool, kind: StringName) -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	_world.on_event(ev)
+	_ceremony.on_event(ev)
 	for c: Dictionary in _style.observe(ev, sim):
 		_show_style(c)
 	match StringName(ev["type"]):
@@ -746,9 +752,10 @@ func _on_event(ev: Dictionary) -> void:
 			AudioManager.play("fx_graze", 1.0, 0.06, -8.0)
 			Settings.vibrate(8, 0.25, 0)
 		&"orb":
-			# Subiu a arma principal ou a secundária (revisão 10): o som de melhora; senão a coleta simples.
-			var up := bool(ev.get("up", false)) or bool(ev.get("secondary_up", false))
-			AudioManager.play("fx_power_up" if up else "fx_orb", 1.0, 0.0, 0.0 if up else -3.0)
+			# Arma principal subiu ou Sobrecarga: o tom da cerimônia (PowerCeremony). Só a secundária: o som de melhora.
+			if not bool(ev.get("up", false)) and not bool(ev.get("overdrive", false)):
+				var up := bool(ev.get("secondary_up", false))
+				AudioManager.play("fx_power_up" if up else "fx_orb", 1.0, 0.0, 0.0 if up else -3.0)
 		&"medal":
 			# O tom sobe com o valor só até +30% (a +60% a moeda em quadrada chegava a ~4 kHz de centro) e mais baixo:
 			# era a coleta mais alta da partida.

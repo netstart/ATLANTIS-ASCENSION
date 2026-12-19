@@ -39,6 +39,8 @@ static func fire(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary, fr
 	if player.fire_timer > 0:
 		player.fire_timer -= 1
 		return 0
+	# Ascensão e Sobrecarga (revisão 12, SimPower): 1,0 nas regras de antes, então o tiro sai igual.
+	dmg_mult *= player.shot_mult()
 	match player.weapon:
 		&"plasma":
 			return _plasma(player, pool, weapon_def, dmg_mult, rate)
@@ -58,7 +60,7 @@ static func _pulsar(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary,
 	var i := clampi(player.level - 1, 0, 3)
 	var count := PULSAR_COUNT[i]
 	var backs := 2 if player.level >= 3 else 0
-	var per_bullet := dps(weapon_def, player.level) * dmg_mult / (60.0 / PULSAR_INTERVAL) / (count + backs * 0.5)
+	var per_bullet := dps(weapon_def, player.dps_level()) * dmg_mult / (60.0 / PULSAR_INTERVAL) / (count + backs * 0.5)
 	var spread := PULSAR_SPREAD[i]
 	var wobble := sin(frame * 0.25) * 6.0 if player.level >= 4 else 0.0
 	var origin := player.pos + Vector2(0, -14)
@@ -82,7 +84,7 @@ static func _plasma(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary,
 	var i := clampi(player.level - 1, 0, 3)
 	var count := PLASMA_COUNT[i]
 	# Metade do dano no impacto e metade na explosão (que costuma pegar mais de um alvo).
-	var per_bullet := dps(weapon_def, player.level) * dmg_mult / (60.0 / PLASMA_INTERVAL) / count
+	var per_bullet := dps(weapon_def, player.dps_level()) * dmg_mult / (60.0 / PLASMA_INTERVAL) / count
 	var big := player.level >= 4
 	var kind := BulletKinds.player_index(&"plasma_l" if big else &"plasma_s")
 	var fired := 0
@@ -100,7 +102,7 @@ static func _railgun(player: SimPlayer, pool: BulletPool, weapon_def: Dictionary
 	var i := clampi(player.level - 1, 0, 3)
 	player.fire_timer = _interval(RAIL_INTERVAL[i], rate) - 1
 	var count := RAIL_COUNT[i]
-	var per_bullet := dps(weapon_def, player.level) * dmg_mult / (60.0 / RAIL_INTERVAL[i]) / count
+	var per_bullet := dps(weapon_def, player.dps_level()) * dmg_mult / (60.0 / RAIL_INTERVAL[i]) / count
 	var kind := BulletKinds.player_index(&"rail")
 	var fired := 0
 	for k: int in range(count):

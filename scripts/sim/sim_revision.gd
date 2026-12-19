@@ -22,9 +22,12 @@ extends RefCounted
 ##  11: trechos (SimSections): ops section, checkpoint, wall_warn e wall do roteiro, bônus de fim de trecho, de
 ##      formação e de muralha (com chuva de pérolas), e o reviver depois de um checkpoint volta ao ponto de partida com
 ##      2 s sem dano. Replays guardam a missão inteira, então os antigos seguem com o roteiro da época.
+##  12: sentir o poder (SimPower, SimSquad): asas de fogo com a arma no teto, nível Ascensão (o chefe intermediário cai
+##      com a arma no teto), Sobrecarga (orbe no máximo), bolha de poder com o nível perdido e drones de escolta das
+##      cápsulas (o último se sacrifica no lugar de um nível). Os níveis 1 ao teto atiram igual à revisão 11.
 ## A saída da fase continua na marca "outro" da carga, anterior a este número (SimOutro).
 
-const CURRENT := 11
+const CURRENT := 12
 
 
 ## Revisão das regras de uma partida com esta carga.

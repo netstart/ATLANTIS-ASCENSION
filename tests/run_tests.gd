@@ -20,6 +20,7 @@ const SecondaryTests := preload("res://tests/secondary_tests.gd")
 const EscortTests := preload("res://tests/escort_tests.gd")
 const AscentTests := preload("res://tests/ascent_tests.gd")
 const SectionTests := preload("res://tests/section_tests.gd")
+const SurgeTests := preload("res://tests/surge_tests.gd")
 const ScriptGate := preload("res://tests/script_gate.gd")
 const SEMVER := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
 
@@ -97,6 +98,7 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: escolta", "weight": 0.1, "run": func(c: Callable) -> void: EscortTests.new().run_unit(c)},
 		{"name": "Regras: Profundímetro", "weight": 0.05, "run": func(c: Callable) -> void: AscentTests.new().run_unit(c)},
 		{"name": "Regras: trechos", "weight": 3.0, "run": func(c: Callable) -> void: SectionTests.new().run_unit(c)},
+		{"name": "Regras: sentir o poder", "weight": 4.0, "run": func(c: Callable) -> void: SurgeTests.new().run_unit(c)},
 	]
 
 

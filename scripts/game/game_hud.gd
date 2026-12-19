@@ -1038,7 +1038,8 @@ func _mult_break() -> void:
 
 func _refresh_weapon(sim: Sim) -> void:
 	var p := sim.wing if guest else sim.player
-	var max_level := p.max_level()
+	# Na Ascensão (1.41) o nível passa do teto: um pip a mais, todos de ouro.
+	var max_level := maxi(p.max_level(), p.level)
 	if p.level != _pip_level or max_level != _pip_max:
 		_pip_level = p.level
 		_pip_max = max_level

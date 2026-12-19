@@ -94,6 +94,8 @@ var powers := PowerView.new()
 var stream := EnergyStream.new()
 ## Feixes inimigos dos padrões (corpo em shader, luz da boca e do respingo); os do cenário ficam aqui.
 var beams := HostileBeams.new()
+## "Sentir o poder" (1.41): holograma da fase, Ascensão, asas de fogo, bolhas de poder e Atlantes de escolta.
+var power := PowerFx.new()
 
 var _shadows: _Layer
 var _entities: _Layer
@@ -285,6 +287,7 @@ func setup(p_sim: Sim) -> void:
 	add_child(_enemy_bullets)
 	_fx_above = _Layer.new(self, _draw_fx_above)
 	add_child(_fx_above)
+	power.setup(self)
 
 
 ## Um quadro: avança os efeitos e redesenha tudo.
@@ -308,6 +311,7 @@ func refresh(delta: float) -> void:
 	if sim.wing != null:
 		_wing_bank = lerpf(_wing_bank, _bank_target(sim.wing), ease)
 	_trail(delta)
+	power.refresh(delta)
 	_sea_view.queue_redraw()
 	_shadows.queue_redraw()
 	_wrecks.queue_redraw()
@@ -327,6 +331,7 @@ func refresh(delta: float) -> void:
 
 func on_event(ev: Dictionary) -> void:
 	var at: Vector2 = ev.get("pos", Vector2.ZERO)
+	power.on_event(ev)
 	match StringName(ev["type"]):
 		&"outro":
 			# Fim da missão: o campo fica limpo (a explosão do chefe vem logo depois, no &"boss_dead").
@@ -947,9 +952,10 @@ func _damage_smoke(pl: SimPlayer) -> void:
 		fx.damage_smoke(pl.pos + spots[(_ticks / 8) % count])
 
 
-## Rastro da Ascendida: guarda a posição da nave a cada WAKE_STEP s (só desenho; qualidade Baixa não tem).
+## Rastro da Ascendida e da Ascensão: guarda a posição da nave a cada WAKE_STEP s (só desenho; não na Baixa).
 func _trail(delta: float) -> void:
-	if _livery < Economy.SHIP_MAX_LEVEL or fx_level < 1 or not sim.player.alive:
+	var gold := _livery >= Economy.SHIP_MAX_LEVEL or PowerFx.ascended(sim.player)
+	if not gold or fx_level < 1 or not sim.player.alive:
 		_wake.clear()
 		return
 	_wake_clock += delta

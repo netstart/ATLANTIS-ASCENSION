@@ -340,6 +340,7 @@ hub.tab_hangar,Hangar,Hangar,Hangar,Hangar,Hangar,Ангар,Hanggar,格納庫,�
 hub.tab_ships,Naves,Ships,Naves,Schiffe,Vaisseaux,Корабли,Kapal,機体,기체,機體,机体
 hub.tab_shop,Loja,Shop,Tienda,Shop,Boutique,Магазин,Toko,ショップ,상점,商店,商店
 hud.ally_escort,ESCOLTA ATLANTE!,ATLANTEAN ESCORT!,¡ESCOLTA ATLANTE!,ATLANTISCHE ESKORTE!,ESCORTE ATLANTE !,АТЛАНТСКИЙ ЭСКОРТ!,PENGAWAL ATLANTIS!,アトランティス護衛艦隊！,아틀란티스 호위함대!,亞特蘭提斯護航！,亚特兰蒂斯护航！
+hud.ascension,ASCENSÃO,ASCENSION,ASCENSIÓN,AUFSTIEG,ASCENSION,ВОЗНЕСЕНИЕ,KENAIKAN,アセンション,승천,飛升,飞升
 hud.blessing_title,Escolha uma bênção,Choose a blessing,Elige una bendición,Wähle einen Segen,Choisis une bénédiction,Выбери благословение,Pilih berkah,加護を選べ,축복을 고르세요,選擇一項祝福,选择一项祝福
 hud.bomb,BOMBA,BOMB,BOMBA,BOMBE,BOMBE,БОМБА,BOM,ボム,폭탄,炸彈,炸弹
 hud.boss_learn,Ele mudou de posição. Está te estudando.,It moved. It's studying you.,Se movió. Te está estudiando.,Es hat sich bewegt. Es studiert dich.,Il s'est déplacé. Il t'étudie.,Он сместился. Он изучает тебя.,Ia berpindah. Ia mempelajarimu.,位置を変えた。君を研究している。,위치를 바꿨다. 너를 연구하고 있어.,它移動了，正在研究你。,它移动了，正在研究你。
@@ -355,11 +356,14 @@ hud.give_up,Encerrar,End run,Terminar,Beenden,Terminer,Завершить,Akhiri
 hud.glyph,Glifo %d de %d,Glyph %d of %d,Glifo %d de %d,Glyphe %d von %d,Glyphe %d sur %d,Глиф %d из %d,Glif %d dari %d,グリフ %d / %d,글리프 %d / %d,符文 %d / %d,符文 %d / %d
 hud.glyph_reset,Ordem errada. Os glifos se apagaram.,Wrong order. The glyphs went dark.,Orden incorrecto. Los glifos se apagaron.,Falsche Reihenfolge. Die Glyphen erlöschen.,Mauvais ordre. Les glyphes s'éteignent.,Не тот порядок. Глифы погасли.,Urutan salah. Glif padam.,順番が違う。グリフが消えた。,순서가 틀렸다. 글리프가 꺼졌다.,順序錯誤，符文熄滅了。,顺序错误，符文熄灭了。
 hud.gravity_breach,GRAVITY BREACH!,GRAVITY BREACH!,¡GRAVITY BREACH!,GRAVITY BREACH!,GRAVITY BREACH !,ГРАВИПРОРЫВ!,GRAVITY BREACH!,グラビティ・ブリーチ！,중력 붕괴!,重力裂變！,重力裂变！
+hud.level_caption,NÍVEL %d · %s,LEVEL %d · %s,NIVEL %d · %s,STUFE %d · %s,NIVEAU %d · %s,УРОВЕНЬ %d · %s,LEVEL %d · %s,レベル %d · %s,레벨 %d · %s,等級 %d · %s,等级 %d · %s
 hud.log_found,Registro da Halcyon recuperado.,Halcyon log recovered.,Registro de la Halcyon recuperado.,Halcyon-Logbuch geborgen.,Journal de la Halcyon récupéré.,Запись «Халкиона» получена.,Catatan Halcyon ditemukan.,ハルシオンの記録を回収。,할시온의 기록 회수.,已回收翠鳥號日誌。,已回收翠鸟号日志。
 hud.module_title,Escolha um módulo,Choose a module,Elige un módulo,Wähle ein Modul,Choisis un module,Выбери модуль,Pilih modul,モジュールを選べ,모듈을 고르세요,選擇一個模組,选择一个模块
 hud.new_stretch,Novo trecho!,New stretch!,¡Nuevo tramo!,Neuer Abschnitt!,Nouveau tronçon !,Новый участок!,Bagian baru!,新たな区間！,새 구간!,新路段！,新路段！
 hud.ocean_shift,A MARÉ ESTÁ MUDANDO,THE TIDE IS TURNING,LA MAREA CAMBIA,DIE GEZEITEN WENDEN SICH,LA MARÉE TOURNE,ПРИЛИВ МЕНЯЕТСЯ,ARUS BERUBAH,潮が変わる,조류가 바뀐다,潮汐正在改變,潮汐正在改变
+hud.overdrive,SOBRECARGA,OVERDRIVE,SOBRECARGA,ÜBERLADUNG,SURCHARGE,ПЕРЕГРУЗКА,LUAPAN DAYA,オーバードライブ,오버드라이브,超載,超载
 hud.paused,Pausa,Paused,Pausa,Pause,Pause,Пауза,Jeda,ポーズ,일시정지,暫停,暂停
+hud.pod_bonus,+BÔNUS,+BONUS,+BONO,+BONUS,+BONUS,+БОНУС,+BONUS,+ボーナス,+보너스,+獎勵,+奖励
 hud.power,PODER,POWER,PODER,KRAFT,POUVOIR,СИЛА,KUASA,奥義,권능,奧義,奥义
 hud.quit,Sair da missão,Leave mission,Salir de la misión,Mission verlassen,Quitter la mission,Покинуть миссию,Keluar misi,ミッションを出る,임무 나가기,離開任務,离开任务
 hud.restart,Recomeçar,Restart,Reiniciar,Neustart,Recommencer,Заново,Ulangi,やり直す,재시작,重來,重来
@@ -372,6 +376,8 @@ hud.revived,DE VOLTA!,BACK IN!,¡DE VUELTA!,ZURÜCK!,DE RETOUR !,СНОВА В �
 hud.secret,PASSAGEM SECRETA,SECRET PASSAGE,PASAJE SECRETO,GEHEIMGANG,PASSAGE SECRET,ТАЙНЫЙ ПРОХОД,JALAN RAHASIA,秘密の通路,비밀 통로,秘密通道,秘密通道
 hud.section_kills,%d%% abatidos,%d%% downed,%d%% derribados,%d%% abgeschossen,%d%% abattus,сбито %d%%,%d%% ditembak,撃墜率 %d%%,격추율 %d%%,擊墜率 %d%%,击坠率 %d%%
 hud.special,SP,SP,SP,SP,SP,СП,SP,必殺,필살,必殺,必杀
+hud.squad_join,Atlante na escolta! Voo com você.,Atlantean on your wing! Flying with you.,¡Atlante en tu escolta! Vuelo contigo.,Atlanter an deiner Seite! Ich fliege mit.,Atlante en escorte ! Je vole avec toi.,Атлант в эскорте! Лечу с тобой.,Atlantis mengawal! Aku terbang bersamamu.,アトランティス人が護衛に！一緒に飛ぶ。,아틀란티스인 호위 합류! 함께 날게요.,亞特蘭提斯人加入護航！與你同飛。,亚特兰蒂斯人加入护航！与你同飞。
+hud.squad_sacrifice,A escolta levou o tiro por você. Siga em frente!,Your escort took the hit. Keep going!,La escolta recibió el golpe por ti. ¡Sigue!,Die Eskorte fing den Treffer ab. Weiter!,L'escorte a encaissé à ta place. Continue !,Эскорт принял удар на себя. Вперёд!,Pengawal menahan serangan untukmu. Terus maju!,護衛が身代わりに。進め！,호위가 대신 맞았어요. 계속 가요!,護航替你擋下了攻擊。繼續前進！,护航替你挡下了攻击。继续前进！
 hud.synergy,Sinergia: %s,Synergy: %s,Sinergia: %s,Synergie: %s,Synergie : %s,Синергия: %s,Sinergi: %s,シナジー: %s,시너지: %s,協同: %s,协同: %s
 hud.tide,MARÉ ALTA!,HIGH TIDE!,¡MAREA ALTA!,SPRINGFLUT!,GRANDE MARÉE !,ВЫСОКИЙ ПРИЛИВ!,PASANG TINGGI!,満潮！,만조!,滿潮！,满潮！
 hud.tide_button,MARÉ,TIDE,MAREA,FLUT,MARÉE,ПРИЛИВ,PASANG,満潮,만조,滿潮,满潮

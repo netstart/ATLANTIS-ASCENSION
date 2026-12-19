@@ -41,6 +41,10 @@ extends Node
 ## nível N da fase (1 a 5) durante toda a partida, para ver mísseis, ogivas e drones de cada nível.
 ## Profundímetro (1.39): `--ascent=0.35,0.6` voa com os traços "Quase lá" da missão (coral na última derrota, dourado
 ## no melhor progresso), como se o perfil já os tivesse.
+## Sentir o poder (1.41): `--feel` para a partida em cada segundo de --at e grava a nave com a arma no teto (pintura da
+## fase em holograma, asas atirando), três Atlantes de escolta, duas bolhas de poder (uma piscando no último segundo)
+## e a cerimônia de nível (anel e legenda), e logo depois a Ascensão com a Sobrecarga:
+## <pasta>/feel_<s>_<1|2>_<res>.png.
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
@@ -123,6 +127,8 @@ var _ascent: Dictionary = {}
 var _sections := false
 var _section_seen := ""
 var _section_shots: int = 0
+## Modo --feel (1.41).
+var _feel := false
 
 
 func _ready() -> void:
@@ -186,6 +192,8 @@ func _ready() -> void:
 			_beam_boss = arg.trim_prefix("--beam-boss=")
 		elif arg == "--left":
 			Settings.set_value("handedness", "left")
+		elif arg == "--feel":
+			_feel = true
 		elif arg == "--sections":
 			_sections = true
 			_shots = [9999.0]
@@ -273,7 +281,10 @@ func _process(_delta: float) -> void:
 		var at := _shots.pop_front() as float
 		# Segundos quebrados (--at=221.5) ganham a casa decimal no nome, para não sobrescrever o segundo inteiro.
 		var tag := "%03d" % int(at) if is_equal_approx(at, roundf(at)) else "%05.1f" % at
-		await _capture("%s/game_%s_%s.png" % [_out, tag, _label])
+		if _feel:
+			await _feel_shots(tag)
+		else:
+			await _capture("%s/game_%s_%s.png" % [_out, tag, _label])
 		if _shots.is_empty() or _game.sim.finished:
 			_quit()
 
@@ -294,6 +305,39 @@ func _process_sections() -> void:
 		_busy = false
 	if _game.sim.finished:
 		_quit()
+
+
+## Modo --feel: estado e eventos da 1.41 simulados por cima da partida parada (o bot não pausa no hitstop).
+func _feel_shots(tag: String) -> void:
+	_busy = true
+	_game.paused = true
+	var sim := _game.sim
+	var pl := sim.player
+	var ceremony := _game.get("_ceremony") as PowerCeremony
+	pl.level = pl.max_level()
+	pl.set("surge", true)
+	pl.drones = [pl.pos + Vector2(-16, 20), pl.pos + Vector2(16, 20), pl.pos + Vector2(0, 34)]
+	sim.power_bubbles = [{"pos": pl.pos + Vector2(42, -70), "frames": 150, "level": 3, "player": 0, "age": 30},
+			{"pos": pl.pos + Vector2(-46, -110), "frames": 40, "level": 2, "player": 0, "age": 140}]
+	_game.call("_on_event", {"type": "orb", "up": true, "level": pl.level, "weapon": String(pl.weapon), "pos": pl.pos,
+			"player": 0})
+	ceremony.flush()
+	for i: int in range(14):
+		await get_tree().process_frame
+	await _capture("%s/feel_%s_1_%s.png" % [_out, tag, _label])
+	pl.ascended = true
+	pl.level = pl.max_level() + 1
+	pl.overdrive = 60
+	_game.call("_on_event", {"type": "ascend", "pos": pl.pos, "level": pl.level, "player": 0})
+	ceremony.flush()
+	for i: int in range(14):
+		await get_tree().process_frame
+	await _capture("%s/feel_%s_2_%s.png" % [_out, tag, _label])
+	pl.ascended = false
+	pl.overdrive = 0
+	pl.level = pl.max_level()
+	_game.paused = false
+	_busy = false
 
 
 ## Modo --beams: grava cada feixe de padrão no meio do aviso e 10 passos depois de acender.

@@ -50,7 +50,10 @@ Entrada (fora do repositório, em D:\\src\\assets-downloaded):
 
 Saída: atlantis-mix/powers/power_<nave>_<nível>.ogg (36 arquivos), power_charge_{1,2,3}.ogg (segmento do medidor
 cheio: cristal em Dó, Mi e Sol, o terceiro com brilho), power_empty.ogg (recusa suave) e outro_afterburner.ogg (a
-arrancada da nave na saída da fase, &"outro_rise": turbina, ignição e pós-combustor, só síntese). Tudo mono a
+arrancada da nave na saída da fase, &"outro_rise": turbina, ignição e pós-combustor, só síntese) e, da 1.41.0
+("Sentir o poder", só síntese): power_level_up (tom da cerimônia de nível, em Lá5; o jogo sobe um semitom por
+nível), power_ascend (nível Ascensão), power_overdrive (Sobrecarga), power_bubble, power_recapture e
+power_bubble_lost (bolha de poder) e power_drone_join e power_drone_lost (Atlantes de escolta). Tudo mono a
 44,1 kHz, sem silêncio no começo, pico em -1 dBFS depois de um limitador com antevisão.
 
 Requer numpy e soundfile (python -m pip install numpy soundfile); rode com o Python que os tem:
@@ -116,6 +119,15 @@ Resultado (duração, pico, RMS; nenhum arquivo com amostra cortada nem silênci
   power_empty.ogg           300  -1.1  -13.9  dois triângulos 392/294 Hz abafados
   outro_afterburner.ogg    2179  -1.1  -14.1  turbina 160-620 Hz (agudos cortados em 2,4 kHz) + ignição 110-38 Hz +
                                               pós-combustor (ruído 350-2600-500 Hz, efeito Doppler) + ronco 46 Hz
+  power_level_up.ogg        450  -1.0  -15.2  chirp 587-880 Hz + sino de cristal Lá5 + oitava + triângulo + brilho
+  power_ascend.ogg         1300  -1.0  -13.8  coro 'a' Lá maior + brass Lá/Mi + sub 110-40 Hz + 4 sinos subindo +
+                                              brilho + reverb
+  power_overdrive.ogg       748  -1.1  -15.3  zap 300-1800 Hz + brass Lá maior + estalos + sino de metal + sub
+  power_bubble.ogg          400  -1.0  -11.7  bolha 900-420 Hz + 6 bolhinhas + sopro
+  power_recapture.ogg       420  -1.2  -12.3  estalo + tom 520-1320 Hz + sino Mi6 + bolhinhas
+  power_bubble_lost.ogg     290  -1.1  -15.9  estalo abafado + sopro 700-250 Hz + bolhinhas
+  power_drone_join.ogg      520  -1.6  -16.3  bipe duplo Dó6-Fá6 + sino Dó7 + whoosh
+  power_drone_lost.ogg      636  -1.1  -12.9  sub 180-60 Hz + estalo + tom caindo uma oitava + bolhas + reverb
 """
 import argparse
 import pathlib
@@ -1143,6 +1155,83 @@ def afterburner(L) -> np.ndarray:
     ], total * 1000.0, 300.0, 3.0)
 
 
+# ---------------------------------------------------------------- sentir o poder (1.41.0)
+# Só síntese (obra do projeto, MIT). A cerimônia de nível usa um tom só, em Lá5: o jogo toca um semitom acima a
+# cada nível (AudioManager.play com tom 2^((nível-1)/12)), e o ouvido conta os níveis.
+
+def level_up(L) -> np.ndarray:
+    """Tom da cerimônia de nível: chirp curto subindo uma quinta até o Lá5, sino de cristal e um brilho."""
+    f = 880.0
+    layers = [(zap(f * 2 / 3, f, 0.06, "sine", 0.05), -8.0),
+              (bell(f, 0.45, CRYSTAL, 0.22), 0.0, 0.03),
+              (bell(2 * f, 0.3, CRYSTAL, 0.12), -9.0, 0.03),
+              (osc(f, 0.4, "tri") * env(0.4, 0.004, 0.12), -10.0, 0.03),
+              (shimmer(0.2, 5, 450, 4000.0, 8000.0), -16.0, 0.05)]
+    return mix([(reverb(bus(layers), 0.4, 0.12, 451), 0.0)], 450.0, 120.0)
+
+
+def ascend(L) -> np.ndarray:
+    """Ascensão: acorde de coro em Lá maior que abre uma oitava, sinos subindo, brilho e sub."""
+    d = 1.3
+    layers = [(choir([440.0, 554.37, 659.25, 880.0], d, "a", 0.06, seed=460) * env(d, 0.06, 0.45, 0.4), -2.0),
+              (brass([220.0, 329.63], 0.8, 0.03, 3000.0, 0.3, 461), -10.0),
+              (boom(0.6, 110.0, 40.0, 0.2, 462), -8.0),
+              (shimmer(1.0, 18, 463, 3000.0, 9000.0, 0.7), -12.0, 0.05)]
+    for i, f in enumerate((880.0, 1108.7, 1318.5, 1760.0)):
+        layers.append((bell(f, 0.5, CRYSTAL, 0.2), -5.0, 0.04 + 0.07 * i))
+    return mix([(reverb(bus(layers), 1.2, 0.3, 464), 0.0)], 1300.0, 300.0)
+
+
+def overdrive(L) -> np.ndarray:
+    """Sobrecarga: zap dourado subindo, metais curtos e estalos, a arma "estoura" o teto."""
+    layers = [(zap(300.0, 1800.0, 0.18, "saw", 0.12), -6.0),
+              (brass([440.0, 659.25, 880.0], 0.6, 0.02, 4200.0, 0.22, 470), 0.0, 0.05),
+              (crackle(0.5, 60.0, 471), -14.0, 0.05),
+              (bell(1760.0, 0.4, METAL, 0.18), -8.0, 0.05),
+              (boom(0.4, 130.0, 50.0, 0.15, 472), -9.0, 0.04)]
+    return mix([(reverb(bus(layers), 0.5, 0.15, 473), 0.0)], 750.0, 150.0)
+
+
+def bubble(L) -> np.ndarray:
+    """O nível perdido vira bolha: bolha grande de Minnaert caindo de tom (o poder escapa) e bolhinhas."""
+    d = 0.4
+    gulp = osc(glide(900.0, 420.0, d, 0.5), d) * env(d, 0.003, 0.11)
+    return mix([(gulp, 0.0), (bubbles(0.3, 6, 480, 500.0, 1300.0), -8.0, 0.04),
+                (fft_filter(noise(0.08, 481), lo=1500.0) * env(0.08, 0.001, 0.02), -18.0)], 400.0, 100.0, 2.0)
+
+
+def recapture(L) -> np.ndarray:
+    """Bolha recapturada: estalo da bolha e o tom subindo de volta, com cristal."""
+    pop = fft_filter(noise(0.02, 490), lo=800.0, hi=6000.0) * env(0.02, 0.0005, 0.005)
+    up = osc(glide(520.0, 1320.0, 0.25, 0.7), 0.3) * env(0.3, 0.002, 0.09)
+    return mix([(pop, -4.0), (up, 0.0, 0.01), (bell(1318.5, 0.35, CRYSTAL, 0.15), -6.0, 0.08),
+                (bubbles(0.2, 4, 491, 800.0, 1800.0), -12.0)], 420.0, 100.0)
+
+
+def bubble_lost(L) -> np.ndarray:
+    """Bolha perdida: estalo abafado e um sopro caindo, discreto."""
+    pop = fft_filter(noise(0.03, 500), lo=300.0, hi=2500.0) * env(0.03, 0.0005, 0.008)
+    fall = osc(glide(700.0, 250.0, 0.25, 0.8), 0.28) * env(0.28, 0.002, 0.07)
+    return mix([(pop, 0.0), (fall, -5.0, 0.01), (bubbles(0.2, 3, 501, 300.0, 700.0), -12.0)], 320.0, 100.0, 1.0)
+
+
+def drone_join(L) -> np.ndarray:
+    """Atlante entra na escolta: bipe duplo de rádio subindo uma quarta e cristal."""
+    blip = lambda f: osc(f, 0.07, "tri") * env(0.07, 0.002, 0.03)
+    beeps = np.concatenate([blip(1046.5), np.zeros(n_of(0.03)), blip(1396.9)])
+    return mix([(beeps, 0.0), (bell(2093.0, 0.35, CRYSTAL, 0.15), -8.0, 0.17),
+                (whoosh(0.3, 600.0, 3000.0, 2.0, 0.2, 510), -14.0)], 520.0, 120.0)
+
+
+def drone_lost(L) -> np.ndarray:
+    """Drone se sacrifica: estouro em bolha, tom caindo uma oitava e baque."""
+    layers = [(boom(0.35, 180.0, 60.0, 0.12, 520), -3.0),
+              (fft_filter(noise(0.06, 521), lo=400.0, hi=5000.0) * env(0.06, 0.001, 0.02), -4.0),
+              (osc(glide(1046.5, 523.25, 0.35, 0.8), 0.4) * env(0.4, 0.002, 0.12), -6.0, 0.02),
+              (bubbles(0.4, 10, 522, 400.0, 1600.0), -10.0, 0.02)]
+    return mix([(reverb(bus(layers), 0.5, 0.15, 523), 0.0)], 650.0, 150.0)
+
+
 # ---------------------------------------------------------------- principal
 
 SOUNDS = {
@@ -1161,6 +1250,9 @@ SOUNDS = {
     "charge_1": lambda L: charge(L, 0), "charge_2": lambda L: charge(L, 1), "charge_3": lambda L: charge(L, 2),
     "empty": empty,
     "afterburner": afterburner,
+    "level_up": level_up, "ascend": ascend, "overdrive": overdrive,
+    "bubble": bubble, "recapture": recapture, "bubble_lost": bubble_lost,
+    "drone_join": drone_join, "drone_lost": drone_lost,
 }
 # Nome do arquivo de quem não segue power_<nome>.
 FILE_NAMES = {"afterburner": "outro_afterburner"}

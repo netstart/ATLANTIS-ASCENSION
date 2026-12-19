@@ -35,6 +35,7 @@ const ScriptGate := preload("res://tests/script_gate.gd")
 const DeathViewTests := preload("res://tests/death_view_tests.gd")
 const AscentViewTests := preload("res://tests/ascent_view_tests.gd")
 const SectionViewTests := preload("res://tests/section_view_tests.gd")
+const PowerFeelTests := preload("res://tests/power_feel_tests.gd")
 
 var _count: int = 0
 var _failures: int = 0
@@ -129,6 +130,8 @@ func _ready() -> void:
 		await AscentViewTests.new().run_view(self, _check)})
 	units.append({"name": "Trechos no HUD", "weight": 2.0, "run": func() -> void:
 		await SectionViewTests.new().run_view(self, _check)})
+	units.append({"name": "Sentir o poder", "weight": 2.0, "run": func() -> void:
+		await PowerFeelTests.new().run_view(self, _check)})
 	units.append({"name": "Menus de comando (regras)", "weight": 0.5, "run": func() -> void:
 		CommandTests.new().run(_check)
 		CampaignTests.new().run(_check)

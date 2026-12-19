@@ -860,3 +860,16 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   chefe intermediário (menos com movimento reduzido). Remix e modos ignoram ondas de Muralha. Testes:
   `tests/section_tests.gd`, `tests/section_view_tests.gd`, réplica rev-10 em `tests/fixtures/`, `flow_tests`,
   `layout_tests`, `glory_tests` e `sea_tests`. Pontuações não comparáveis com placares anteriores.
+- ✅ `1.41.0` Sentir o poder (plano `.ai/09`, Pilar D e item J). Sim (`scripts/sim/sim_power.gd`, `sim_squad.gd`,
+  `SimRevision` 12, réplicas rev-10 e rev-11 com o mesmo hash): níveis 1 até o teto iguais aos de antes; no teto as
+  armas de asa atiram (12% do DPS do teto); nível Ascensão (teto + 1, +15%) ao vencer um chefe intermediário com a arma
+  no teto, nunca em Boss Rush ou treino; bolha de poder (o nível perdido sobe por 3 s e só a dona recaptura);
+  Sobrecarga (orbe no máximo vira 1 s de tiro 1,3×, medalha e Corrente); cada cápsula resgatada vira drone de escolta
+  (até 3, tiro fraco, sacrifica-se no lugar de um nível; a 4ª vale 2000 pontos), `result()["drones"]`. Visão
+  (`scripts/view/power_fx.gd`, `squad_art.gd`, `scripts/game/power_ceremony.gd`, `hud_power.gd`,
+  `shaders/ship_hologram.gdshader`): clarão das asas, peças da evolução do hangar em holograma ciano a cada nível ganho
+  na fase (coroa dourada no hangar 10), aura e rastro dourados na Ascensão, cerimônia de 0,4 s (micro-pausa só na
+  visão, anel, tom que sobe um semitom por nível, pips que estalam, legenda "NÍVEL 3 · PULSAR"), "SOBRECARGA", bolha com
+  o número do nível, drones nas cores da cápsula com falas de rádio e "+BÔNUS"; 8 sons novos em
+  `tools/mix_power_audio.py`. `boss_timing` semente 7: todas vencidas, 155–301 s (antes 155–326). Testes:
+  `tests/surge_tests.gd`, `tests/power_feel_tests.gd`, `layout_tests`, folha nova no `livery_shots_runner`.

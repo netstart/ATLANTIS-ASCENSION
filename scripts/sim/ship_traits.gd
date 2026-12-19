@@ -95,7 +95,7 @@ static func step(sim: Sim) -> void:
 		esc["pos"] = (esc["pos"] as Vector2).lerp(want, 0.2)
 		if sim.can_fire() and (sim.frame + i * 5) % ESCORT_INTERVAL == 0:
 			var weapon_def: Dictionary = (sim.tables["weapons"] as Dictionary).get(p.weapon, {})
-			var dmg := WeaponFire.dps(weapon_def, p.level) * ESCORT_SHARE * sim.damage_mult() / (60.0 / ESCORT_INTERVAL)
+			var dmg := WeaponFire.dps(weapon_def, p.dps_level()) * ESCORT_SHARE * sim.damage_mult() / (60.0 / ESCORT_INTERVAL)
 			sim.player_bullets.spawn(esc["pos"] as Vector2 + Vector2(0, -8), Vector2(0, -WeaponFire.SHOT_SPEED), 3.0,
 					BulletKinds.player_index(&"shot_pulsar"), dmg)
 		i -= 1

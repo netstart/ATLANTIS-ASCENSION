@@ -93,12 +93,16 @@ static func _block(sim: Sim, pool: BulletPool) -> void:
 		i -= 1
 
 
-static func collect_capsule(sim: Sim) -> void:
+## Cápsula pega por `who` (co-op: a nave que a tocou). Revisão 12: vira drone de escolta dela (SimSquad).
+static func collect_capsule(sim: Sim, who: SimPlayer = null) -> void:
+	if who == null:
+		who = sim.player
 	sim.rescued += 1
 	sim.capsule_combo = mini(CAPSULE_COMBO_MAX, sim.capsule_combo + 1)
 	sim.max_capsule_combo = maxi(sim.max_capsule_combo, sim.capsule_combo)
 	sim.scoring.add_bonus(int(CAPSULE_POINTS * sim.capsule_combo * sim.scoring.point_mult))
-	sim.emit(&"capsule", {"pos": sim.player.pos, "combo": sim.capsule_combo})
+	sim.emit(&"capsule", {"pos": who.pos, "combo": sim.capsule_combo, "player": SimPower.index_of(sim, who)})
+	SimSquad.on_capsule(sim, who)
 
 
 ## Faixa (0, 1 ou 2) onde o jogador mais voou nesta missão.

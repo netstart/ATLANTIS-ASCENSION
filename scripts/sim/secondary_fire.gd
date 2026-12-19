@@ -126,7 +126,7 @@ static func step(sim: Sim) -> void:
 					4.0 * sim.damage_mult())
 	if count == 0:
 		return
-	var per := WeaponFire.dps(weapon_def, p.level) * DRONE_SHARE * sim.damage_mult() / (60.0 / DRONE_INTERVAL) \
+	var per := WeaponFire.dps(weapon_def, p.dps_level()) * DRONE_SHARE * sim.damage_mult() / (60.0 / DRONE_INTERVAL) \
 			/ maxf(1.0, float(mini(count, 3)))
 	var shot := BulletKinds.player_index(&"shot_pulsar")
 	# Revisão 10: os drones da secundária (os primeiros `own` da lista) atiram com o dano do nível na fase e, nos níveis
@@ -135,7 +135,7 @@ static func step(sim: Sim) -> void:
 	var own_shot := shot
 	if own > 0 and phased(sim):
 		var lvl := clampi(sim.secondary_level, 1, MAX_LEVEL)
-		own_per = WeaponFire.dps(weapon_def, p.level) * DRONE_SHARES[lvl - 1] * sim.damage_mult() \
+		own_per = WeaponFire.dps(weapon_def, p.dps_level()) * DRONE_SHARES[lvl - 1] * sim.damage_mult() \
 				/ (60.0 / DRONE_INTERVAL) / own
 		own_shot = BulletKinds.player_index([&"shot_pulsar", &"shot_drone_heavy", &"shot_drone_gold"][maxi(0, lvl - 3)])
 	for k: int in range(count):

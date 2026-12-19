@@ -62,6 +62,8 @@ var pickups: Array[Dictionary] = []
 var beams: Array[Dictionary] = []
 var missiles: Array[Dictionary] = []
 var drones: Array[Vector2] = []
+## Bolhas de poder (revisão 12): o nível perdido num dano, subindo até ser recuperado (contrato em SimPower).
+var power_bubbles: Array[Dictionary] = []
 var stage := StageScript.new()
 ## Clima e mar (frentes, vento ou corrente, turbulência, resistência do meio).
 var weather := Weather.new()
@@ -234,6 +236,7 @@ func setup(p_mission: Dictionary, p_tables: Dictionary, p_loadout: Variant, seed
 	stage.setup(mission, self)
 	objectives.setup(self)
 	weather.setup(mission, tables.get("weather", {}), rng)
+	SimPower.setup(self)
 	for c: int in range(COLUMNS):
 		_columns.append([])
 
@@ -335,6 +338,7 @@ func step(input: SimInput, input2: SimInput = null) -> void:
 		_player_actions(input)
 		if wing != null:
 			_wing_actions(input2 if input2 != null else SimInput.new())
+		SimPower.step(self, input, input2)
 	weather.step(self, input.precise, input2 != null and input2.precise)
 	SecondaryFire.step(self)
 	ShipTraits.step(self)
@@ -363,7 +367,7 @@ func step(input: SimInput, input2: SimInput = null) -> void:
 	_collide_player_bullets()
 	if laser_active:
 		_beam_attack(WeaponFire.laser_width(player.level), WeaponFire.dps(
-				(tables["weapons"] as Dictionary).get(&"laser", {}), player.level) * damage_mult())
+				(tables["weapons"] as Dictionary).get(&"laser", {}), player.dps_level()) * damage_mult() * player.shot_mult())
 	_collide_ship(player)
 	if wing != null:
 		_collide_ship(wing)
@@ -465,7 +469,7 @@ func burst_beam(width: float, mult: float) -> void:
 	laser_active = true
 	laser_width = width
 	var weapon_def: Dictionary = (tables["weapons"] as Dictionary).get(player.weapon, {})
-	_beam_attack(width, WeaponFire.dps(weapon_def, player.level) * mult * damage_mult())
+	_beam_attack(width, WeaponFire.dps(weapon_def, player.dps_level()) * mult * damage_mult())
 
 
 # --- Bênçãos -----------------------------------------------------------------------------------
@@ -631,6 +635,7 @@ func on_boss_defeated(b: SimBoss) -> void:
 	beams.clear()
 	bosses_killed += 1
 	powers.on_boss_defeated(self, b)
+	SimPower.on_boss_defeated(self, b)
 	scoring.add_bonus(int((b.bonus + int(b.def.get("points", 20000)) + int(b.duel_power * 10000.0)) * scoring.point_mult))
 	hitstop = maxi(hitstop, 10)
 	if _miniboss_start >= 0 and not b.is_final:
@@ -936,12 +941,14 @@ func _player_hit(cause: StringName, ship: SimPlayer = null) -> void:
 	scoring.break_chain()
 	last_cause = cause
 	var keep_level := player.level
+	var before := ship.level
 	var down := player.take_hit()
 	SecondaryFire.level_down(self)
 	if ship != player:
 		# O casco é do par; o nível de arma perdido é o da nave atingida.
 		player.level = keep_level
 		ship.level = maxi(1, ship.level - 1)
+	SimPower.on_hit(self, ship, before, down)
 	if wing != null:
 		wing.invuln = player.invuln
 		wing.alive = player.alive
@@ -1080,18 +1087,8 @@ func collect(kind: StringName, frames: int, who: SimPlayer = null) -> void:
 	if who == null:
 		who = player
 	match kind:
-		&"orb":
-			var weapon := orb_weapon(frames)
-			if who == wing and weapon == &"laser":
-				weapon = &"pulsar"
-			var up := who.collect_orb(weapon)
-			emit(&"orb", {"weapon": who.weapon, "level": who.level, "up": up, "pos": who.pos,
-					"secondary_up": SecondaryFire.level_up(self)})
-		&"power":
-			# Núcleo de força (chefes de meio de fase): +1 nível na arma atual, sem trocar de arma.
-			var up := who.collect_orb(who.weapon)
-			emit(&"orb", {"weapon": who.weapon, "level": who.level, "up": up, "pos": who.pos,
-					"secondary_up": SecondaryFire.level_up(self)})
+		&"orb", &"power":
+			SimPower.collect_orb(self, kind, frames, who)
 		&"medal":
 			emit(&"medal", {"value": scoring.on_medal(), "pos": who.pos})
 		&"pearl":
@@ -1104,7 +1101,7 @@ func collect(kind: StringName, frames: int, who: SimPlayer = null) -> void:
 			log_found = true
 			emit(&"log", {"pos": who.pos})
 		&"capsule":
-			Hazards.collect_capsule(self)
+			Hazards.collect_capsule(self, who)
 
 
 func _cleanup() -> void:
@@ -1176,6 +1173,7 @@ func result() -> Dictionary:
 		"bosses": bosses_killed, "objectives": objectives.results.duplicate(true),
 		"rescued": rescued, "max_capsule_combo": max_capsule_combo, "ending": String(ending), "revives": revives,
 		"lane": Hazards.favorite_lane(self), "bosses_met": bosses_met, "captured": captured, "depth": abyss_depth,
+		"drones": SimSquad.count(self),
 		# Data do Diário jogado (Modes.daily), não a do fim (passar da meia-noite não muda o dia); vazio fora dele.
 		"daily": String(mission.get("daily", "")),
 		"progress": progress(), "boss_left": boss.hp / maxf(1.0, boss.max_hp) if boss != null and boss.is_final

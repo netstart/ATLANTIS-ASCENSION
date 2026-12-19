@@ -47,6 +47,17 @@ var last_move := Vector2.ZERO
 var resist: float = 1.0
 ## Campo da partida (Sim.field): a nave fica dentro dele.
 var field := Playfield.FIELD
+## Regras da revisão 12 (SimPower, SimSquad; "Sentir o poder"): asas de fogo no teto, Ascensão, Sobrecarga, bolha de
+## poder e drones de escolta. Ligadas por SimPower.setup; desligadas, nada abaixo muda.
+var surge: bool = false
+## Nível Ascensão (max_level() + 1, só na fase): o chefe intermediário caiu (ou o núcleo dele veio) com a arma no teto.
+var ascended: bool = false
+## Sobrecarga: passos restantes do tiro dourado mais forte (orbe coletado com a arma no máximo).
+var overdrive: int = 0
+## Drones de escolta (cápsulas resgatadas, no máximo SimSquad.MAX): posição de cada um no mundo, a cada passo.
+var drones: Array[Vector2] = []
+## Rastro da nave (só quando ela se move; mais recente no fim), que os drones de escolta seguem em fila.
+var trail: Array[Vector2] = []
 
 
 func setup(p_ship: Dictionary, sensitivity: float) -> void:
@@ -74,6 +85,28 @@ func hit_pos() -> Vector2:
 
 func max_level() -> int:
 	return (4 if weapon == signature else 3) + cap_bonus
+
+
+## Nível que vale para o dano por segundo (data/weapons.json): a Ascensão atira com o DPS do teto e o
+## SimPower.ASCEND_MULT por cima, igual em todas as armas (fora da assinatura o teto é 3, e o nível 4 da tabela seria
+## um salto grande demais).
+func dps_level() -> int:
+	return mini(level, max_level())
+
+
+## As asas de fogo atiram (revisão 12): arma no teto ou na Ascensão.
+func wings_firing() -> bool:
+	return surge and alive and level >= max_level()
+
+
+## Multiplicador do tiro principal agora: Ascensão e Sobrecarga (1,0 antes da revisão 12).
+func shot_mult() -> float:
+	var m := 1.0
+	if ascended:
+		m *= SimPower.ASCEND_MULT
+	if overdrive > 0:
+		m *= SimPower.OVERDRIVE_MULT
+	return m
 
 
 func move(input: SimInput) -> void:
@@ -119,14 +152,15 @@ func take_hit() -> bool:
 	return not alive
 
 
-## Orbe coletado: mesma cor sobe o nível; outra cor troca a arma e mantém o nível.
+## Orbe coletado: mesma cor sobe o nível; outra cor troca a arma e mantém o nível. A Ascensão (revisão 12) passa
+## para a arma nova e nunca é perdida por um orbe.
 func collect_orb(orb_weapon: StringName) -> bool:
 	if weapon_lock != &"":
 		orb_weapon = weapon_lock
 	if orb_weapon == weapon:
 		var before := level
-		level = mini(level + 1, max_level())
+		level = mini(level + 1, maxi(max_level(), level))
 		return level != before
 	weapon = orb_weapon
-	level = mini(level, max_level())
+	level = max_level() + 1 if ascended else mini(level, max_level())
 	return true
