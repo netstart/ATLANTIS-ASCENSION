@@ -15,8 +15,9 @@ extends Screen
 ## e as luzes que correm pela rota aberta (1.9) ficam numa camada aditiva leve à parte (_Beacon), que
 ## anda a 60 Hz sem refazer o mapa.
 
-const STRATUM := 760.0
-const STRATA := 11
+## Estratos da Carta: fonte única em AscensionChart (o Profundímetro da partida usa a mesma régua).
+const STRATUM := AscensionChart.STRATUM
+const STRATA := AscensionChart.STRATA
 const FACTORS: Array[float] = [0.1, 0.25, 0.5, 1.0, 1.35]
 const FRICTION := 4.0
 const HEADER := 52.0
@@ -36,8 +37,7 @@ const STRATUM_ALPHA: Array[float] = [0.35, 0.08, 0.12, 0.45, 0.55, 0.5, 0.55, 0.
 const STRATUM_MOODS: Array[StringName] = [&"hadal", &"default", &"calm", &"danger", &"lava", &"calm", &"ice",
 		&"sky", &"space", &"space", &"space"]
 const STRATUM_RUINS: Array[float] = [1.0, 1.0, 1.0, 0.7, 0.6, 0.8, 0.4, 0.0, 0.0, 0.0, 0.0]
-const STRATUM_KEYS: Array[String] = ["map.chapter10", "map.chapter1", "map.chapter2", "map.chapter3", "map.chapter4",
-		"map.chapter5", "map.chapter6", "map.chapter7", "map.chapter8", "map.chapter9", ""]
+const STRATUM_KEYS := AscensionChart.STRATUM_KEYS
 ## Rótulo curto do nó por tipo (o tipo também muda a cor do farol).
 const KIND_MARK := {&"miniboss": " ◆", &"boss": " ♛", &"secret": " ◎", &"route": ""}
 

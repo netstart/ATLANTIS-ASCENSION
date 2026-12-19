@@ -47,17 +47,12 @@ const OBJECTIVE_SECONDS := 5.0
 const PORTRAIT := 32.0
 ## Letras por segundo da máquina de escrever do rádio.
 const TYPE_RATE := 70.0
-const LIFE_ICON := 15.0
-const LIFE_MAX_ICONS := 6
 ## Salto de pontos que faz o placar pulsar (abates grandes, medalhas, bônus).
 const SCORE_PULSE := 500
 ## Degraus do anel do especial (redesenho só quando muda de degrau: ~a cada 30 quadros).
 const CHARGE_STEPS := 48
 ## Título do Poder III: segundos na tela (os níveis I e II usam o PowerChip).
 const SUPREME_BANNER_SECONDS := 1.1
-## Dicas da primeira missão (tutorial em jogo, plano mestre 7.5): passo da Sim e chave do texto.
-const HINTS: Array[Array] = [[60, "hint.move"], [420, "hint.graze"], [900, "hint.orbs"], [1500, "hint.special"],
-		[2100, "hint.tide"], [2700, "hint.marked"], [3300, "hint.capture"]]
 
 var layout := {}
 var safe := Rect2()
@@ -83,12 +78,8 @@ var _mult_on := false
 var _last_chain: int = 0
 var _mult_tween: Tween
 var _mult_boxes: Array[StyleBoxFlat] = []
-## Casco: ícones da nave (ou um ícone e "×N" quando passa de LIFE_MAX_ICONS).
-var _lives_box: HBoxContainer
-var _life_icons: Array[TextureRect] = []
-var _life_count: Label
-var _hull_shown: int = -1
-var _hull_max: int = -1
+## Casco: ícones da nave (ou um ícone e "×N").
+var _lives_box: HudLives
 var _side_panel: Panel
 var _weapon: Label
 var _weapon_pips: Control
@@ -159,7 +150,9 @@ var _frame_lines: Array[ColorRect] = []
 var _radio_left: float = 0.0
 var _dialogue: Dictionary = {}
 var _objective_left: float = 0.0
-var _hints: Array = []
+## Profundímetro (borda oposta aos botões) e a dica do tutorial (faixa pequena abaixo da entrada dos inimigos).
+var _depth: HudDepthGauge
+var _hint: HudHint
 var _refit_frames: int = 0
 
 
@@ -191,12 +184,16 @@ func _ready() -> void:
 	_side_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_side_panel.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.CYAN, 0.72))
 	add_child(_side_panel)
+	_depth = HudDepthGauge.new()
+	add_child(_depth)
 	_build_top()
 	_boss_root = HudBossBar.new()
 	_boss_root.reduced = _reduced
 	add_child(_boss_root)
 	_build_objective()
 	_build_radio()
+	_hint = HudHint.new()
+	add_child(_hint)
 	_build_banner()
 	_prompt = _label(UiTheme.HEADING_SIZE, UiTheme.GOLD, true)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -247,12 +244,9 @@ func _build_top() -> void:
 	_chain_bar = HudKit.ignore(ColorRect.new()) as ColorRect
 	_chain_bar.visible = false
 	add_child(_chain_bar)
-	_lives_box = HudKit.ignore(HBoxContainer.new()) as HBoxContainer
-	_lives_box.add_theme_constant_override("separation", 3)
+	_lives_box = HudLives.new()
+	_lives_box.reduced = _reduced
 	add_child(_lives_box)
-	_life_count = UiTheme.heading("", UiTheme.SMALL_SIZE, UiTheme.TEXT)
-	_life_count.visible = false
-	_lives_box.add_child(_life_count)
 	_pressure_track = HudKit.ignore(ColorRect.new()) as ColorRect
 	_pressure_track.color = Color(UiTheme.ABYSS, 0.75)
 	add_child(_pressure_track)
@@ -534,7 +528,8 @@ func setup_mission(sim: Sim) -> void:
 	_objective_panel.visible = true
 	_refit_panels()
 	_tutorial = bool(sim.mission.get("tutorial", false))
-	_hints = HINTS.duplicate() if _tutorial else []
+	_hint.start(_tutorial)
+	_depth.setup(sim, {}, 0)
 
 
 func show_offer(sim: Sim) -> void:
@@ -622,17 +617,37 @@ func apply_layout(p_layout: Dictionary, p_safe: Rect2) -> void:
 	_objective_panel.size = Vector2(field.size.x - 16.0, 0)
 	_objective_panel.reset_size()
 	_objective_panel.position = Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.18)
-	_tracker.place(field, _portrait_mode, String(Settings.get_value("handedness")) == "left", safe.position.y + 86.0)
 	_banner.place(field)
 	_prompt.position = Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.62)
 	_prompt.size = Vector2(field.size.x - 16.0, 0)
 	_place_boss(field)
+	_place_depth(field)
 	_place_radio()
 	if _pause_panel.visible:
 		set_paused(true)
 	if _offer_panel.visible:
 		_place_offer()
 	_refit_panels()
+
+
+## Profundímetro abaixo do placar, da pausa e da barra do chefe; o marcador do objetivo e a dica do tutorial ficam
+## para dentro da faixa dele (a dica também para dentro da pilha de botões).
+func _place_depth(field: Rect2) -> void:
+	var left := String(Settings.get_value("handedness")) == "left" and _portrait_mode
+	var top := _boss_root.bottom()
+	if _portrait_mode:
+		top = maxf(top, maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y))
+	_depth.place(field, top, _portrait_mode, left, safe)
+	var g := _depth.gutter()
+	var lane := field.grow_individual(-g if left else 0.0, 0.0, 0.0 if left else -g, 0.0)
+	_tracker.place(lane, _portrait_mode, left, safe.position.y + 86.0)
+	var stack := _btn + 6.0 if _portrait_mode else 8.0
+	_hint.place(field, lane.position.x + (4.0 if left else stack), lane.end.x - (stack if left else 4.0))
+
+
+## Profundímetro (o Game liga a memória "Quase lá" da missão; testes leem a régua).
+func depth_gauge() -> HudDepthGauge:
+	return _depth
 
 
 ## Placar, multiplicador, casco e pressão: faixa de cima em retrato; painel de vidro no desktop.
@@ -647,7 +662,7 @@ func _place_top() -> void:
 		_score.add_theme_font_size_override("font_size", UiTheme.scaled(UiTheme.HEADING_SIZE))
 		_score.position = hud.position + Vector2(4, 1)
 		var right := minf(_pause.position.x + _pause_face.position.x - 6.0, field.end.x - 4.0)
-		_lives_box.position = Vector2(right - lives_w, hud.position.y + floorf((hud.size.y - LIFE_ICON) * 0.5))
+		_lives_box.position = Vector2(right - lives_w, hud.position.y + floorf((hud.size.y - HudLives.ICON) * 0.5))
 		_mult_pill.reset_size()
 		_mult_pill.position = Vector2(_lives_box.position.x - 10.0 - _mult_pill.size.x, hud.position.y + 3.0)
 		_pressure_track.position = Vector2(hud.position.x + 4.0, hud.end.y - 3.0)
@@ -898,21 +913,21 @@ func refresh(sim: Sim, delta: float) -> void:
 	_sim = sim
 	_refresh_score(sim, delta)
 	_refresh_mult(sim)
-	_refresh_hull(sim)
+	if _lives_box.refresh(sim):
+		_place_top()
 	_refresh_weapon(sim)
 	_refresh_buttons(sim)
 	_refresh_stack(sim)
 	_power.refresh(sim, delta)
 	if _tutorial and not _power_hinted and _power.segments() >= 1:
 		_power_hinted = true
-		show_radio_text(tr("hint.power"), UiTheme.CYAN)
+		_hint.show_text(tr("hint.power"))
 	_objective_left -= delta
 	_objective_panel.visible = _objective_left > 0.0
 	_objective_panel.modulate.a = clampf(_objective_left, 0.0, 1.0)
 	_tracker.refresh(sim)
-	if not _hints.is_empty() and sim.frame >= int(_hints[0][0]):
-		show_radio_text(tr(String(_hints[0][1])), UiTheme.CYAN)
-		_hints.pop_front()
+	_hint.tick(sim.frame, delta)
+	_depth.refresh(sim, [_tracker, _power_name, _hint])
 	if _offer_panel.visible and sim.offer.is_empty():
 		hide_offer()
 	if _boss_root.refresh(sim, delta):
@@ -1005,53 +1020,6 @@ func _mult_break() -> void:
 	_mult_tween.tween_callback(func() -> void:
 		_mult_pill.visible = _mult_on
 		_mult_pill.modulate = Color.WHITE)
-
-
-func _refresh_hull(sim: Sim) -> void:
-	var hull := maxi(0, sim.player.hull)
-	var max_hull := maxi(1, sim.player.max_hull)
-	if max_hull != _hull_max:
-		_hull_max = max_hull
-		_rebuild_lives()
-		_hull_shown = -1
-	if hull == _hull_shown:
-		return
-	var lost := _hull_shown > hull
-	var gained := _hull_shown >= 0 and hull > _hull_shown
-	var before := _hull_shown
-	_hull_shown = hull
-	if _life_count.visible:
-		_life_count.text = "×%d" % hull
-		_life_count.add_theme_color_override("font_color", UiTheme.CORAL if hull <= 1 else UiTheme.TEXT)
-		return
-	for i: int in range(_life_icons.size()):
-		var icon := _life_icons[i]
-		var alive := i < hull
-		icon.modulate = Color.WHITE if alive else Color(0.35, 0.45, 0.6, 0.35)
-		if _reduced:
-			continue
-		if lost and i >= hull and i < before:
-			HudKit.flash_icon(icon, Color(2.0, 0.5, 0.6, 1.0), Color(0.35, 0.45, 0.6, 0.35))
-		elif gained and alive and i >= before:
-			HudKit.flash_icon(icon, Color(0.8, 2.0, 1.2, 1.0), Color.WHITE)
-	# Último casco: o ícone que sobra fica coral (perigo).
-	if hull == 1 and not _life_icons.is_empty():
-		_life_icons[0].modulate = Color(1.0, 0.55, 0.62)
-
-
-func _rebuild_lives() -> void:
-	for icon: TextureRect in _life_icons:
-		_lives_box.remove_child(icon)
-		icon.queue_free()
-	_life_icons.clear()
-	var n := _hull_max if _hull_max <= LIFE_MAX_ICONS else 1
-	for i: int in range(n):
-		var icon := HudKit.life_icon(HudKit.life_texture(_sim), LIFE_ICON)
-		_lives_box.add_child(icon)
-		_life_icons.append(icon)
-	_life_count.visible = _hull_max > LIFE_MAX_ICONS
-	_lives_box.move_child(_life_count, -1)
-	_place_top()
 
 
 func _refresh_weapon(sim: Sim) -> void:
@@ -1192,7 +1160,8 @@ func _refresh_radio(delta: float) -> void:
 
 ## Controles que precisam caber na área segura (testes de layout).
 func layout_controls() -> Array[Control]:
-	return [_score, _pause, _special, _bomb, _power, _turbo, _weapon, _tide, _power_name, _tracker.label]
+	return [_score, _pause, _special, _bomb, _power, _turbo, _weapon, _tide, _power_name, _depth.label, _depth.title,
+			_hint, _tracker.label]
 
 
 ## Botão PODER (o Game chama charged/empty; testes leem o nome em name_label).

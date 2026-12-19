@@ -322,6 +322,9 @@ func play_mission(mission: Dictionary, bot: bool = false, seed: int = -1, loadou
 	game.can_revive = not bot and run_mode in [&"", &"survival", &"abyss"]
 	if not bot and bool(Settings.get_value("ghost")) and run_mode in [&"", &"practice"]:
 		game.ghost = Replay.load_key(Replay.key_for(String(mission.get("id", "")), ""))
+	# Traços "Quase lá" do Profundímetro: por missão e modo; nunca no replay, no bot nem na convidada do coop LAN.
+	if not bot and _pending_replay == null and (run_mode != &"coop_lan" or lan.is_host) and AscentRecord.tracks(mission):
+		game.ascent_key = AscentRecord.key(String(mission.get("id", "")), String(run_mode))
 	if _pending_replay != null:
 		game.playback = _pending_replay
 		_pending_replay = null
@@ -333,6 +336,7 @@ func play_mission(mission: Dictionary, bot: bool = false, seed: int = -1, loadou
 func _on_mission_finished(result: Dictionary) -> void:
 	var mission_id := StringName(String(result.get("mission", "")))
 	var recording := game.recording
+	var ascent_key := game.ascent_key
 	game.queue_free()
 	game = null
 	_layer.visible = true
@@ -354,6 +358,9 @@ func _on_mission_finished(result: Dictionary) -> void:
 		run_mode = &""
 		go(back_to)
 		return
+	# Antes da fila da corrida: no Arcade e na Segunda Maré a vitória no meio da corrida também grava.
+	AscentRecord.record(SaveManager.data, ascent_key, float(result.get("progress", 0.0)),
+			bool(result.get("cleared", false)))
 	run_score += int(result.get("score", 0))
 	if run_mode not in [&"", &"practice"] and bool(result.get("cleared", false)) and not run_queue.is_empty():
 		if run_mode == &"coop_lan" and lan.state != LanSession.State.PLAYING:

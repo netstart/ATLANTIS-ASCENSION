@@ -836,3 +836,13 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   (`tools/gen_rescue_pod.py`, `assets/art/hd/pickups/rescue_pod.png`, 4 quadros) com cúpula de vidro, atlante acenando,
   aro dourado, aletas e farol vermelho; no jogo (`scripts/view/rescue_pod_art.gd`) balança, pisca o farol e solta dois
   anéis ciano. Cerca de 19 × 31 na tela; coleta, raio e pontos iguais.
+- ✅ `1.39.0` Ver a subida (plano `.ai/09-plano-sensacao-de-progresso.md`, Pilares A e B1). Profundímetro
+  (`scripts/ui/hud_depth_gauge.gd`): trilho de 3 unidades do lado oposto aos botões (painel lateral no PC), marcador que
+  sobe com `Sim.progress()`, marcos de elite, chefe, clima, cápsula e fim (chefe só conta vencido), sonar ao passar, e
+  altura e estrato lidos da Carta (`scripts/core/ascension_chart.gd`, agora a fonte única também do mapa). "Quase lá"
+  no medidor (`scripts/core/ascent_record.gd`, save versão 3 com `ascent` por missão e modo): traço coral na última
+  morte, dourado no recorde e carimbo "Novo trecho!" ao passar o coral; Abismo Infinito mostra contador de
+  profundidade. Cenário sobe junto (`OceanBackdrop.progress`, uniform `lift`): fundo e neblina clareiam até 25% sem
+  passar do teto `lit`, raios e cáusticas crescem, neve marinha vira bolhas; contraste das balas testado em 0, 0,5 e 1.
+  Dica do tutorial menor, no meio do campo (≤ 8%). Testes: `tests/ascent_tests.gd`, `tests/ascent_view_tests.gd`,
+  `flow_tests` e `layout_tests`. A Sim não muda (mesmo hash).

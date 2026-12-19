@@ -348,6 +348,7 @@ hud.capsule_combo,Resgate x%d!,Rescue x%d!,¡Rescate x%d!,Rettung x%d!,Sauvetage
 hud.capture,Capturado! Ele voa com você,Captured! It flies with you,¡Capturado! Vuela contigo,Gekapert! Er fliegt mit dir,Capturé ! Il vole avec vous,Захвачен! Летит с тобой,Tertangkap! Ia terbang bersamamu,捕獲！ 味方として飛ぶ,포획! 함께 비행합니다,捕獲！牠與你同飛,捕获！它与你同飞
 hud.current,CORRENTE!,CURRENT!,¡CORRIENTE!,STRÖMUNG!,COURANT !,ТЕЧЕНИЕ!,ARUS!,海流！,해류!,洋流！,洋流！
 hud.depth,Profundidade %d,Depth %d,Profundidad %d,Tiefe %d,Profondeur %d,Глубина %d,Kedalaman %d,深度 %d,깊이 %d,深度 %d,深度 %d
+hud.depth_best,Recorde %d,Best %d,Récord %d,Rekord %d,Record %d,Рекорд %d,Rekor %d,最高 %d,최고 %d,最佳 %d,最佳 %d
 hud.duel,TOQUE RÁPIDO!,TAP FAST!,¡TOCA RÁPIDO!,SCHNELL TIPPEN!,TAPEZ VITE !,ЖМИ БЫСТРЕЕ!,KETUK CEPAT!,連打！,연타!,快速點擊！,快速点击！
 hud.give_up,Encerrar,End run,Terminar,Beenden,Terminer,Завершить,Akhiri,終了,종료,結束,结束
 hud.glyph,Glifo %d de %d,Glyph %d of %d,Glifo %d de %d,Glyphe %d von %d,Glyphe %d sur %d,Глиф %d из %d,Glif %d dari %d,グリフ %d / %d,글리프 %d / %d,符文 %d / %d,符文 %d / %d
@@ -355,6 +356,7 @@ hud.glyph_reset,Ordem errada. Os glifos se apagaram.,Wrong order. The glyphs wen
 hud.gravity_breach,GRAVITY BREACH!,GRAVITY BREACH!,¡GRAVITY BREACH!,GRAVITY BREACH!,GRAVITY BREACH !,ГРАВИПРОРЫВ!,GRAVITY BREACH!,グラビティ・ブリーチ！,중력 붕괴!,重力裂變！,重力裂变！
 hud.log_found,Registro da Halcyon recuperado.,Halcyon log recovered.,Registro de la Halcyon recuperado.,Halcyon-Logbuch geborgen.,Journal de la Halcyon récupéré.,Запись «Халкиона» получена.,Catatan Halcyon ditemukan.,ハルシオンの記録を回収。,할시온의 기록 회수.,已回收翠鳥號日誌。,已回收翠鸟号日志。
 hud.module_title,Escolha um módulo,Choose a module,Elige un módulo,Wähle ein Modul,Choisis un module,Выбери модуль,Pilih modul,モジュールを選べ,모듈을 고르세요,選擇一個模組,选择一个模块
+hud.new_stretch,Novo trecho!,New stretch!,¡Nuevo tramo!,Neuer Abschnitt!,Nouveau tronçon !,Новый участок!,Bagian baru!,新たな区間！,새 구간!,新路段！,新路段！
 hud.ocean_shift,A MARÉ ESTÁ MUDANDO,THE TIDE IS TURNING,LA MAREA CAMBIA,DIE GEZEITEN WENDEN SICH,LA MARÉE TOURNE,ПРИЛИВ МЕНЯЕТСЯ,ARUS BERUBAH,潮が変わる,조류가 바뀐다,潮汐正在改變,潮汐正在改变
 hud.paused,Pausa,Paused,Pausa,Pause,Pause,Пауза,Jeda,ポーズ,일시정지,暫停,暂停
 hud.power,PODER,POWER,PODER,KRAFT,POUVOIR,СИЛА,KUASA,奥義,권능,奧義,奥义

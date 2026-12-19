@@ -38,6 +38,8 @@ extends Node
 ## --mission=c5m3s --beam-boss=sky_leviathan --beam-phase=storm.
 ## Secundária (SecondaryFire, revisão 10): `--secondary=missiles:5` (ou drones:N) voa com essa secundária presa no
 ## nível N da fase (1 a 5) durante toda a partida, para ver mísseis, ogivas e drones de cada nível.
+## Profundímetro (1.39): `--ascent=0.35,0.6` voa com os traços "Quase lá" da missão (coral na última derrota, dourado
+## no melhor progresso), como se o perfil já os tivesse.
 
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
 const DeviceWindow := preload("res://tests/device_window.gd")
@@ -114,6 +116,8 @@ var _beam_phase := ""
 var _obj_taken: Dictionary = {}
 var _obj_end_frame: int = -1
 var _obj_results: int = 0
+## Traços "Quase lá" do Profundímetro (--ascent=última,melhor).
+var _ascent: Dictionary = {}
 
 
 func _ready() -> void:
@@ -177,6 +181,9 @@ func _ready() -> void:
 			_beam_boss = arg.trim_prefix("--beam-boss=")
 		elif arg == "--left":
 			Settings.set_value("handedness", "left")
+		elif arg.begins_with("--ascent="):
+			var marks := arg.trim_prefix("--ascent=").split(",")
+			_ascent = {"last_death": float(marks[0]), "best": float(marks[1]) if marks.size() > 1 else -1.0}
 	_gallery = _hitboxes and _shots.is_empty()
 	if _shots.is_empty():
 		_shots = [6.0, 30.0, 52.0, 70.0, 110.0, 150.0]
@@ -212,6 +219,7 @@ func _ready() -> void:
 		load["cosmetic"] = _paint
 	_game.configure(_mission, load, 7, true)
 	_game.screen = _view
+	_game.ascent_memory = _ascent
 	add_child(_game)
 	if _turbo:
 		_game.hud().set_turbo(true, 1.5)

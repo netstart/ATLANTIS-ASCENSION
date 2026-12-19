@@ -33,6 +33,7 @@ const RankingViewTests := preload("res://tests/ranking_view_tests.gd")
 const LanScreenTests := preload("res://tests/lan_screen_tests.gd")
 const ScriptGate := preload("res://tests/script_gate.gd")
 const DeathViewTests := preload("res://tests/death_view_tests.gd")
+const AscentViewTests := preload("res://tests/ascent_view_tests.gd")
 
 var _count: int = 0
 var _failures: int = 0
@@ -123,6 +124,8 @@ func _ready() -> void:
 		await WeatherViewTests.new().run_view(self, _check)
 		await FocusNavTests.new().run(self, _check)
 		await ScreenBuildTests.new().run(self, _check)})
+	units.append({"name": "Profundímetro", "weight": 2.0, "run": func() -> void:
+		await AscentViewTests.new().run_view(self, _check)})
 	units.append({"name": "Menus de comando (regras)", "weight": 0.5, "run": func() -> void:
 		CommandTests.new().run(_check)
 		CampaignTests.new().run(_check)

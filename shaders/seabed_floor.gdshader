@@ -42,6 +42,9 @@ uniform float weather_caustics = 1.0;
 uniform float weather_rays = 1.0;
 uniform float weather_flash = 0.0;
 uniform vec2 weather_flash_pos = vec2(150.0, 200.0);
+// Subida dentro da fase (OceanBackdrop.progress, 0 a 1, já suavizado): a neblina recua, a neve marinha do
+// abismo rareia, as nuvens se abrem e as estrelas ficam mais nítidas. Em 0 o desenho é o de antes.
+uniform float lift : hint_range(0.0, 1.0) = 0.0;
 
 // Fendas: frequência do ruído (alongadas no sentido da rolagem) e limiar da borda.
 const vec2 TRENCH_FREQ = vec2(0.016, 0.0052);
@@ -218,7 +221,7 @@ float circuit(vec2 t, out float glow) {
 float clouds(vec2 t) {
 	float c = vnoise(t * 0.011) * 0.6 + vnoise(t * 0.03 + 4.0) * 0.4;
 	float lit = c - (vnoise((t + vec2(-5.0, -7.0)) * 0.011) * 0.6 + vnoise((t + vec2(-5.0, -7.0)) * 0.03 + 4.0) * 0.4);
-	float tone = smoothstep(0.38, 0.72, c);
+	float tone = smoothstep(0.38 + 0.1 * lift, 0.72 + 0.04 * lift, c);
 	tone += clamp(lit * 4.0, -0.25, 0.25);
 	return floor(clamp(tone, 0.0, 1.0) * 4.0) / 4.0;
 }
@@ -280,7 +283,7 @@ void fragment() {
 				deep_col = mix(fog.rgb, floor_dark.rgb, qf.x < x0 + 2.0 ? 0.75 : 0.45);
 			}
 			// Neve marinha do abismo, a 0,1x.
-			if (hash12(floor((px + vec2(cam_x * 0.1, -scroll * 0.1)) / 2.0)) > 0.985) {
+			if (hash12(floor((px + vec2(cam_x * 0.1, -scroll * 0.1)) / 2.0)) > 0.985 + 0.009 * lift) {
 				deep_col = mix(deep_col, foam.rgb, 0.18);
 			}
 			if (pattern == 3) {
@@ -323,13 +326,13 @@ void fragment() {
 			float sp = 0.1 + 0.25 * float(k);
 			vec2 sc = floor((px + vec2(cam_x * sp, -scroll * sp)) / (2.0 + float(k)));
 			if (hash12(sc + float(k) * 13.0) > 0.992) {
-				col = mix(col, foam.rgb, 0.35 + 0.25 * float(k));
+				col = mix(col, foam.rgb, 0.35 + 0.25 * float(k) + 0.15 * lift);
 			}
 		}
 		depth = 0.0;
 	}
 	// Neblina por profundidade: azul-petróleo no meio, abismo ao longe.
-	float fog_amount = depth * (0.82 - 0.35 * emerge);
+	float fog_amount = depth * (0.82 - 0.35 * emerge) * (1.0 - 0.3 * lift);
 	vec3 fog_col = mix(fog.rgb, abyss.rgb, clamp(depth * 1.3 - 0.2, 0.0, 1.0));
 	col = mix(col, fog_col, fog_amount);
 	// Raios de luz da superfície: faixas diagonais lentas, mais visíveis na água funda.

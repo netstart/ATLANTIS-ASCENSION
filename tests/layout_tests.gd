@@ -98,6 +98,7 @@ func run_hud_case(host: Node, check: Callable, c: Dictionary) -> void:
 		check_stack(game.hud(), layout, false, check, tag)
 		check.call(Playfield.hud_coverage(layout) <= 0.06, "%s: HUD cobre ≤ 6%% do campo" % tag)
 		check_screen_controls(game.hud().layout_controls(), hsafe, check, tag)
+		check_depth(game, hsafe, check, tag)
 		# PODER com a Corrente cheia: o nome do poder aparece e também cabe, nas duas mãos.
 		game.sim.player.power_charge = Powers.SEGMENTS
 		game.hud().refresh(game.sim, 0.5)
@@ -107,6 +108,7 @@ func run_hud_case(host: Node, check: Callable, c: Dictionary) -> void:
 		game.relayout_for(view)
 		check_screen_controls(game.hud().layout_controls(), hsafe, check, tag + " poder canhoto")
 		check_stack(game.hud(), layout, true, check, tag + " canhoto")
+		check_depth(game, hsafe, check, tag + " canhoto")
 		# Vaga do Turbo ocupada (a compra é do outro teste): ainda cabe e não encosta em nada.
 		game.hud().set_turbo(true, 1.5)
 		check_screen_controls(game.hud().layout_controls(), hsafe, check, tag + " turbo canhoto")
@@ -205,6 +207,46 @@ static func check_stack(hud: GameHud, layout: Dictionary, left_handed: bool, che
 	check.call(not hud.touches_button(field.get_center()), "%s: toque no meio do campo move a nave" % tag)
 	check.call(not hud.touches_button(Vector2(stack.get_center().x, field.end.y - 20.0)),
 			"%s: toque no canto de baixo move a nave" % tag)
+
+
+## Profundímetro (1.39): em retrato, trilho de até 3 unidades do HUD na borda oposta aos botões e abaixo do HUD de
+## cima; no PC, no painel da esquerda. Com a nave no começo, no meio e no fim da fase, e com a dica do tutorial mais
+## longa do idioma (≤ 8% do campo), tudo cabe na área segura sem encostar em nada.
+static func check_depth(game: Game, hsafe: Rect2, check: Callable, tag: String) -> void:
+	var hud := game.hud()
+	var gauge := hud.depth_gauge()
+	var field: Rect2 = hud.layout["field"]
+	var rail := gauge.rail_rect()
+	if hud.size.y >= hud.size.x:
+		var left := String(Settings.get_value("handedness")) == "left"
+		check.call(rail.size.x <= 3.0 and field.encloses(rail) and gauge.on_right() != left
+				and rail.position.y >= (hud.layout["hud"] as Rect2).end.y,
+				"%s: Profundímetro fino (≤ 3 unidades do HUD) na borda oposta aos botões, abaixo do placar (%s)" % [tag, rail])
+	else:
+		check.call(gauge.in_panel() and rail.end.x <= field.position.x and rail.position.x >= hsafe.position.x,
+				"%s: Profundímetro no painel da esquerda (%s)" % [tag, rail])
+	var length := float(game.sim.mission["length_s"]) * 60.0
+	# Com traços "Quase lá": o carimbo "Novo trecho!" (o texto novo mais longo) também cabe, ao lado da nave.
+	gauge.setup(game.sim, {"last_death": 0.3, "best": 0.6}, 0)
+	for p: float in [0.0, 0.5, 1.0]:
+		game.sim.stage.frame = floori(p * length)
+		hud.refresh(game.sim, 0.0)
+		var controls := hud.layout_controls()
+		if gauge.stamp_label().visible:
+			gauge.stamp_label().scale = Vector2.ONE  # o fim do "bater" do carimbo (o tamanho em que ele assenta)
+			controls.append(gauge.stamp_label())
+		check_screen_controls(controls, hsafe, check, "%s Profundímetro em %d%%" % [tag, roundi(p * 100.0)])
+	check.call(gauge.stamped(), "%s: passou do traço coral" % tag)
+	gauge.stamp_label().visible = false
+	game.sim.stage.frame = 0
+	var hint := hud.get("_hint") as HudHint
+	hint.show_text(TranslationServer.translate("hint.power"))
+	hud.refresh(game.sim, 0.0)
+	var r := hint.get_global_rect()
+	check.call(r.get_area() <= field.get_area() * HudHint.MAX_COVER and hint.label.get_line_count() <= 2,
+			"%s: dica do tutorial em até 2 linhas e ≤ 8%% do campo (%s)" % [tag, r])
+	check_screen_controls(hud.layout_controls(), hsafe, check, tag + " dica")
+	hint.visible = false
 
 
 ## O teste roda numa janela pequena (headless): a raiz das telas recebe o tamanho lógico do aparelho.

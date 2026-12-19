@@ -2,7 +2,7 @@ extends RefCounted
 ## Fluxo de ponta a ponta no Godot (docs/policies/testes.md, E2E): título → hub → prólogo → mapa →
 ## missão jogada pelo bot até o fim → resultado gravado no save → Tentar de novo → sair pela pausa →
 ## oficina do hangar (subir nível) → naves → opções → diário. Também confere o contraste das balas
-## inimigas contra a água de todos os cenários (≥ 4,5:1).
+## inimigas contra a água de todos os cenários (≥ 4,5:1), no começo, no meio e no fim da subida da fase.
 ## Chamado por tests/integration_tests.gd.
 
 const LayoutTests := preload("res://tests/layout_tests.gd")
@@ -11,6 +11,7 @@ const DeviceProfiles := preload("res://tests/device_profiles.gd")
 
 func run(host: Node, check: Callable) -> void:
 	_contrast(check)
+	_ascent(check)
 	for i: int in range(HangarStage.FACTORS.size() - 1):
 		check.call(HangarStage.FACTORS[i] < HangarStage.FACTORS[i + 1], "Parallax: camadas do hub em ordem de profundidade")
 	for i: int in range(MapScreen.FACTORS.size() - 1):
@@ -186,15 +187,38 @@ func _contrast(check: Callable) -> void:
 		var img := tex.get_image()
 		var c := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
 		var waters: Array[Color] = []
+		# A subida da fase (OceanBackdrop.tones) clareia o abismo e a neblina: confere o começo, o meio e o fim.
 		for palette: Dictionary in OceanBackdrop.PALETTES.values():
-			for key: String in ["deep", "mid", "shoal", "lit"]:
-				waters.append(palette[key])
+			for p: float in [0.0, 0.5, 1.0]:
+				var tones := OceanBackdrop.tones(palette, p)
+				waters.append_array([tones["deep"], tones["mid"]])
+			waters.append_array([palette["shoal"], palette["lit"]])
 		for palette: String in ["off"] + BulletRenderer.COLORBLIND.keys():
 			var tint: Color = (BulletRenderer.COLORBLIND.get(palette, {}) as Dictionary).get(k["id"], Color(1, 1, 1))
 			for water: Color in waters:
 				var ratio := contrast(c * tint, water)
 				check.call(ratio >= 4.5, "Leitura: %s (%s) sobre a água %s com contraste %.1f:1" % [k["id"], palette,
 						water.to_html(false), ratio])
+
+
+## Subida da fase: em qualquer progresso o abismo e a neblina ficam abaixo do teto `lit` (a regra dura do
+## contraste) e o fim da fase é mesmo mais claro que o começo.
+func _ascent(check: Callable) -> void:
+	for kind: StringName in OceanBackdrop.PALETTES:
+		var palette: Dictionary = OceanBackdrop.PALETTES[kind]
+		var cap := _luminance(palette["lit"])
+		for p: float in [0.0, 0.5, 1.0]:
+			var tones := OceanBackdrop.tones(palette, p)
+			for key: String in ["deep", "mid"]:
+				var l := _luminance(tones[key])
+				check.call(l <= cap + 1e-6, "Subida: %s de %s em %.1f com luminância %.4f até o teto %.4f" % [key, kind,
+						p, l, cap])
+		var start := OceanBackdrop.tones(palette, 0.0)
+		var end := OceanBackdrop.tones(palette, 1.0)
+		check.call(start["deep"] == palette["deep"] and start["mid"] == palette["mid"],
+				"Subida: %s em 0 é a paleta de antes" % kind)
+		check.call(_luminance(end["mid"]) > _luminance(start["mid"]) and _luminance(end["deep"]) > _luminance(start["deep"]),
+				"Subida: %s clareia no fim da fase" % kind)
 
 
 static func contrast(a: Color, b: Color) -> float:

@@ -13,7 +13,7 @@ const BACKUP_PATH := "user://save.bak"
 const TEMP_PATH := "user://save.tmp"
 ## Arquivos dos testes (use_test_files): o save do jogador nunca é tocado.
 const TEST_PATHS := ["user://test_save.json", "user://test_save.bak", "user://test_save.tmp"]
-const VERSION := 2
+const VERSION := 3
 ## Moedas do jogo (plano mestre 4.9). Pérolas de Maré só compram cosméticos.
 const CURRENCIES: Array[String] = ["credits", "orichalcum", "pearls"]
 
@@ -55,6 +55,8 @@ static func default_profile() -> Dictionary:
 		"launches": 0,
 		# Avisos dos menus (Notices): aeronaves que o jogador já viu na coleção (as outras abertas acendem "!").
 		"seen": {"ships": ["falcon"]},
+		# Profundímetro (AscentRecord): melhor progresso e o da última derrota por missão e modo.
+		"ascent": {},
 	}
 
 
@@ -81,6 +83,7 @@ func load_profile() -> void:
 
 ## Leva saves antigos para a versão atual e completa campos que faltam (idempotente).
 ## v1 -> v2: lista de missões secretas abertas e "Créditos" do hangar por nave (níveis já existiam).
+## v2 -> v3: "ascent" (traços "Quase lá" do Profundímetro), vazio nos saves antigos.
 static func migrate(old: Dictionary) -> Dictionary:
 	_fill_missing(old, default_profile())
 	# "consent" (1.17-1.18.0) nunca foi lido: a escolha de consentimento é guardada pelo próprio UMP do Google.

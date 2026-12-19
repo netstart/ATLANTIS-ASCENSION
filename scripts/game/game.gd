@@ -47,6 +47,10 @@ var recording: Replay
 var playback: Replay
 ## Fantasma do Abismo: o recorde voando junto, numa segunda Sim com a entrada gravada.
 var ghost: Replay
+## Profundímetro: chave "Quase lá" da missão no modo (AscentRecord; o App a liga só quando a partida grava) e,
+## se não vazia, a memória já lida (capturas e testes passam a dela).
+var ascent_key: String = ""
+var ascent_memory: Dictionary = {}
 ## Carga do hangar (Economy.loadout) ou só o id da aeronave.
 var loadout: Variant = &"falcon"
 var seed_value: int = 7
@@ -200,6 +204,8 @@ func _ready() -> void:
 	_hud.revive_chosen.connect(_on_revive_choice)
 	_hud.blessing_chosen.connect(func(index: int) -> void: _choice = index)
 	_hud.setup_mission(sim)
+	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
+			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
 	if lan != null:
 		_setup_lan()
 	get_viewport().size_changed.connect(relayout)
@@ -616,6 +622,10 @@ func _process(delta: float) -> void:
 	_world.touching = not _touch_ids.is_empty() or Input.is_action_pressed(&"precise")
 	# Câmera 2,5D: o chão acompanha a nave na horizontal (só visual; a Sim não lê nada daqui).
 	var cam_tilt := Vector2(clampf(_my_ship().pos.x / Playfield.FIELD.x * 2.0 - 1.0, -1.0, 1.0), 0.0)
+	# A fase é uma subida: o cenário clareia com o progresso (só leitura). O Abismo Infinito não tem fim:
+	# sobe e desce a cada 5 profundidades (onda triangular, sem saltos).
+	_backdrop.progress = pingpong(float(maxi(0, sim.abyss_depth - 1)) / 5.0, 1.0) \
+			if bool(sim.mission.get("abyss", false)) else sim.progress()
 	_backdrop.apply(sim.scroll, _emerge, cam_tilt, bool(Settings.get_value("reduce_motion")))
 	_backdrop.set_drift((sim.gravity if sim.drift_frames > 0 else Vector2.ZERO) + sim.weather.wind)
 	_weather.refresh(delta)

@@ -11,8 +11,14 @@ extends Node2D
 ##   2 partículas do capítulo (chuva, brasas, neve, vento, estrelas, faíscas)
 ##   3 primeiro plano 1,5x sobre o campo: algas e bolhas só nas bordas, opacidade ≤ 0,35
 ## Tudo é função da rolagem da Sim (só leitura) e da posição da nave (câmera), nada volta à partida.
-## O brilho de todo o cenário fica abaixo da luminância da cor `lit` de cada paleta: as balas inimigas
-## mantêm contraste ≥ 4,5:1 (tests/flow_tests.gd). Só retângulos por quadro, nenhum polígono.
+## A fase é uma subida (.ai/09-plano-sensacao-de-progresso.md, Pilar B1): `progress` (0 a 1, lido de
+## Sim.progress, só leitura) clareia o abismo e a neblina até ~25% rumo a `lit` (um toque de `foam` no
+## matiz), aumenta raios de luz e cáusticas, faz a neblina recuar, rareia a neve marinha e engrossa as
+## bolhas que sobem; sem água, as nuvens se abrem e as estrelas ficam mais nítidas. O valor mostrado anda
+## no máximo LIFT_RATE por segundo (o salto do chefe final vira transição) e em 0 o desenho é o de antes.
+## O brilho de todo o cenário fica abaixo da luminância da cor `lit` de cada paleta, em qualquer progresso:
+## as balas inimigas mantêm contraste ≥ 4,5:1 (tests/flow_tests.gd confere 0, 0,5 e 1). Só retângulos por
+## quadro, nenhum polígono; a subida só troca cores e uniforms.
 
 const TILE := 96.0
 const FOREGROUND_FACTOR := 1.5
@@ -61,16 +67,28 @@ const PALETTES := {
 			"pattern": 5, "base_emerge": 0.0, "caustics": 0.0, "rays": 0.0, "trench": 0.0, "bubbles": false,
 			"particles": &"sparks", "floor": &"none"},
 }
-## Partículas de primeiro plano: cor, comprimento do risco, velocidade (x rolagem), inclinação, passo.
+## Partículas de primeiro plano: cor, comprimento do risco, velocidade (x rolagem), inclinação, passo e
+## `lift`, quanto o alfa muda no fim da fase (progress 1): a neve marinha luminosa da fossa e as brasas
+## somem aos poucos, o vento rareia com as nuvens abertas e as estrelas ficam mais nítidas.
 const PARTICLES := {
 	&"rain": {"color": Color(0.75, 0.85, 1.0, 0.22), "length": 4, "speed": 3.0, "slant": 0.35, "step": 17.0},
-	&"embers": {"color": Color(1.0, 0.6, 0.2, 0.45), "length": 1, "speed": -1.2, "slant": 0.1, "step": 29.0},
+	&"embers": {"color": Color(1.0, 0.6, 0.2, 0.45), "length": 1, "speed": -1.2, "slant": 0.1, "step": 29.0,
+			"lift": -0.3},
 	&"snow": {"color": Color(1.0, 1.0, 1.0, 0.4), "length": 1, "speed": 0.7, "slant": 0.25, "step": 21.0},
-	&"wind": {"color": Color(1.0, 1.0, 1.0, 0.1), "length": 8, "speed": 4.0, "slant": 0.0, "step": 31.0},
-	&"stars": {"color": Color(1.0, 1.0, 1.0, 0.5), "length": 1, "speed": 0.25, "slant": 0.0, "step": 19.0},
-	&"glow": {"color": Color(0.45, 1.0, 0.85, 0.4), "length": 1, "speed": -0.5, "slant": 0.05, "step": 27.0},
+	&"wind": {"color": Color(1.0, 1.0, 1.0, 0.1), "length": 8, "speed": 4.0, "slant": 0.0, "step": 31.0, "lift": -0.4},
+	&"stars": {"color": Color(1.0, 1.0, 1.0, 0.5), "length": 1, "speed": 0.25, "slant": 0.0, "step": 19.0, "lift": 0.3},
+	&"glow": {"color": Color(0.45, 1.0, 0.85, 0.4), "length": 1, "speed": -0.5, "slant": 0.05, "step": 27.0,
+			"lift": -0.5},
 	&"sparks": {"color": Color(1.0, 0.6, 0.7, 0.35), "length": 2, "speed": 1.5, "slant": -0.2, "step": 23.0},
 }
+## Subida da fase (progress 1): quanto `deep` e `mid` andam rumo a `lit`, o toque de `foam` no matiz de `mid`,
+## o ganho dos raios e das cáusticas, e a velocidade máxima do valor mostrado (fração por segundo).
+const LIFT_DEEP := 0.25
+const LIFT_MID := 0.22
+const LIFT_FOAM := 0.03
+const LIFT_RAYS := 1.0
+const LIFT_CAUSTICS := 0.6
+const LIFT_RATE := 0.4
 
 var view_size := Vector2(305, 678)
 ## Campo de jogo na tela (Playfield.layout); sem ele, um campo centrado na vista.
@@ -87,6 +105,10 @@ var foreground_on_top: bool = false
 ## Partículas próprias do cenário (chuva, neve...). A partida desliga quando o clima já cai do céu
 ## (WeatherView): duas chuvas ao mesmo tempo nunca.
 var particles_on: bool = true
+## Quanto da fase já passou (0 a 1), lido da Sim antes de `apply` (só leitura; a história deixa em 0).
+var progress: float = 0.0:
+	set(value):
+		progress = clampf(value, 0.0, 1.0)
 
 var _floor: ColorRect
 var _material: ShaderMaterial
@@ -95,6 +117,10 @@ var _front: ForegroundLayer
 var _rain: ParticleLayer
 var _drift_offset := Vector2.ZERO
 var _cam_x: float = 0.0
+## Progresso mostrado (anda até `progress` no máximo LIFT_RATE por segundo) e o último enviado ao shader.
+var _lift: float = 0.0
+var _lift_sent: float = 0.0
+var _lift_started: bool = false
 
 
 func _ready() -> void:
@@ -115,8 +141,6 @@ func _ready() -> void:
 	_front.z_index = 1 if foreground_on_top else 0
 	add_child(_front)
 	var m := _material
-	m.set_shader_parameter("abyss", palette["deep"])
-	m.set_shader_parameter("fog", palette["mid"])
 	m.set_shader_parameter("floor_dark", palette["shoal"])
 	m.set_shader_parameter("floor_lit", palette["lit"])
 	m.set_shader_parameter("foam", palette["foam"])
@@ -124,18 +148,32 @@ func _ready() -> void:
 	m.set_shader_parameter("pattern", int(palette["pattern"]))
 	m.set_shader_parameter("tile", float(palette.get("tile", 16.0)))
 	m.set_shader_parameter("rocks", float(palette.get("rocks", 0.2)))
-	m.set_shader_parameter("caustics", float(palette.get("caustics", 1.0)))
-	m.set_shader_parameter("rays", float(palette.get("rays", 1.0)))
 	m.set_shader_parameter("dots", float(palette.get("dots", 0.0)))
 	m.set_shader_parameter("trench", float(palette.get("trench", 1.0)))
 	m.set_shader_parameter("persp", ParallaxRig.FLOOR_PERSP)
 	# Teto de brilho com 4% de folga para a quantização de cor do shader.
 	m.set_shader_parameter("luma_cap", luminance(palette["lit"]) * 0.96)
+	_send_lift(palette)
 	set_view(view_size)
 
 
 static func palette_of(p_kind: StringName) -> Dictionary:
 	return PALETTES.get(p_kind, PALETTES[&"ocean"])
+
+
+## Cores e ganhos do cenário em `p` (0 a 1) da fase: `deep` e `mid` clareados rumo a `lit` e presos ao teto
+## de brilho (luminância de `lit` com a folga do shader), `caustics` e `rays` já multiplicados. Em 0, a paleta.
+static func tones(palette: Dictionary, p: float) -> Dictionary:
+	var u := clampf(p, 0.0, 1.0)
+	var cap := luminance(palette["lit"]) * 0.96
+	var lit: Color = palette["lit"]
+	var deep: Color = palette["deep"]
+	var mid: Color = palette["mid"]
+	if u > 0.0:
+		deep = capped(deep.lerp(lit, LIFT_DEEP * u), cap)
+		mid = capped(mid.lerp(lit, LIFT_MID * u).lerp(palette["foam"], LIFT_FOAM * u), cap)
+	return {"deep": deep, "mid": mid, "caustics": float(palette.get("caustics", 1.0)) * (1.0 + LIFT_CAUSTICS * u),
+			"rays": float(palette.get("rays", 1.0)) * (1.0 + LIFT_RAYS * u)}
 
 
 ## Luminância relativa WCAG 2 (a mesma de tests/flow_tests.gd).
@@ -216,6 +254,14 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_drift_offset += drift * 0.02
 	tilt = Vector2.ZERO if reduce_motion else p_tilt.limit_length(1.0)
 	_cam_x = lerpf(_cam_x, tilt.x * ParallaxRig.CAM_SHIFT * Playfield.FIELD.x, CAM_EASE)
+	# Subida: o primeiro quadro já mostra o progresso atual; depois anda devagar (sem saltos).
+	if _lift_started:
+		_lift = move_toward(_lift, progress, LIFT_RATE * get_process_delta_time())
+	else:
+		_lift = progress
+		_lift_started = true
+	if absf(_lift - _lift_sent) > 1.0 / 512.0 or (_lift != _lift_sent and (_lift == 0.0 or _lift == 1.0)):
+		_send_lift(palette)
 	# A precisão dos padrões do shader cai com números grandes: a rolagem volta a cada 32768 unidades.
 	_material.set_shader_parameter("scroll", fposmod(scroll, 32768.0))
 	_material.set_shader_parameter("emerge", emerge)
@@ -228,6 +274,7 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_pillars.cam_x = _cam_x
 		_pillars.field = field
 		_pillars.view_size = view_size
+		_pillars.lift = _lift
 		_pillars.queue_redraw()
 	_front.visible = detail >= 1
 	if _front.visible:
@@ -237,6 +284,8 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_front.view_size = view_size
 		_front.bubbles = detail >= 2 and bool(palette.get("bubbles", true))
 		_front.reduce_motion = reduce_motion
+		# Mais bolhas subindo perto da superfície; com movimento reduzido, nenhum movimento a mais.
+		_front.bubble_extra = 0.0 if reduce_motion else _lift
 		_front.queue_redraw()
 	var kind_p := StringName(String(palette.get("particles", "")))
 	_rain.visible = PARTICLES.has(kind_p) and detail >= 1 and particles_on
@@ -244,13 +293,28 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		var cfg: Dictionary = PARTICLES[kind_p]
 		_rain.position = ParallaxRig.layer_offset(0.0, 1.0, 0.0, tilt, 1.2, reduce_motion)
 		_rain.position.x += fposmod(_drift_offset.x, 24.0) - 12.0
-		_rain.color = cfg["color"]
+		var tint: Color = cfg["color"]
+		tint.a = clampf(tint.a * (1.0 + float(cfg.get("lift", 0.0)) * _lift), 0.0, 1.0)
+		_rain.color = tint
 		_rain.length = int(cfg["length"])
 		_rain.step = float(cfg["step"])
 		_rain.offset = scroll * float(cfg["speed"])
 		_rain.slant = float(cfg["slant"]) + drift.x * 0.01
 		_rain.view_size = view_size
 		_rain.queue_redraw()
+
+
+
+## Manda ao shader (e às colunas) as cores e ganhos do progresso mostrado.
+func _send_lift(palette: Dictionary) -> void:
+	_lift_sent = _lift
+	var t := tones(palette, _lift)
+	_material.set_shader_parameter("abyss", t["deep"])
+	_material.set_shader_parameter("fog", t["mid"])
+	_material.set_shader_parameter("caustics", t["caustics"])
+	_material.set_shader_parameter("rays", t["rays"])
+	_material.set_shader_parameter("lift", _lift)
+	_pillars.fog_color = t["mid"]
 
 
 ## Estruturas altas no chão em perspectiva: cada uma é a base projetada no chão (mesma conta do
@@ -278,6 +342,10 @@ class PillarLayer:
 
 	var scroll: float = 0.0
 	var emerge: float = 0.0
+	## Progresso mostrado da fase: a neblina sobre as colunas recua junto com a do chão.
+	var lift: float = 0.0
+	## Cor da neblina (a `mid` da paleta, clareada pela subida).
+	var fog_color := Color()
 	var cam_x: float = 0.0
 	var field := Rect2(17, 114, 270, 450)
 	var view_size := Vector2(305, 678)
@@ -286,7 +354,6 @@ class PillarLayer:
 	var _side_dark := Color()
 	var _cap := Color()
 	var _trim := Color()
-	var _fog := Color()
 	var _windows: bool = false
 
 	func setup(palette: Dictionary) -> void:
@@ -298,7 +365,7 @@ class PillarLayer:
 		_side_dark = OceanBackdrop.capped(shoal.lerp(palette["deep"], 0.35), cap)
 		_cap = OceanBackdrop.capped(lit.lightened(0.15), cap)
 		_trim = OceanBackdrop.capped(palette["accent"], cap)
-		_fog = palette["mid"]
+		fog_color = palette["mid"]
 		_windows = StringName(String(palette.get("ruins", ""))) == &"towers"
 
 	func _draw() -> void:
@@ -355,19 +422,19 @@ class PillarLayer:
 			return
 		var lean := LEAN * it.z
 		var top := base + (base - center) * lean - Vector2(0.0, it.z * 0.75 * s)
-		var fog := clampf((1.0 / s - 1.0) * 1.7, 0.0, 1.0) * (0.82 - 0.35 * emerge)
+		var fog := clampf((1.0 / s - 1.0) * 1.7, 0.0, 1.0) * (0.82 - 0.35 * emerge) * (1.0 - 0.3 * lift)
 		var foot := (size * s).round()
 		var taper := float(_style["taper"])
 		var capital := bool(_style["capital"])
 		if capital:
 			# Base (plinto) mais larga.
 			var plinth := (foot + Vector2(4.0, 2.0) * s).round()
-			draw_rect(Rect2((base - plinth * 0.5 + Vector2(0.0, 1.0)).round(), plinth), _side_dark.lerp(_fog, fog))
+			draw_rect(Rect2((base - plinth * 0.5 + Vector2(0.0, 1.0)).round(), plinth), _side_dark.lerp(fog_color, fog))
 		var slices := clampi(int(base.distance_to(top) / 2.0) + 2, 2, 16)
 		for i: int in range(slices):
 			var u := float(i) / float(slices - 1)
 			var at := base.lerp(top, u)
-			var col := _side_dark.lerp(_side, u).lerp(_fog, fog)
+			var col := _side_dark.lerp(_side, u).lerp(fog_color, fog)
 			var fu := (foot * lerpf(1.0, taper, u)).round().max(Vector2(1.0, 1.0))
 			var r := Rect2((at - fu * 0.5).round(), fu)
 			draw_rect(r, col)
@@ -375,15 +442,15 @@ class PillarLayer:
 					col.darkened(0.3))
 			if _windows and i % 3 == 1 and int(it.w + i) % 2 == 0:
 				draw_rect(Rect2(r.position + Vector2(2.0, r.size.y * 0.4), Vector2(maxf(1.0, foot.x * 0.25), 1.0)),
-						_trim.lerp(_fog, fog))
+						_trim.lerp(fog_color, fog))
 		var top_foot := (foot * taper).round().max(Vector2(1.0, 1.0))
 		if capital:
 			top_foot = (foot + Vector2(5.0, 3.0) * s).round()
 		var cap_rect := Rect2((top - top_foot * 0.5).round(), top_foot)
-		draw_rect(cap_rect, _cap.lerp(_fog, fog))
-		draw_rect(Rect2(cap_rect.position, Vector2(cap_rect.size.x, 1.0)), _trim.lerp(_fog, fog))
+		draw_rect(cap_rect, _cap.lerp(fog_color, fog))
+		draw_rect(Rect2(cap_rect.position, Vector2(cap_rect.size.x, 1.0)), _trim.lerp(fog_color, fog))
 		draw_rect(Rect2(cap_rect.position + Vector2(0.0, cap_rect.size.y - 1.0), Vector2(cap_rect.size.x, 1.0)),
-				_side_dark.lerp(_fog, fog))
+				_side_dark.lerp(fog_color, fog))
 
 
 ## Primeiro plano a 1,5x, por cima do campo: fitas de alga ondulando e bolhas subindo, só nas bordas do
@@ -403,6 +470,8 @@ class ForegroundLayer:
 	var view_size := Vector2(305, 678)
 	var kelp: bool = true
 	var bubbles: bool = true
+	## Bolhas a mais na subida (0 a 1): até o dobro no fim da fase, sorteadas entre as linhas vazias.
+	var bubble_extra: float = 0.0
 	var reduce_motion: bool = false
 	var _time: float = 0.0
 
@@ -453,7 +522,7 @@ class ForegroundLayer:
 		var last := first + ceili(view_size.y / step) + 2
 		for i: int in range(first, last + 1):
 			var h := absi(hash(i * 7907 + 3))
-			if h % 3 != 0:
+			if h % 3 != 0 and (h % 3 != 1 or float((h >> 12) % 100) >= bubble_extra * 100.0):
 				continue
 			var x := anchors[h % anchors.size()] + float((h >> 4) % 13) - 6.0
 			x += sin(_time * 2.0 + i) * 2.0
