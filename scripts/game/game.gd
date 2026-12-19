@@ -22,6 +22,8 @@ const MID_BOSS_MUSIC := "mintodog_space_boss_battle"
 ## primeira metade e volta suave à velocidade normal. Tempo real; a partida não muda.
 const SLOWMO_TIME := 1.1
 const SLOWMO_SCALE := 0.22
+## Graus da escala maior em semitons (o tom do "+FORMAÇÃO").
+const MAJOR: Array[int] = [0, 2, 4, 5, 7, 9, 11, 12]
 ## Poderes por nível (índice = nível): tremor da câmera, clarão, vibração (ms e força) e a música abaixada
 ## no supremo. A pausa de impacto do nível III é da Sim (Powers.SUPREME_HITSTOP).
 const POWER_SHAKE: Array[float] = [0.0, 2.5, 4.5, 9.0]
@@ -71,6 +73,11 @@ var _lan_wait: float = 0.0
 var _lan_note: Label
 var _wing_bomb_held: bool = false
 var _ghost_sim: Sim
+## Parciais (1.40, item H): placar desta partida em cada trecho vencido, o do Fantasma nos dele e as guardadas no
+## save (a régua sem Fantasma, ou com um Fantasma gravado antes dos trechos). -1 = sem.
+var _run_splits: Array[int] = [-1, -1, -1, -1]
+var _ghost_splits: Array[int] = [-1, -1, -1, -1]
+var _saved_splits: Array[int] = []
 var _backdrop: OceanBackdrop
 var _weather: WeatherView
 var _weather_audio := WeatherAudio.new()
@@ -153,6 +160,7 @@ func _ready() -> void:
 	_backdrop.detail = GfxQuality.level()
 	_backdrop.kind = StringName(String(sim.mission.get("backdrop", "ocean")))
 	_backdrop.foreground_on_top = true
+	_backdrop.watch(sim)
 	_stage = Node2D.new()
 	add_child(_stage)
 	_stage.add_child(_backdrop)
@@ -206,6 +214,9 @@ func _ready() -> void:
 	_hud.setup_mission(sim)
 	_hud.depth_gauge().setup(sim, ascent_memory if not ascent_memory.is_empty() else AscentRecord.read(SaveManager.data,
 			ascent_key), int(SaveManager.data.get("abyss_depth", 0)))
+	_hud.depth_gauge().set_ghost(_ghost_sim)
+	_saved_splits = AscentRecord.row_splits(ascent_memory) if ascent_memory.has("splits") \
+			else AscentRecord.splits(SaveManager.data, ascent_key)
 	if lan != null:
 		_setup_lan()
 	get_viewport().size_changed.connect(relayout)
@@ -491,7 +502,7 @@ func _on_tick(_dt: float) -> void:
 		var g := ghost.next_input()
 		if g != null:
 			_ghost_sim.step(g)
-			_ghost_sim.take_events()
+			_take_ghost_events()
 	if stress > 0:
 		_stress()
 	sim.step(input, input2)
@@ -905,6 +916,8 @@ func _on_event(ev: Dictionary) -> void:
 		&"objective_warn", &"objective_progress", &"objective_release", &"survivor", &"survivor_lost", &"relic", \
 				&"objective_end", &"reinforcements":
 			_on_objective(ev)
+		&"section_start", &"section_clear", &"formation_clear", &"wall_warn", &"wall_clear", &"revive":
+			_on_section(ev)
 		&"outro":
 			_hud.fade_actions()
 		&"outro_rise":
@@ -921,6 +934,61 @@ func _on_event(ev: Dictionary) -> void:
 
 ## Objetivos de fase (SimObjectives): aviso no rádio, sinos baixos e quentes no progresso, fanfarra curta no acerto e
 ## um baque grave na falha (o dono pediu sons sem agudo: tudo transposto para baixo e mais baixo de volume).
+## Trechos, formações, Muralhas e o reviver (Pilar C, itens H e I): a faixa do HUD, o banner e os sons.
+## O trecho vencido compara o placar com o do Fantasma no mesmo trecho; se o Fantasma ainda não chegou lá
+## (ficou para trás no relógio da fase) ou caiu antes, vale o placar dele agora. Fantasma sem trechos (gravado
+## antes da 1.40) ou sem Fantasma: as parciais guardadas. Sem nenhuma das duas, sem parcial.
+func _on_section(ev: Dictionary) -> void:
+	var sections := _hud.sections()
+	match StringName(ev["type"]):
+		&"section_start":
+			sections.announce(tr(String(ev.get("name_key", ""))), _hud.depth_gauge().altitude_text())
+		&"section_clear":
+			var i := clampi(int(ev.get("index", 0)), 0, AscentRecord.SECTIONS - 1)
+			var score := int(ev.get("score", sim.scoring.score))
+			_run_splits[i] = score
+			sections.cleared(tr(String(ev.get("name_key", ""))), _hud.depth_gauge().altitude_text(),
+					float(ev.get("kills_pct", 0.0)), String(ev.get("grade", "")), int(ev.get("bonus", 0)),
+					AscentRecord.split_delta(score, _split_reference(i)))
+			AudioManager.play_priority("fx_section", 1.0, 0.0, -4.0)
+		&"formation_clear":
+			var field: Rect2 = _hud.layout.get("field", Rect2())
+			sections.formation(field.position + (ev.get("pos", Vector2.ZERO) as Vector2))
+			# Tom que sobe com a Corrente: um grau da escala maior a cada degrau do multiplicador, até a oitava.
+			var degree := mini(floori(float(sim.scoring.chain) / Grade.CHAIN_STEP), MAJOR.size() - 1)
+			AudioManager.play("fx_orb", pow(2.0, MAJOR[degree] / 12.0), 0.0, -6.0)
+		&"wall_warn":
+			sections.wall_warn()
+			AudioManager.play_priority("fx_horn", 1.0, 0.0, -3.0)
+		&"revive":
+			# A Sim revive no lugar de partida, com a tela limpa e o relógio andando; depois de um checkpoint, com
+			# o nome do trecho. A faixa dura o escudo que a Sim deu (3 s; 2 s no checkpoint).
+			var at := String(sim.stage.sections.name_key) if int(ev.get("checkpoint", 0)) > 0 else ""
+			_hud.show_banner(tr("hud.revived") + ("" if at.is_empty() else "\n" + tr(at).to_upper()),
+					maxf(1.0, sim.player.invuln / 60.0))
+		&"wall_clear":
+			if bool(ev.get("perfect", false)):
+				sections.wall_clear(int(ev.get("bonus", 0)))
+				AudioManager.play_priority("fx_section", 1.26, 0.0, -4.0)
+
+
+func _split_reference(i: int) -> int:
+	if _ghost_sim != null and _ghost_splits[i] >= 0:
+		return _ghost_splits[i]
+	var ghost_sections := _ghost_sim != null and (_ghost_sim.mission.get("events", []) as Array).any(
+			func(e: Variant) -> bool: return String((e as Dictionary).get("op", "")) == "section")
+	if ghost_sections:
+		return _ghost_sim.scoring.score
+	return _saved_splits[i] if i < _saved_splits.size() else -1
+
+
+## Eventos do Fantasma: só as parciais dele importam (o resto é do desenho, que não mostra o Fantasma inteiro).
+func _take_ghost_events() -> void:
+	for ev: Dictionary in _ghost_sim.take_events():
+		if StringName(ev["type"]) == &"section_clear":
+			_ghost_splits[clampi(int(ev.get("index", 0)), 0, AscentRecord.SECTIONS - 1)] = int(ev.get("score", 0))
+
+
 func _on_objective(ev: Dictionary) -> void:
 	var kind := StringName(String(ev.get("kind", "")))
 	match StringName(ev["type"]):
@@ -1070,7 +1138,6 @@ func _revived() -> void:
 	_done = -1.0
 	sim.revive()
 	AudioManager.play("fx_power_up")
-	_hud.show_banner(tr("hud.revived"))
 
 
 func _finish(quit: bool) -> void:
@@ -1083,6 +1150,9 @@ func _finish(quit: bool) -> void:
 	result["quit"] = quit
 	result["seed"] = seed_value
 	result["replay"] = playback != null
+	result["splits"] = _run_splits.duplicate()
+	if not quit:
+		AscentRecord.record_splits(SaveManager.data, ascent_key, _run_splits)
 	# Revanche do chefe: id do chefe de ato (duelo) ativo na derrota, para a tela de resultado cair
 	# direto nele via Modes.boss_only, pulando a fase. Vazio quando a morte não foi num chefe de ato.
 	var boss := sim.boss

@@ -71,6 +71,8 @@ func _begin(sim: Sim) -> void:
 		sim.emit(&"outro", {})
 	_pending = false
 	frames = 0
+	# Missão vencida: o último trecho fecha agora, antes da saída (SimSections).
+	sim.stage.sections.finish(sim)
 	sim.objectives.abort(sim)
 	for e: SimEnemy in sim.enemies:
 		e.alive = false

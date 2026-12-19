@@ -152,6 +152,8 @@ var _dialogue: Dictionary = {}
 var _objective_left: float = 0.0
 ## Profundímetro (borda oposta aos botões) e a dica do tutorial (faixa pequena abaixo da entrada dos inimigos).
 var _depth: HudDepthGauge
+## Faixa dos trechos e Muralhas e os "+FORMAÇÃO" (1.40).
+var _sections := HudSections.new()
 var _hint: HudHint
 var _refit_frames: int = 0
 
@@ -195,6 +197,8 @@ func _ready() -> void:
 	_hint = HudHint.new()
 	add_child(_hint)
 	_build_banner()
+	_sections.reduced = _reduced
+	add_child(_sections)
 	_prompt = _label(UiTheme.HEADING_SIZE, UiTheme.GOLD, true)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -643,6 +647,14 @@ func _place_depth(field: Rect2) -> void:
 	_tracker.place(lane, _portrait_mode, left, safe.position.y + 86.0)
 	var stack := _btn + 6.0 if _portrait_mode else 8.0
 	_hint.place(field, lane.position.x + (4.0 if left else stack), lane.end.x - (stack if left else 4.0))
+	# Faixa dos trechos: logo abaixo do placar e da pausa (no PC, no alto do campo); o resto desce ela no quadro.
+	var strip := maxf((layout["hud"] as Rect2).end.y, _pause.get_rect().end.y) if _portrait_mode else field.position.y
+	_sections.place(field, strip + 3.0, lane.position.x + 2.0, lane.end.x - 2.0)
+
+
+## Faixa dos trechos e "+FORMAÇÃO" (o Game repassa os eventos da Sim).
+func sections() -> HudSections:
+	return _sections
 
 
 ## Profundímetro (o Game liga a memória "Quase lá" da missão; testes leem a régua).
@@ -901,10 +913,10 @@ func show_power(title: String, tier: int, tint: Color, icon: Texture2D) -> void:
 
 ## Faixa grande no centro do campo. O nome do chefe que entra vira aviso em coral com listras de
 ## perigo (o jogo já mostra ≥ 0,5 s antes do perigo: o chefe entra invulnerável por 3 s).
-func show_banner(text: String) -> void:
+func show_banner(text: String, seconds: float = BANNER_SECONDS) -> void:
 	var boss := _sim.boss if _sim != null else null
 	var warning := boss != null and boss.state == SimBoss.State.ENTER and text == tr(String(boss.def.get("name_key", "")))
-	_banner.show_text(text, warning, Color(0, 0, 0, 0), false, BANNER_SECONDS, _reduced)
+	_banner.show_text(text, warning, Color(0, 0, 0, 0), false, seconds, _reduced)
 
 
 # --- Quadro a quadro -------------------------------------------------------------------------
@@ -927,7 +939,9 @@ func refresh(sim: Sim, delta: float) -> void:
 	_objective_panel.modulate.a = clampf(_objective_left, 0.0, 1.0)
 	_tracker.refresh(sim)
 	_hint.tick(sim.frame, delta)
-	_depth.refresh(sim, [_tracker, _power_name, _hint])
+	# Com o objetivo da missão à vista (5 s do começo) a faixa espera: o nome do trecho I vem depois do título.
+	_sections.tick(delta, [_boss_root, _radio_panel, _chip, _objective_panel], _objective_panel.visible)
+	_depth.refresh(sim, [_tracker, _power_name, _hint, _sections.band()])
 	if _offer_panel.visible and sim.offer.is_empty():
 		hide_offer()
 	if _boss_root.refresh(sim, delta):

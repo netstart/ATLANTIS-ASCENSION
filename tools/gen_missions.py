@@ -5,6 +5,16 @@ conjunto de inimigos do capítulo e um gerador pseudoaleatório com semente fixa
 JSON gerado é sempre o mesmo. Os momentos de cada missão (Ocean Shift, corrente, vento, raios,
 glifos, mini-chefe, chefe, bênçãos, registro) são escritos à mão em MISSIONS.
 
+1.40 (plano 09, Pilar C e item I): toda missão (campanha, secretas e a Fossa Hadal) tem 4 trechos com nome
+(Descida 0-20%, Escalada 20-50%, Virada 50-80%, Rompimento 80-100%; ops "section" e "checkpoint"). As ondas
+saem de uma curva de intensidade (SECTION_CURVE) e do peso das ondas (TIERS: o trecho I só sorteia o peso 1),
+com respiros no meio da Escalada, depois de cada chefe de meio de fase e antes do Rompimento. O Ocean Shift
+mais perto do meio cai na fronteira Escalada → Virada, e cada missão ganha duas Muralhas (ops "wall_warn" e
+"wall"), no fim da Virada e do Rompimento. As missões da s4 (abre com três Ocean Shifts) e as que terminam em
+chefe seguem a mesma regra: a Descida da s4 fica sem ondas, e o Rompimento das de chefe termina com a fala, o
+chefe e a saída depois da última Muralha. Os modos com roteiro montado na hora (Diário, Sobrevivência, Abismo
+e Boss Rush, scripts/core/modes.gd) não têm trechos.
+
 Uso: python -I tools/gen_missions.py   (escreve data/stages/ e imprime um resumo)
 """
 import importlib.util
@@ -102,12 +112,34 @@ POOLS = {
     ],
 }
 XS = [0.25, 0.35, 0.5, 0.65, 0.75]
+# Peso de cada onda dos conjuntos (1.40, plano 09, Pilar C), na ordem de POOLS: 1 básico, 2 médio, 3 pesado. O trecho
+# I só sorteia do 1, o II entra com o 2 e o III e o IV misturam tudo. Fica fora das tuplas: escort() e objective_spec()
+# escolhem nos conjuntos pela posição e não podem mudar.
+TIERS = {
+    1: [1, 1, 2, 2, 2, 3, 3],
+    2: [2, 2, 3, 1, 1, 1, 3],
+    3: [3, 2, 3, 1, 1, 2],
+    4: [1, 2, 3, 1, 3, 2],
+    5: [3, 3, 1, 2, 2, 1],
+    6: [2, 3, 3, 1, 1],
+    7: [3, 3, 1, 2, 1],
+    8: [3, 3, 2, 1, 2, 1],
+    9: [3, 2, 3, 3, 1, 1],
+    10: [3, 1, 3, 2, 3, 1, 2],
+}
+# Maior peso sorteado em cada trecho (I, II, III, IV).
+SECTION_TIER = (1, 2, 3, 3)
 # Trechos de ondas esticados para cada missão durar de 2 a 5 min (plano mestre 5), já contando os chefes de meio
 # de fase (o roteiro pausa enquanto eles lutam).
 FILL_BASE = 1.15
 FILL_SCALE = FILL_BASE
 # Nas missões que terminam em chefe os trechos são mais curtos, mas com as mesmas ondas (mais densos).
 DENSITY_BOOST = 1.0
+# Passo entre ondas (s) na intensidade 1 e densidade 1 (o fill() uniforme de antes da 1.40).
+WAVE_STEP = 3.6
+HEAVY = ("trawler", "herald", "coral_turret")
+MARKED = ("sentinel_buoy", "trawler", "coral_turret", "herald", "volt_ray", "basilica", "bulwark", "sower", "judge",
+          "aegis", "nautilus", "trireme", "glass_siren")
 
 
 def wave(enemy, formation, count, path, params, x, **extra):
@@ -117,26 +149,37 @@ def wave(enemy, formation, count, path, params, x, **extra):
     return ev
 
 
+class Fill:
+    """Trecho de ondas ainda sem ondas: o script() as sorteia depois de saber onde ele cai na missão (curva de
+    intensidade e peso do trecho). A duração já sai aqui, igual à do fill() uniforme de antes."""
+
+    def __init__(self, chapter: int, density: float, depth: bool, split: bool = False):
+        self.chapter = chapter
+        self.density = density
+        self.depth = depth
+        # Primeira parte de um trecho partido numa fronteira: o fim dela não é corte para os chefes de meio de fase
+        # (eles seguem caindo onde caíam antes dos trechos).
+        self.split = split
+
+
 def fill(chapter: int, seconds: float, rng: random.Random, density: float = 1.0, depth: bool = False):
-    """Trecho de ondas do capítulo: uma onda a cada ~3,5 s (menos com densidade maior)."""
-    seconds *= FILL_SCALE
-    out = []
-    t = 0.0
-    step = 3.6 / (density * DENSITY_BOOST)
-    while t < seconds - 1.0:
-        enemy, formation, count, path, params, extra = rng.choice(POOLS[chapter])
-        kw = dict(extra)
-        if depth and "from_depth" not in kw and formation != "single":
-            kw["from_depth"] = True
-        x = rng.choice(XS) if formation in ("single", "column") else 0.5
-        if "spacing" not in kw and formation in ("line", "v"):
-            kw["spacing"] = 36
-        if enemy in ("sentinel_buoy", "trawler", "coral_turret", "herald", "volt_ray", "basilica", "bulwark", "sower",
-                     "judge", "aegis", "nautilus", "trireme", "glass_siren"):
-            kw.setdefault("marked", True)
-        out.append((round(t, 2), wave(enemy, formation, count, path, params, x, **kw)))
-        t += step * (1.3 if enemy in ("trawler", "herald", "coral_turret") else 1.0)
-    return seconds, out
+    """Trecho de ondas do capítulo (as ondas saem em script(), pela curva de intensidade)."""
+    return seconds * FILL_SCALE, Fill(chapter, density, depth)
+
+
+def pool_wave(chapter: int, rng: random.Random, max_tier: int, depth: bool) -> dict:
+    """Uma onda sorteada do conjunto do capítulo, só entre as de peso até `max_tier`."""
+    options = [w for w, tier in zip(POOLS[chapter], TIERS[chapter]) if tier <= max_tier]
+    enemy, formation, count, path, params, extra = rng.choice(options)
+    kw = dict(extra)
+    if depth and "from_depth" not in kw and formation != "single":
+        kw["from_depth"] = True
+    x = rng.choice(XS) if formation in ("single", "column") else 0.5
+    if "spacing" not in kw and formation in ("line", "v"):
+        kw["spacing"] = 36
+    if enemy in MARKED:
+        kw.setdefault("marked", True)
+    return wave(enemy, formation, count, path, params, x, **kw)
 
 
 def beat(seconds, events):
@@ -390,6 +433,9 @@ MISSIONS["c10m2"] = dict(chapter=10, name="stage.c10m2", music="flow_tactical_co
 MISSIONS["c10m3"] = dict(chapter=10, name="stage.c10m3", music="flow_tactical_combat", backdrop="hadal", scroll=22,
                          objective={"type": "boss_time", "seconds": 150, "text_key": "objective.boss_time"},
                          beats=chapter_mission(10, HADAL, density=1.2, end=boss_end("hadal_matriarch", "hadal_intro")))
+# Quanto do tempo das muralhas sai das ondas do fim (build), quando a tentativa padrão não serve. Medido com
+# tests/boss_timing.gd e a campanha da economia (bot, semente 7): na c3m2 a de 0,55 perde para o Olho da Tormenta.
+MISSIONS["c3m2"]["shrink"] = (0.4,)
 
 
 def _mid_module():
@@ -423,7 +469,8 @@ def place_bosses(chapter: int, events: list, cuts: list, length: float) -> None:
     # Ritmo de 2 a 5,5 min: com chefe de ato, só o chefe intermediário; com o mini-chefe do capítulo, ele e uma elite.
     own = {e["op"] for e in events if e["op"] in ("boss", "miniboss")}
     marks = BOSS_MARKS[:1] if "boss" in own else BOSS_MARKS[:2] if own else BOSS_MARKS
-    inside = sorted({e["t"] for e in events if e["op"] == "wave" and e.get("enemy") != "glyph"} - set(cuts))
+    inside = sorted({e["t"] for e in events if e["op"] == "wave" and e.get("enemy") != "glyph" and not e.get("wall")}
+                    - set(cuts))
     for mark, kind in marks:
         options = [(c, 0.0) for c in cuts] + [(c, INSIDE_FILL_COST) for c in inside]
         options = [o for o in options if all(abs(o[0] / length - x) >= BOSS_GAP for x in taken)]
@@ -452,23 +499,279 @@ def escort(chapter: int, k: int) -> dict:
 BOSS_MISSION_FILL = 0.85
 
 
-def script(mission_id: str, spec: dict, scale: float) -> tuple:
+# Trechos (1.40, plano 09, Pilar C): quatro por missão, cada um com o nome em section.<missão>.<1..4> (i18n). Começo de
+# cada um em fração da fase; a fronteira que cair dentro de um momento fixo (fala, bênção, perigo...) vai para a borda
+# mais perto dele, e a que cair num trecho de ondas o parte em dois.
+SECTION_STARTS = (0.0, 0.2, 0.5, 0.8)
+# Curva de intensidade (ondas por segundo, relativa à densidade da missão) no começo e no fim de cada trecho: Descida,
+# Escalada, Virada e Rompimento.
+SECTION_CURVE = ((0.6, 0.8), (0.8, 1.1), (1.0, 1.3), (1.3, 1.3))
+# Respiro (s sem ondas): no meio da Escalada, depois de cada chefe de meio de fase e antes do Rompimento.
+BREATHER = 2.5
+# Muralha (plano 09, item I): onda densa autoral no pico da Virada (WALL_SECONDS[0]) e do Rompimento ([1]). Entra no
+# roteiro como um momento próprio, no fim do último trecho de ondas de cada um: o aviso (op "wall_warn"; a Sim toca a
+# trompa e a faixa), WALL_WARN s de calma, o op "wall" e uma formação a cada WALL_STEP s, só dos pesos 1 e 2 do
+# capítulo. A da Virada termina com o respiro de antes do Rompimento. Cada missão fica ~25 s mais longa.
+WALL_SECONDS = (9.0, 10.0)
+WALL_WARN = 3.0
+WALL_STEP = 1.0
+# Folga depois da última onda da muralha (a vista fecha a faixa "muralha rompida").
+WALL_AFTER = 0.5
+# Quanto do tempo das muralhas sai das ondas do fim, nas tentativas de build() (1 = todo, 0 = a missão alonga).
+SHRINKS = (1.0, 0.85, 0.7, 0.55, 0.4, 0.25, 0.0)
+# Ondas (s) do trecho IV antes do fecho com o chefe da própria missão, e a menor Virada (s) antes dele.
+OWN_FINALE_LEAD = 6.0
+MIN_VIRADA = 12.0
+# Trechos de ondas que encolhem para dar o tempo das muralhas: os que começam depois desta fração do meio da fase.
+LATE_FILLS = 0.9
+# Ops de trecho num instante só deles: o roteiro ordena por tempo (sort_custom não é estável) e o trecho precisa
+# abrir antes da primeira onda dele.
+SECTION_OPS = ("section", "checkpoint", "wall_warn", "wall")
+
+
+def _segments_at(segs: list, at: float) -> tuple:
+    """Índice do pedaço que contém `at` e o começo dele."""
+    t = 0.0
+    for k, (seconds, _) in enumerate(segs):
+        if at < t + seconds:
+            return k, t
+        t += seconds
+    return len(segs) - 1, t - segs[-1][0]
+
+
+def _cut(segs: list, at: float) -> tuple:
+    """Fronteira em `at`: parte o trecho de ondas ali ou, num momento fixo, vai para a borda mais perto dele.
+    Devolve os pedaços e o instante da fronteira."""
+    k, t0 = _segments_at(segs, at)
+    seconds, body = segs[k]
+    if isinstance(body, Fill):
+        if at - t0 < 0.5 or t0 + seconds - at < 0.5:
+            edge = t0 if at - t0 < t0 + seconds - at else t0 + seconds
+            return segs, round(edge, 2)
+        first = Fill(body.chapter, body.density, body.depth, True)
+        return segs[:k] + [(at - t0, first), (t0 + seconds - at, body)] + segs[k + 1:], round(at, 2)
+    edge = t0 if at - t0 <= t0 + seconds - at else t0 + seconds
+    return segs, round(edge, 2)
+
+
+def _move_shift(segs: list, length: float) -> list:
+    """O Ocean Shift mais perto do meio vai para a fronteira Escalada → Virada (sem passar por outro Ocean Shift)."""
+    def has_shift(body):
+        return not isinstance(body, Fill) and any(ev["op"] == "ocean_shift" for _, ev in body)
+    starts, t = [], 0.0
+    for seconds, body in segs:
+        starts.append(t)
+        t += seconds
+    shifts = [k for k, (_, body) in enumerate(segs) if has_shift(body)]
+    if not shifts:
+        return segs
+    k = min(shifts, key=lambda i: abs(starts[i] - length * SECTION_STARTS[2]))
+    moved = segs[k]
+    rest = segs[:k] + segs[k + 1:]
+    # Limites: o fim do Ocean Shift anterior e o começo do seguinte, na linha do tempo sem ele.
+    before = [i for i in shifts if i < k]
+    after = [i for i in shifts if i > k]
+    low = starts[before[-1]] + segs[before[-1]][0] if before else 0.0
+    high = starts[after[0]] - moved[0] if after else length - moved[0]
+    rest, at = _cut(rest, min(max(length * SECTION_STARTS[2], low), high))
+    t, index = 0.0, len(rest)
+    for i, (seconds, _) in enumerate(rest):
+        if abs(t - at) < 0.01:
+            index = i
+            break
+        t += seconds
+    return rest[:index] + [moved] + rest[index:]
+
+
+def _insert_walls(segs: list, bounds: list) -> tuple:
+    """Muralhas: a da Virada logo antes do Rompimento (com o respiro), a do Rompimento depois do último trecho de
+    ondas dele antes do chefe da própria missão (e da bênção e da fala que o anunciam). Devolve os pedaços e as
+    fronteiras novas."""
+    starts, t = [], 0.0
+    for seconds, _ in segs:
+        starts.append(t)
+        t += seconds
+    at_iv = next((k for k, st in enumerate(starts) if abs(st - bounds[3]) < 0.01), len(segs))
+    # O chefe (ou mini-chefe) da própria missão é o fecho do Rompimento: a muralha vem antes dele.
+    own = [k for k in range(at_iv, len(segs)) if not isinstance(segs[k][1], Fill)
+           and any(ev["op"] in ("boss", "miniboss") for _, ev in segs[k][1])]
+    end = own[0] if own else len(segs)
+    last_iv = max((k for k in range(at_iv, end) if isinstance(segs[k][1], Fill)), default=end - 1 if own else at_iv - 1)
+    fills = [body for _, body in segs if isinstance(body, Fill)]
+    host_iii = next((segs[k][1] for k in range(at_iv - 1, -1, -1) if isinstance(segs[k][1], Fill)), fills[0])
+    host_iv = segs[last_iv][1] if last_iv >= at_iv and isinstance(segs[last_iv][1], Fill) else host_iii
+    wall_iii = wall_beat(host_iii, WALL_SECONDS[0], BREATHER)
+    wall_iv = wall_beat(host_iv, WALL_SECONDS[1], 0.0)
+    out = segs[:at_iv] + [wall_iii] + segs[at_iv:last_iv + 1] + [wall_iv] + segs[last_iv + 1:]
+    return out, bounds[:3] + [round(bounds[3] + wall_iii[0], 2)]
+
+
+def _own_finale(segs: list):
+    """Começo do fecho da própria missão (o último chefe ou mini-chefe escrito em MISSIONS, com a bênção e a fala
+    logo antes dele); None se ela não tem."""
+    t, starts = 0.0, []
+    for seconds, _ in segs:
+        starts.append(t)
+        t += seconds
+    own = [k for k, (_, body) in enumerate(segs) if not isinstance(body, Fill)
+           and any(ev["op"] in ("boss", "miniboss") for _, ev in body)]
+    if not own:
+        return None
+    k = own[-1]
+    while k > 0 and not isinstance(segs[k - 1][1], Fill):
+        k -= 1
+    return starts[k]
+
+
+def _section_of(t: float, bounds: list) -> int:
+    return max(k for k, b in enumerate(bounds) if t >= b - 1e-6)
+
+
+def _intensity(t: float, bounds: list, length: float) -> float:
+    k = _section_of(t, bounds)
+    end = bounds[k + 1] if k + 1 < len(bounds) else length
+    a, b = SECTION_CURVE[k]
+    return a + (b - a) * min(1.0, max(0.0, (t - bounds[k]) / max(1.0, end - bounds[k])))
+
+
+def script(mission_id: str, spec: dict, scale: float, shrink: float = 1.0) -> tuple:
+    """Roteiro da missão: os momentos fixos de MISSIONS e as ondas pela curva de intensidade dos 4 trechos. Devolve
+    os eventos, os cortes entre trechos de ondas (onde os chefes de meio de fase preferem entrar), as fronteiras dos
+    trechos, os trechos de ondas (começo, fim) e a duração."""
     global FILL_SCALE, DENSITY_BOOST
     FILL_SCALE = FILL_BASE * spec.get("stretch", 1.0) * scale
     DENSITY_BOOST = 1.0 / scale
     rng = random.Random(f"atlantis:{mission_id}")
-    events = []
-    cuts = []
-    t = 0.0
-    for seconds, items in spec["beats"](rng):
-        for dt, ev in items:
-            ev = dict(ev)
-            ev["t"] = round(t + dt, 2)
-            events.append(ev)
+    segs = list(spec["beats"](rng))
+    length = sum(seconds for seconds, _ in segs)
+    # As muralhas entram depois (_insert_walls): os trechos de ondas da segunda metade encolhem até a metade para
+    # dar o tempo delas (a primeira metade, onde caem os objetivos de fase e o ensino, fica igual) e o que faltar
+    # alonga a missão. As frações dos trechos miram a duração final.
+    wall_iii = WALL_WARN + WALL_SECONDS[0] + WALL_AFTER + BREATHER
+    walls = wall_iii + WALL_WARN + WALL_SECONDS[1] + WALL_AFTER
+    t, late = 0.0, []
+    for k, (seconds, body) in enumerate(segs):
+        if isinstance(body, Fill) and t >= length * SECTION_STARTS[2] * LATE_FILLS:
+            late.append(k)
         t += seconds
-        if len(items) > 2 and all(ev["op"] == "wave" and ev.get("enemy") != "glyph" for _, ev in items):
-            cuts.append(round(t, 2))
-    return events, cuts, t
+    late_time = sum(segs[k][0] for k in late)
+    cut = min(walls, late_time * 0.5) * shrink
+    segs = [(seconds * (1.0 - cut / late_time), body) if k in late else (seconds, body)
+            for k, (seconds, body) in enumerate(segs)]
+    final = length - cut + walls
+    segs = _move_shift(segs, final)
+    bounds = [0.0]
+    own = _own_finale(segs)
+    for frac in SECTION_STARTS[1:]:
+        target = final * frac - (wall_iii if frac == SECTION_STARTS[3] else 0.0)
+        if frac == SECTION_STARTS[3] and own is not None and bounds[2] + MIN_VIRADA <= own - OWN_FINALE_LEAD < target:
+            # O chefe da própria missão fecha o Rompimento: o trecho IV começa antes dele, com ondas. Se não sobrar
+            # Virada antes dele (chefe perto do meio), ele fica no fim da Virada.
+            target = own - OWN_FINALE_LEAD
+        shift_at = None
+        if frac == SECTION_STARTS[2]:
+            t = 0.0
+            for seconds, body in segs:
+                if not isinstance(body, Fill) and any(ev["op"] == "ocean_shift" for _, ev in body):
+                    shift_at = t if shift_at is None or abs(t - target) < abs(shift_at - target) else shift_at
+                t += seconds
+        if shift_at is not None:
+            bounds.append(round(shift_at, 2))
+        else:
+            segs, at = _cut(segs, target)
+            bounds.append(at)
+    segs, bounds = _insert_walls(segs, bounds)
+    length = sum(seconds for seconds, _ in segs)
+    fills = [(seconds, body) for seconds, body in segs if isinstance(body, Fill)]
+    base = sum(seconds * body.density for seconds, body in fills) / max(1e-6, sum(s for s, _ in fills))
+    events, cuts, spans = [], [], []
+    t = 0.0
+    for seconds, body in segs:
+        if isinstance(body, Fill):
+            out = []
+            w = t
+            while w < t + seconds - 1.0:
+                sec = _section_of(w, bounds)
+                ev = pool_wave(body.chapter, rng, SECTION_TIER[sec], body.depth)
+                out.append(dict(ev, t=round(w, 2)))
+                step = WAVE_STEP / (base * _intensity(w, bounds, length) * DENSITY_BOOST)
+                w += step * (1.3 if ev["enemy"] in HEAVY else 1.0)
+            events += out
+            spans.append((round(t, 2), round(t + seconds, 2), body))
+            if len(out) > 2 and not body.split:
+                cuts.append(round(t + seconds, 2))
+        else:
+            for dt, ev in body:
+                events.append(dict(ev, t=round(t + dt, 2)))
+        t += seconds
+    return events, cuts, bounds, spans, t
+
+
+def _drop_waves(events: list, start: float, end: float) -> None:
+    """Tira as ondas comuns do sorteio em [start, end) (glifos, escoltas e a muralha ficam)."""
+    events[:] = [e for e in events if not (e["op"] == "wave" and start <= e["t"] < end and e.get("enemy") != "glyph"
+                                           and not e.get("escort") and not e.get("wall"))]
+
+
+def add_breathers(events: list, bounds: list) -> None:
+    """Respiros: meio da Escalada, depois de cada chefe de meio de fase e antes do Rompimento."""
+    mid = round((bounds[1] + bounds[2]) * 0.5, 2)
+    _drop_waves(events, mid, mid + BREATHER)
+    for e in [e for e in events if e["op"] == "miniboss"]:
+        _drop_waves(events, e["t"] + 0.01, e["t"] + 0.01 + BREATHER)
+    _drop_waves(events, bounds[3] - BREATHER, bounds[3])
+
+
+def wall_beat(body: Fill, seconds: float, tail: float) -> tuple:
+    """Momento da muralha: aviso, WALL_WARN s de calma e as formações dos pesos 1 e 2 do capítulo de `body`, uma a
+    cada WALL_STEP s, alternando os lados; `tail` s vazios no fim."""
+    forms = [w for w, tier in zip(POOLS[body.chapter], TIERS[body.chapter]) if tier <= 2 and w[1] != "single"]
+    items = [(0.0, {"op": "wall_warn"}), (WALL_WARN, {"op": "wall", "duration": seconds})]
+    k = 0
+    while k * WALL_STEP < seconds - 0.5:
+        enemy, formation, count, path, params, extra = forms[k % len(forms)]
+        kw = {key: v for key, v in extra.items() if key != "drop_last"}
+        if body.depth and formation != "single":
+            kw["from_depth"] = True
+        if "spacing" not in kw and formation in ("line", "v"):
+            kw["spacing"] = 36
+        x = (0.25, 0.75)[k % 2] if formation == "column" else 0.5
+        items.append((WALL_WARN + 0.05 + k * WALL_STEP, wave(enemy, formation, count, path, dict(params), x, wall=True,
+                                                             **kw)))
+        k += 1
+    return WALL_WARN + seconds + WALL_AFTER + tail, items
+
+
+def wall_spans(events: list) -> list:
+    """Trechos (começo, fim) ocupados pelas ondas das muralhas, com a folga do fim."""
+    return [(e["t"], e["t"] + e["duration"] + WALL_AFTER) for e in events if e["op"] == "wall"]
+
+
+def add_sections(mission_id: str, events: list, bounds: list) -> None:
+    """Ops "section" (começo de cada trecho, com o nome) e "checkpoint" (fronteiras)."""
+    for k, b in enumerate(bounds):
+        events.append({"op": "section", "index": k, "name_key": f"section.{mission_id}.{k + 1}", "t": b})
+        if k > 0:
+            events.append({"op": "checkpoint", "t": b})
+
+
+def unique_times(events: list) -> None:
+    """Cada op de trecho num instante só dele: o "section" um pouco antes do que já estava lá (abre antes da primeira
+    onda do trecho), os outros um pouco depois."""
+    taken = {}
+    for e in events:
+        if e["op"] not in SECTION_OPS:
+            # O trecho I abre em 0: o que começava junto vem logo depois.
+            e["t"] = max(e["t"], 0.02)
+            taken[e["t"]] = True
+    for e in sorted((e for e in events if e["op"] in SECTION_OPS), key=lambda e: (e["t"], SECTION_OPS.index(e["op"]))):
+        t = e["t"]
+        step = -0.01 if e["op"] == "section" else 0.01
+        while t in taken:
+            t = round(t + step, 2)
+        e["t"] = max(0.0, t)
+        taken[e["t"]] = True
+    events.sort(key=lambda e: e["t"])
 
 
 # Clima de cada missão (1.13 "Céu e Mar Vivos", scripts/sim/weather.gd): estado inicial e frentes. Cada frente é
@@ -605,6 +908,8 @@ def add_objectives(mission_id: str, spec: dict, out: dict) -> None:
     # outros, só o instante.
     busy = [(e["t"], e["t"] + (ESCORT_ARRIVAL if e["op"] == "escort" else 0.0)) for e in out["events"]
             if e["op"] in OBJECTIVE_BLOCKERS or e["op"] == "wave" and (e.get("enemy") == "glyph" or e.get("escort"))]
+    # A muralha (1.40) ocupa do aviso ao fim: nenhum objetivo começa nem passa por ela.
+    busy += wall_spans(out["events"])
     kinds = ["rescue"] + rng.sample(["sabotage", "intercept"], 2)
     want = 3 if chapter >= 4 else 2
     placed = []
@@ -646,13 +951,15 @@ def add_sea(mission_id: str, out: dict) -> None:
     length = out["length_s"]
     bosses = [e["t"] for e in out["events"] if e["op"] in ("boss", "miniboss")]
     goals = [(o["t"], objective_seconds(o)) for o in out.get("objectives", [])]
+    walls = wall_spans(out["events"])
     t = SEA_FIRST
     while t <= length - SEA_TAIL:
         # Um instante só dela: o roteiro ordena por tempo (sort_custom não é estável) e os empates mudariam replays.
         taken = {e["t"] for e in out["events"]}
         near_boss = any(t - 2.0 <= b <= t + SEA_BOSS_CLEAR for b in bosses)
         near_goal = any(g - 2.0 <= t <= g + d + 1.0 for g, d in goals)
-        clear = round(t, 2) not in taken and not near_boss and not near_goal
+        near_wall = any(a - 2.0 <= t <= b for a, b in walls)
+        clear = round(t, 2) not in taken and not near_boss and not near_goal and not near_wall
         if clear:
             enemy, count, params, extra = rng.choice(SEA_WAVES)
             formation = "line" if count > 1 else "single"
@@ -665,10 +972,24 @@ def add_sea(mission_id: str, out: dict) -> None:
 
 
 def build(mission_id: str, spec: dict) -> dict:
-    events, cuts, t = script(mission_id, spec, 1.0)
+    """Monta a missão. As muralhas tiram tempo das ondas do fim (SHRINKS, do mais ao menos); a primeira montagem
+    que ainda cabe os objetivos da fase (o resgate e ao menos mais um) fica. Missão curta e cheia de momentos
+    escritos, então, fica mais longa em vez de perder um objetivo."""
+    for shrink in spec.get("shrink", SHRINKS):
+        out = _build(mission_id, spec, shrink)
+        kinds = [o["type"] for o in out.get("objectives", [])]
+        if "rescue" in kinds and len(kinds) >= 2:
+            break
+    return out
+
+
+def _build(mission_id: str, spec: dict, shrink: float) -> dict:
+    events, cuts, bounds, spans, t = script(mission_id, spec, 1.0, shrink)
     if any(e["op"] in ("boss", "miniboss") for e in events):
-        events, cuts, t = script(mission_id, spec, BOSS_MISSION_FILL)
+        events, cuts, bounds, spans, t = script(mission_id, spec, BOSS_MISSION_FILL, shrink)
     place_bosses(spec["chapter"], events, cuts, t)
+    add_breathers(events, bounds)
+    add_sections(mission_id, events, bounds)
     out = {"id": mission_id, "chapter": spec["chapter"], "name_key": spec["name"], "music": CHAPTER_MUSIC.get(spec["chapter"], spec["music"]),
            "scroll_speed": spec["scroll"], "backdrop": spec["backdrop"], "seed_salt": sum(map(ord, mission_id)),
            "objective": spec["objective"], "length_s": round(t, 1), "events": events}
@@ -678,6 +999,7 @@ def build(mission_id: str, spec: dict) -> dict:
     add_weather(mission_id, out, t)
     add_objectives(mission_id, spec, out)
     add_sea(mission_id, out)
+    unique_times(out["events"])
     return out
 
 

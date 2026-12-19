@@ -4,6 +4,9 @@ extends Control
 ## oposta aos botões (no PC deitado, grande, no painel da esquerda, com o nome do estrato), com a nave subindo
 ## pelo progresso da fase (Sim.progress), os marcos do roteiro (elite, chefe, clima, cápsula e o fim) e os traços
 ## "Quase lá" da missão: coral onde a última tentativa caiu, dourado no melhor progresso (AscentRecord).
+## Na 1.40 (Pilar C e itens H e I): tiques nas fronteiras dos trechos, uma bandeirola coral em cada Muralha desde o
+## começo da fase (com o trecho dela tingido no trilho) e o Fantasma do recorde, um traço translúcido violeta que
+## sobe junto.
 ## Ao lado da nave, a altura na Carta da Ascensão (AscensionChart: o mesmo y do mapa). No Abismo Infinito, sem
 ## fim, vira um contador de profundidade sem teto, com o recorde.
 ##
@@ -24,6 +27,8 @@ const REST_ALPHA := 0.7
 ## Fim do trilho em retrato (fração do campo): acima da faixa em que a nave mais anda.
 const BOTTOM := 0.74
 const STAMP_SECONDS := 1.6
+## Traço do Fantasma: translúcido (é uma lembrança, não um marco).
+const GHOST_ALPHA := 0.55
 ## Marcos do roteiro que viram ícone (o resto dos eventos é miúdo demais para a régua).
 const MILESTONES: Array[StringName] = [&"miniboss", &"boss", &"weather", &"capsule", &"end"]
 const COLORS := {&"miniboss": UiTheme.VIOLET, &"boss": UiTheme.CORAL, &"weather": UiTheme.CYAN,
@@ -43,6 +48,13 @@ var _mission: StringName = &""
 var _span := Vector2.ZERO
 ## Marcos: {"at": 0..1, "frame": passo de fase, "kind", "boss": bool, "done": bool}.
 var _marks: Array[Dictionary] = []
+## Fronteiras dos trechos (0..1, sem a do começo) e Muralhas ({"at", "end"}: começo e fim, 0..1).
+var _ticks: Array[float] = []
+var _walls: Array[Dictionary] = []
+## Fantasma do recorde (Game._ghost_sim; null = sem Fantasma) e o y do traço dele.
+var _ghost: Sim
+var _ghost_y: int = -1
+var _ghost_line: ColorRect
 var _best: float = -1.0
 var _last_death: float = -1.0
 var _passed_coral := false
@@ -80,6 +92,10 @@ func _init() -> void:
 	_fill = HudKit.ignore(ColorRect.new()) as ColorRect
 	_fill.color = Color(UiTheme.CYAN, 0.85)
 	add_child(_fill)
+	_ghost_line = HudKit.ignore(ColorRect.new()) as ColorRect
+	_ghost_line.color = Color(UiTheme.VIOLET, GHOST_ALPHA)
+	_ghost_line.visible = false
+	add_child(_ghost_line)
 	_marker = HudKit.ignore(Control.new())
 	_marker.draw.connect(_draw_marker)
 	add_child(_marker)
@@ -126,16 +142,25 @@ func setup(sim: Sim, memory: Dictionary, abyss_best: int) -> void:
 	_alt_shown = -2147483648
 	_stratum_shown = "?"
 	_marks.clear()
+	_ticks.clear()
+	_walls.clear()
+	_ghost_y = -1
 	if _active and not _abyss:
 		for ev: Variant in sim.mission.get("events", []):
 			var e := ev as Dictionary
 			var kind := StringName(String(e.get("op", "")))
-			if kind in MILESTONES:
+			var at := clampf(float(e.get("t", 0.0)) / length, 0.0, 1.0)
+			if kind == &"section" and at > 0.01:
+				_ticks.append(at)
+			elif kind == &"wall":
+				_walls.append({"at": at, "end": clampf(at + float(e.get("duration", 0.0)) / length, at, 1.0)})
+			elif kind in MILESTONES:
 				var t := float(e.get("t", 0.0))
 				_marks.append({"at": clampf(t / length, 0.0, 1.0), "frame": ceili(t * 60.0), "kind": kind,
 						"boss": kind in [&"miniboss", &"boss"], "done": false})
 	for node: CanvasItem in [_rail, _fill, _marker]:
 		node.visible = _active and not _abyss
+	_ghost_line.visible = false
 	label.visible = _label_wanted()
 	title.visible = _panel and _active and not _abyss and _span != Vector2.ZERO
 	queue_redraw()
@@ -178,10 +203,26 @@ func place(field: Rect2, top: float, portrait: bool, left_handed: bool, safe: Re
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if _inward < 0.0 else HORIZONTAL_ALIGNMENT_LEFT
 	_stamp.horizontal_alignment = label.horizontal_alignment
 	_py = -1
+	_ghost_y = -1
+	_ghost_line.size = Vector2(_rail_w + 8.0 * big, 2.0 * big)
+	_ghost_line.position.x = roundf(_x - _ghost_line.size.x * 0.5)
 	_stratum_shown = "?"
 	_alt_shown = -2147483648
 	_depth_shown = -1
 	queue_redraw()
+
+
+## Fantasma do recorde voando junto (Game._ghost_sim): o traço dele no trilho. null tira o traço.
+func set_ghost(ghost: Sim) -> void:
+	_ghost = ghost
+	_ghost_y = -1
+	_ghost_line.visible = false
+
+
+## Altura atual na Carta ("1.020 m"), o carimbo do anúncio de trecho; vazio sem Carta (modos) ou no Abismo.
+func altitude_text() -> String:
+	return "" if not _active or _abyss or _span == Vector2.ZERO \
+			else "%s m" % Locale.format_number(AscensionChart.altitude(lerpf(_span.x, _span.y, _p)))
 
 
 ## Largura que o medidor ocupa na borda do campo (o marcador do objetivo fica para dentro); 0 no painel do PC.
@@ -238,6 +279,18 @@ func _refresh_climb(sim: Sim) -> void:
 		_show_stamp()
 	if _span != Vector2.ZERO:
 		_refresh_altitude()
+	if _ghost != null:
+		_refresh_ghost()
+
+
+## Traço do Fantasma: anda só quando muda de pixel; some quando o Fantasma termina (caiu ou venceu).
+func _refresh_ghost() -> void:
+	var y: int = -1 if _ghost.finished and not _ghost.cleared else int(_mark_y(_ghost.progress()))
+	if y == _ghost_y:
+		return
+	_ghost_y = y
+	_ghost_line.visible = y >= 0
+	_ghost_line.position.y = y - roundf(_ghost_line.size.y * 0.5)
 
 
 func _refresh_altitude() -> void:
@@ -365,8 +418,28 @@ func _draw() -> void:
 	if _last_death >= AscentRecord.MIN_MARK:
 		var cy := _mark_y(_last_death)
 		draw_line(Vector2(_x - half, cy), Vector2(_x + half, cy), UiTheme.CORAL, 2.0 * k)
+	for at: float in _ticks:
+		var ty := _mark_y(at)
+		draw_line(Vector2(_x - half + 1.0, ty), Vector2(_x + half - 1.0, ty), Color(UiTheme.WHITE, 0.55), 1.0)
+	for w: Dictionary in _walls:
+		_draw_wall(_mark_y(float(w["at"])), _mark_y(float(w["end"])), k)
 	for m: Dictionary in _marks:
 		_draw_mark(Vector2(_x, _mark_y(float(m["at"]))), StringName(m["kind"]), bool(m["done"]), 3.5 * k)
+
+
+## Muralha: o trecho dela tingido de coral no trilho e uma bandeirola no começo, para dentro do campo (a coroa do
+## chefe e o traço da última queda também são coral, mas nenhum tem mastro).
+func _draw_wall(y0: float, y1: float, k: float) -> void:
+	var w := _rail_w + 2.0 * k
+	draw_rect(Rect2(_x - w * 0.5, y1, w, maxf(1.0, y0 - y1)), Color(UiTheme.CORAL, 0.45))
+	var pole := _x + _inward * (_rail_w * 0.5 + 1.0)
+	var tip := pole + _inward * 7.0 * k
+	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), Color(UiTheme.ABYSS, 0.85), 2.5 * k)
+	var flag := PackedVector2Array([Vector2(pole, y0 - 8.0 * k), Vector2(tip, y0 - 5.5 * k), Vector2(pole, y0 - 3.0 * k)])
+	var shadow := PackedVector2Array([flag[0] + Vector2(0, -1), flag[1] + Vector2(_inward, 0), flag[2] + Vector2(0, 1)])
+	draw_colored_polygon(shadow, Color(UiTheme.ABYSS, 0.8))
+	draw_colored_polygon(flag, UiTheme.CORAL)
+	draw_line(Vector2(pole, y0 + 1.0), Vector2(pole, y0 - 8.0 * k), UiTheme.WHITE, 1.0)
 
 
 func _draw_mark(c: Vector2, kind: StringName, done: bool, r: float) -> void:
@@ -450,6 +523,19 @@ func milestone_count() -> int:
 ## Medidor ligado nesta missão (desligado nas lutas de um chefe só e sem roteiro).
 func active() -> bool:
 	return _active
+
+
+## Tiques de trecho, Muralhas e o y do traço do Fantasma (-1 sem ele), para os testes.
+func section_ticks() -> int:
+	return _ticks.size()
+
+
+func wall_count() -> int:
+	return _walls.size()
+
+
+func ghost_y() -> int:
+	return _ghost_y if _ghost_line.visible else -1
 
 
 ## Carimbo "Novo trecho!" (testes de layout).

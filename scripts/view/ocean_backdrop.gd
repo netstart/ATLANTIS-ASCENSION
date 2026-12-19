@@ -19,6 +19,14 @@ extends Node2D
 ## O brilho de todo o cenário fica abaixo da luminância da cor `lit` de cada paleta, em qualquer progresso:
 ## as balas inimigas mantêm contraste ≥ 4,5:1 (tests/flow_tests.gd confere 0, 0,5 e 1). Só retângulos por
 ## quadro, nenhum polígono; a subida só troca cores e uniforms.
+## Ritmo da subida (1.40, Pilar B2 e B3 e item M; regras em AscentPace), só na partida (`watch(sim)`, leitura):
+##   - rolagem visual própria (`_vscroll`): soma a rolagem da Sim vezes um multiplicador suave, 1,6x no trecho IV
+##     (sprint, com bolhas em riscos e linhas de velocidade nas bordas, AscentOverlay) e 0,45x por 2 s depois de
+##     cada chefe intermediário (deriva); com "reduzir movimento", 1,25x e sem linhas. Sem Sim, é a rolagem dada;
+##   - marcos de trecho (SectionLandmarks) no chão, um por fronteira, chegando ao meio do campo na fronteira;
+##   - rompimento na vitória da última missão do capítulo: a paleta vai em 1,5 s para a do capítulo seguinte
+##     (AscentPace.blend, presa ao teto de brilho), com a linha d'água ou de nuvem descendo e o som grave.
+## `kind` não muda no rompimento (o clima lê a paleta no começo); a mistura é só deste nó.
 
 const TILE := 96.0
 const FOREGROUND_FACTOR := 1.5
@@ -121,6 +129,22 @@ var _cam_x: float = 0.0
 var _lift: float = 0.0
 var _lift_sent: float = 0.0
 var _lift_started: bool = false
+## Partida acompanhada (só leitura) e o ritmo da subida.
+var _sim: Sim
+var _landmarks: SectionLandmarks
+var _overlay: AscentOverlay
+var _vscroll: float = 0.0
+var _last_scroll: float = 0.0
+var _vs_started: bool = false
+var _mult: float = 1.0
+var _bounds: Array[float] = []
+var _drift_left: float = 0.0
+var _kills: int = 0
+var _boss_final: bool = false
+var _breach_target: StringName = &""
+## Rompimento: −1 antes; 0 a 1 durante; 1 depois (a paleta nova fica).
+var _breach_u: float = -1.0
+var _breach_palette: Dictionary = {}
 
 
 func _ready() -> void:
@@ -134,12 +158,29 @@ func _ready() -> void:
 	_pillars = PillarLayer.new()
 	_pillars.setup(palette)
 	add_child(_pillars)
+	_landmarks = SectionLandmarks.new()
+	_landmarks.visible = false
+	_landmarks.detail = detail
+	add_child(_landmarks)
 	_rain = ParticleLayer.new()
 	add_child(_rain)
 	_front = ForegroundLayer.new()
 	_front.kelp = bool(palette.get("kelp", false))
 	_front.z_index = 1 if foreground_on_top else 0
 	add_child(_front)
+	_overlay = AscentOverlay.new()
+	_overlay.z_index = 1 if foreground_on_top else 0
+	_overlay.visible = false
+	_overlay.detail = detail
+	add_child(_overlay)
+	_set_palette(palette)
+	if _sim != null:
+		_start_watch()
+	set_view(view_size)
+
+
+## Cores, padrão e ganhos da paleta no shader, nas colunas e nas algas (no começo e durante o rompimento).
+func _set_palette(palette: Dictionary) -> void:
 	var m := _material
 	m.set_shader_parameter("floor_dark", palette["shoal"])
 	m.set_shader_parameter("floor_lit", palette["lit"])
@@ -154,11 +195,96 @@ func _ready() -> void:
 	# Teto de brilho com 4% de folga para a quantização de cor do shader.
 	m.set_shader_parameter("luma_cap", luminance(palette["lit"]) * 0.96)
 	_send_lift(palette)
-	set_view(view_size)
+	_pillars.setup(palette)
+	_front.kelp = bool(palette.get("kelp", false))
 
 
 static func palette_of(p_kind: StringName) -> Dictionary:
 	return PALETTES.get(p_kind, PALETTES[&"ocean"])
+
+
+## Acompanha a partida (só leitura): trechos, sprint, deriva e rompimento. Chamar antes ou depois de entrar na árvore.
+func watch(sim: Sim) -> void:
+	_sim = sim
+	if _landmarks != null:
+		_start_watch()
+
+
+func _start_watch() -> void:
+	var mission := _sim.mission
+	var ascent := AscentPace.has_ascent(mission)
+	_bounds = AscentPace.section_bounds(mission) if ascent else ([] as Array[float])
+	_breach_target = AscentPace.breach_target(mission)
+	_kills = _sim.bosses_killed
+	_landmarks.setup(palette_of(kind), kind, _bounds, _sim.progress())
+	_overlay.reduce_flashes = bool(Settings.get_value("reduce_flashes"))
+
+
+## Paleta mostrada: a do cenário ou, no rompimento, a mistura com a do capítulo seguinte.
+func _palette() -> Dictionary:
+	if _breach_u < 0.0:
+		return palette_of(kind)
+	if _breach_u >= 1.0:
+		if _breach_palette.is_empty():
+			_breach_palette = AscentPace.blend(palette_of(kind), palette_of(_breach_target), 1.0)
+		return _breach_palette
+	var e := _breach_u * _breach_u * (3.0 - 2.0 * _breach_u)
+	return AscentPace.blend(palette_of(kind), palette_of(_breach_target), e)
+
+
+## Rompimento em andamento (0 a 1), −1 se não começou (testes e capturas).
+func breach_progress() -> float:
+	return _breach_u
+
+
+## Multiplicador atual da rolagem visual (testes).
+func scroll_mult() -> float:
+	return _mult
+
+
+## Hora do rompimento: na saída vitoriosa, quando a nave arranca para o topo (a explosão do chefe final já passou;
+## sem chefe final, logo no começo da saída) ou, nos replays antigos sem saída, no fim.
+func _breach_due() -> bool:
+	return _sim.outro.active() and (_sim.boss == null or _sim.outro.rise >= 0) or _sim.cleared
+
+
+## Ritmo da subida num quadro: deriva depois do chefe intermediário, sprint no trecho IV, rompimento na vitória.
+func _pace(reduce_motion: bool) -> void:
+	var dt := get_process_delta_time()
+	if _sim.boss != null:
+		_boss_final = _sim.boss.is_final
+	if _sim.bosses_killed > _kills:
+		if not _boss_final:
+			_drift_left = AscentPace.DRIFT_S
+		_kills = _sim.bosses_killed
+	_drift_left = maxf(0.0, _drift_left - dt)
+	var p := _sim.progress()
+	var target := AscentPace.target_mult(p, _bounds, _drift_left, reduce_motion) if not _bounds.is_empty() else 1.0
+	_mult = move_toward(_mult, target, AscentPace.EASE_RATE * dt * (3.0 if _drift_left > 0.0 else 1.0))
+	if _breach_u < 0.0 and _breach_target != &"" and _breach_due():
+		_breach_u = 0.0
+		var surface := AscentPace.breach_style(kind) == &"surface"
+		AudioManager.play("fx_breach_surface" if surface else "fx_breach_cloud", 1.0, 0.0, -3.0)
+	elif _breach_u >= 0.0 and _breach_u < 1.0:
+		_breach_u = minf(1.0, _breach_u + dt / AscentPace.BREACH_S)
+	if _breach_u >= 0.0 and (_breach_u < 1.0 or _breach_palette.is_empty()):
+		var palette := _palette()
+		_set_palette(palette)
+		_overlay.style = AscentPace.breach_style(kind)
+		_overlay.breach_light = palette_of(_breach_target)["foam"]
+		_overlay.breach_body = palette_of(kind)["mid"]
+		_overlay.breach = _breach_u
+	if _bounds.is_empty():
+		return
+	_landmarks.vscroll = _vscroll
+	_landmarks.cam_x = _cam_x
+	_landmarks.field = field
+	_landmarks.view_size = view_size
+	_landmarks.lift = _lift
+	_landmarks.fog_color = tones(palette_of(kind), _lift)["mid"]
+	_landmarks.visible = _breach_u < 0.0
+	if _landmarks.visible:
+		_landmarks.track(p, float(_sim.mission.get("length_s", 0.0)), _sim.scroll_speed * _mult)
 
 
 ## Cores e ganhos do cenário em `p` (0 a 1) da fase: `deep` e `mid` clareados rumo a `lit` e presos ao teto
@@ -247,7 +373,19 @@ func _apply_field() -> void:
 ## Um quadro do cenário. `p_tilt.x` (-1..1) é a posição da nave no campo: a câmera a acompanha.
 func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, reduce_motion: bool = false) -> void:
 	scroll = p_scroll
-	var palette := palette_of(kind)
+	# Rolagem visual: sem partida acompanhada é a dada; com ela, soma os passos da Sim vezes o ritmo (sprint e
+	# deriva). Volta para trás ou salto grande (troca de cena, replay) alinha de novo.
+	var ds := p_scroll - _last_scroll
+	_last_scroll = p_scroll
+	if _sim == null or not _vs_started or ds < 0.0 or ds > 400.0:
+		_vscroll = p_scroll if _sim == null or not _vs_started else _vscroll
+		_vs_started = true
+	else:
+		_vscroll += ds * _mult
+	if _sim != null:
+		_pace(reduce_motion)
+	var vs := _vscroll
+	var palette := _palette()
 	var base := float(palette["base_emerge"])
 	emerge = clampf(base + p_emerge * (1.0 - base), 0.0, 1.0)
 	if not reduce_motion:
@@ -263,13 +401,13 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 	if absf(_lift - _lift_sent) > 1.0 / 512.0 or (_lift != _lift_sent and (_lift == 0.0 or _lift == 1.0)):
 		_send_lift(palette)
 	# A precisão dos padrões do shader cai com números grandes: a rolagem volta a cada 32768 unidades.
-	_material.set_shader_parameter("scroll", fposmod(scroll, 32768.0))
+	_material.set_shader_parameter("scroll", fposmod(vs, 32768.0))
 	_material.set_shader_parameter("emerge", emerge)
 	_material.set_shader_parameter("detail", float(detail))
 	_material.set_shader_parameter("cam_x", _cam_x)
 	_pillars.visible = palette.has("ruins")
 	if _pillars.visible:
-		_pillars.scroll = scroll
+		_pillars.scroll = vs
 		_pillars.emerge = emerge
 		_pillars.cam_x = _cam_x
 		_pillars.field = field
@@ -278,7 +416,7 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_pillars.queue_redraw()
 	_front.visible = detail >= 1
 	if _front.visible:
-		_front.offset = scroll * FOREGROUND_FACTOR
+		_front.offset = vs * FOREGROUND_FACTOR
 		_front.cam = -_cam_x * FOREGROUND_FACTOR
 		_front.field = field
 		_front.view_size = view_size
@@ -286,6 +424,8 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_front.reduce_motion = reduce_motion
 		# Mais bolhas subindo perto da superfície; com movimento reduzido, nenhum movimento a mais.
 		_front.bubble_extra = 0.0 if reduce_motion else _lift
+		# Sprint: as bolhas passam em riscos (sem riscos com movimento reduzido).
+		_front.streak = 0.0 if reduce_motion else _sprint()
 		_front.queue_redraw()
 	var kind_p := StringName(String(palette.get("particles", "")))
 	_rain.visible = PARTICLES.has(kind_p) and detail >= 1 and particles_on
@@ -298,11 +438,24 @@ func apply(p_scroll: float, p_emerge: float, p_tilt: Vector2 = Vector2.ZERO, red
 		_rain.color = tint
 		_rain.length = int(cfg["length"])
 		_rain.step = float(cfg["step"])
-		_rain.offset = scroll * float(cfg["speed"])
+		_rain.offset = vs * float(cfg["speed"])
 		_rain.slant = float(cfg["slant"]) + drift.x * 0.01
 		_rain.view_size = view_size
 		_rain.queue_redraw()
+	if _sim != null:
+		_overlay.vscroll = vs
+		_overlay.sprint = _sprint()
+		_overlay.light = palette["foam"]
+		_overlay.field = field
+		_overlay.view_size = view_size
+		_overlay.detail = detail
+		_overlay.reduce_motion = reduce_motion
+		_overlay.refresh()
 
+
+## Força do sprint (0 a 1) pelo multiplicador atual.
+func _sprint() -> float:
+	return clampf((_mult - 1.0) / (AscentPace.SPRINT - 1.0), 0.0, 1.0)
 
 
 ## Manda ao shader (e às colunas) as cores e ganhos do progresso mostrado.
@@ -472,6 +625,8 @@ class ForegroundLayer:
 	var bubbles: bool = true
 	## Bolhas a mais na subida (0 a 1): até o dobro no fim da fase, sorteadas entre as linhas vazias.
 	var bubble_extra: float = 0.0
+	## Sprint do trecho IV (0 a 1): cada bolha deixa um risco para cima (ela passa rápido por nós).
+	var streak: float = 0.0
 	var reduce_motion: bool = false
 	var _time: float = 0.0
 
@@ -535,6 +690,9 @@ class ForegroundLayer:
 			draw_rect(Rect2(p + Vector2(-r, -r + 1.0), Vector2(1.0, r * 2.0 - 2.0)), BUBBLE)
 			draw_rect(Rect2(p + Vector2(r - 1.0, -r + 1.0), Vector2(1.0, r * 2.0 - 2.0)), BUBBLE)
 			draw_rect(Rect2(p + Vector2(-r + 1.0, -r + 1.0), Vector2(1.0, 1.0)), Color(1, 1, 1, 0.35))
+			if streak > 0.05:
+				var tail := roundf(streak * (10.0 if big else 6.0))
+				draw_rect(Rect2(p + Vector2(-0.5, -r - tail), Vector2(1.0, tail)), Color(BUBBLE, 0.18 * streak))
 
 
 ## Partículas de primeiro plano (chuva, brasas, neve, vento, estrelas, faíscas): riscos de 1 px em

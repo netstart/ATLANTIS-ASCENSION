@@ -36,6 +36,7 @@ extends Node
 ## os feixes da luta com esse chefe; `--beam-phase=<etapa>` ainda adianta a luta até essa etapa (tira vida do chefe na
 ## hora, só para a captura): os drones do Sky Leviathan com
 ## --mission=c5m3s --beam-boss=sky_leviathan --beam-phase=storm.
+## Trechos (1.40): `--sections` grava cada mensagem da faixa dos trechos e das Muralhas (section_<n>_<tipo>_<res>.png).
 ## Secundária (SecondaryFire, revisão 10): `--secondary=missiles:5` (ou drones:N) voa com essa secundária presa no
 ## nível N da fase (1 a 5) durante toda a partida, para ver mísseis, ogivas e drones de cada nível.
 ## Profundímetro (1.39): `--ascent=0.35,0.6` voa com os traços "Quase lá" da missão (coral na última derrota, dourado
@@ -118,6 +119,10 @@ var _obj_end_frame: int = -1
 var _obj_results: int = 0
 ## Traços "Quase lá" do Profundímetro (--ascent=última,melhor).
 var _ascent: Dictionary = {}
+## Modo --sections: a mensagem da faixa dos trechos já gravada (tipo e título) e quantas.
+var _sections := false
+var _section_seen := ""
+var _section_shots: int = 0
 
 
 func _ready() -> void:
@@ -181,6 +186,9 @@ func _ready() -> void:
 			_beam_boss = arg.trim_prefix("--beam-boss=")
 		elif arg == "--left":
 			Settings.set_value("handedness", "left")
+		elif arg == "--sections":
+			_sections = true
+			_shots = [9999.0]
 		elif arg.begins_with("--ascent="):
 			var marks := arg.trim_prefix("--ascent=").split(",")
 			_ascent = {"last_death": float(marks[0]), "best": float(marks[1]) if marks.size() > 1 else -1.0}
@@ -219,6 +227,9 @@ func _ready() -> void:
 		load["cosmetic"] = _paint
 	_game.configure(_mission, load, 7, true)
 	_game.screen = _view
+	if _sections and not _ascent.has("splits"):
+		# Parciais de exemplo (à frente no I e no III, atrás no II e no IV), para a faixa mostrar as duas cores.
+		_ascent["splits"] = [15000, 90000, 100000, 160000]
 	_game.ascent_memory = _ascent
 	add_child(_game)
 	if _turbo:
@@ -244,6 +255,9 @@ func _process(_delta: float) -> void:
 	if _deaths:
 		_process_deaths(_delta)
 		return
+	if _sections:
+		_process_sections()
+		return
 	if _hitboxes:
 		(_game.find_children("*", "WorldView", true, false)[0] as WorldView).debug_hitboxes = true
 		if _gallery:
@@ -262,6 +276,24 @@ func _process(_delta: float) -> void:
 		await _capture("%s/game_%s_%s.png" % [_out, tag, _label])
 		if _shots.is_empty() or _game.sim.finished:
 			_quit()
+
+
+## Modo --sections (1.40): joga a missão e grava cada mensagem da faixa dos trechos (anúncio, trecho vencido com a
+## parcial, Muralha à frente e rompida) já acesa, 0,4 s depois de entrar: <pasta>/section_<n>_<tipo>_<res>.png.
+func _process_sections() -> void:
+	var strip := _game.hud().sections()
+	var key := "%d|%s" % [strip.showing(), strip.title_text()]
+	if strip.showing() >= 0 and key != _section_seen and strip.band().modulate.a >= 1.0:
+		_section_seen = key
+		_busy = true
+		for i: int in range(12):
+			await get_tree().process_frame
+		_section_shots += 1
+		await _capture("%s/section_%02d_%s_%s.png" % [_out, _section_shots,
+				String(HudSections.Kind.keys()[strip.showing()]).to_lower(), _label])
+		_busy = false
+	if _game.sim.finished:
+		_quit()
 
 
 ## Modo --beams: grava cada feixe de padrão no meio do aviso e 10 passos depois de acender.

@@ -11,38 +11,29 @@
 		"seconds": 60,
 		"text_key": "objective.miniboss_forge"
 	},
-	"length_s": 98.6,
+	"length_s": 116.3,
 	"events": [
 		{
-			"op": "wave",
-			"enemy": "magma_larva",
-			"formation": "line",
-			"count": 3,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 70,
-				"stop_y": 150,
-				"hold": 2.5
-			},
-			"spacing": 70,
-			"from_depth": true,
+			"op": "section",
+			"index": 0,
+			"name_key": "section.c4m2.1",
 			"t": 0.0
 		},
 		{
 			"op": "wave",
-			"enemy": "bulwark",
-			"formation": "single",
-			"count": 1,
-			"x": 0.35,
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
 			"path": "stop_go",
 			"params": {
-				"speed": 40,
-				"stop_y": 90,
-				"hold": 5
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
 			},
-			"marked": true,
-			"t": 2.78
+			"spacing": 70,
+			"from_depth": true,
+			"t": 0.02
 		},
 		{
 			"op": "wave",
@@ -58,23 +49,7 @@
 			},
 			"spacing": 70,
 			"from_depth": true,
-			"t": 5.56
-		},
-		{
-			"op": "wave",
-			"enemy": "spark_swarm",
-			"formation": "column",
-			"count": 10,
-			"x": 0.75,
-			"path": "sine",
-			"params": {
-				"amp": 70,
-				"freq": 0.6,
-				"speed": 110
-			},
-			"interval": 6,
-			"drop_last": "capsule",
-			"t": 8.35
+			"t": 4.41
 		},
 		{
 			"op": "wave",
@@ -91,7 +66,7 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 11.13
+			"t": 8.57
 		},
 		{
 			"op": "wave",
@@ -108,22 +83,24 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 13.91
+			"t": 12.51
 		},
 		{
 			"op": "wave",
-			"enemy": "bulwark",
-			"formation": "single",
-			"count": 1,
-			"x": 0.75,
-			"path": "stop_go",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
 			"params": {
-				"speed": 40,
-				"stop_y": 90,
-				"hold": 5
+				"side": 1,
+				"amp": 70,
+				"speed": 70
 			},
-			"marked": true,
-			"t": 16.69
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 16.26
 		},
 		{
 			"op": "wave",
@@ -152,11 +129,21 @@
 			"t": 20.05
 		},
 		{
+			"op": "section",
+			"index": 1,
+			"name_key": "section.c4m2.2",
+			"t": 23.54
+		},
+		{
 			"op": "lightning",
 			"kind": "lava",
 			"x": 0.2,
 			"width": 26,
 			"t": 23.55
+		},
+		{
+			"op": "checkpoint",
+			"t": 23.56
 		},
 		{
 			"op": "lightning",
@@ -188,17 +175,19 @@
 		},
 		{
 			"op": "wave",
-			"enemy": "bulwark",
-			"formation": "single",
-			"count": 1,
-			"x": 0.25,
-			"path": "stop_go",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
 			"params": {
-				"speed": 40,
-				"stop_y": 90,
-				"hold": 5
+				"side": 1,
+				"amp": 70,
+				"speed": 70
 			},
-			"marked": true,
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
 			"t": 35.55
 		},
 		{
@@ -215,7 +204,7 @@
 			},
 			"spacing": 70,
 			"from_depth": true,
-			"t": 38.08
+			"t": 38.46
 		},
 		{
 			"op": "wave",
@@ -230,37 +219,7 @@
 				"speed": 40
 			},
 			"spacing": 110,
-			"t": 40.61
-		},
-		{
-			"op": "wave",
-			"enemy": "herald",
-			"formation": "single",
-			"count": 1,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 60,
-				"stop_y": 120,
-				"hold": 4
-			},
-			"marked": true,
-			"t": 43.14
-		},
-		{
-			"op": "wave",
-			"enemy": "bulwark",
-			"formation": "single",
-			"count": 1,
-			"x": 0.25,
-			"path": "stop_go",
-			"params": {
-				"speed": 40,
-				"stop_y": 90,
-				"hold": 5
-			},
-			"marked": true,
-			"t": 46.42
+			"t": 44.04
 		},
 		{
 			"op": "wave",
@@ -277,23 +236,40 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 48.95
+			"t": 46.72
 		},
 		{
 			"op": "wave",
-			"enemy": "spark_swarm",
-			"formation": "column",
-			"count": 10,
-			"x": 0.25,
-			"path": "sine",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
 			"params": {
+				"side": 1,
 				"amp": 70,
-				"freq": 0.6,
-				"speed": 110
+				"speed": 70
 			},
-			"interval": 6,
-			"drop_last": "capsule",
-			"t": 51.48
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 49.33
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"spacing": 70,
+			"from_depth": true,
+			"t": 51.88
 		},
 		{
 			"op": "wave",
@@ -336,15 +312,14 @@
 		},
 		{
 			"op": "log",
-			"x": 0.43530840623784206,
+			"x": 0.3308658043303621,
 			"t": 53.14
 		},
 		{
-			"op": "weather",
-			"to": "clouds",
-			"warn": 2.0,
-			"ramp": 4.0,
-			"t": 54.21
+			"op": "section",
+			"index": 2,
+			"name_key": "section.c4m2.3",
+			"t": 56.13
 		},
 		{
 			"op": "capsule",
@@ -352,112 +327,13 @@
 			"t": 56.14
 		},
 		{
+			"op": "checkpoint",
+			"t": 56.15
+		},
+		{
 			"op": "capsule",
 			"x": 0.7,
 			"t": 59.14
-		},
-		{
-			"op": "wave",
-			"enemy": "magma_larva",
-			"formation": "line",
-			"count": 3,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 70,
-				"stop_y": 150,
-				"hold": 2.5
-			},
-			"spacing": 70,
-			"from_depth": true,
-			"t": 62.14
-		},
-		{
-			"op": "wave",
-			"enemy": "spark_swarm",
-			"formation": "column",
-			"count": 10,
-			"x": 0.5,
-			"path": "sine",
-			"params": {
-				"amp": 70,
-				"freq": 0.6,
-				"speed": 110
-			},
-			"interval": 6,
-			"drop_last": "capsule",
-			"t": 64.56
-		},
-		{
-			"op": "wave",
-			"enemy": "herald",
-			"formation": "single",
-			"count": 1,
-			"x": 0.25,
-			"path": "stop_go",
-			"params": {
-				"speed": 60,
-				"stop_y": 120,
-				"hold": 4
-			},
-			"marked": true,
-			"t": 66.98
-		},
-		{
-			"op": "wave",
-			"enemy": "magma_larva",
-			"formation": "line",
-			"count": 3,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 70,
-				"stop_y": 150,
-				"hold": 2.5
-			},
-			"spacing": 70,
-			"from_depth": true,
-			"t": 70.12
-		},
-		{
-			"op": "wave",
-			"enemy": "herald",
-			"formation": "single",
-			"count": 1,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 60,
-				"stop_y": 120,
-				"hold": 4
-			},
-			"marked": true,
-			"t": 72.55
-		},
-		{
-			"op": "wave",
-			"enemy": "magma_larva",
-			"formation": "line",
-			"count": 3,
-			"x": 0.5,
-			"path": "stop_go",
-			"params": {
-				"speed": 70,
-				"stop_y": 150,
-				"hold": 2.5
-			},
-			"spacing": 70,
-			"from_depth": true,
-			"t": 75.69
-		},
-		{
-			"op": "blessing",
-			"t": 78.28
-		},
-		{
-			"op": "miniboss",
-			"id": "forge",
-			"t": 81.78
 		},
 		{
 			"op": "wave",
@@ -474,41 +350,447 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 84.78
+			"t": 62.14
+		},
+		{
+			"op": "weather",
+			"to": "clouds",
+			"warn": 2.0,
+			"ramp": 4.0,
+			"t": 63.94
 		},
 		{
 			"op": "wave",
-			"enemy": "herald",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.25,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"interval": 6,
+			"drop_last": "capsule",
+			"t": 64.67
+		},
+		{
+			"op": "wave",
+			"enemy": "bulwark",
 			"formation": "single",
 			"count": 1,
-			"x": 0.75,
+			"x": 0.35,
 			"path": "stop_go",
 			"params": {
-				"speed": 60,
-				"stop_y": 120,
-				"hold": 4
+				"speed": 40,
+				"stop_y": 90,
+				"hold": 5
 			},
 			"marked": true,
-			"t": 87.84
+			"t": 67.15
 		},
 		{
 			"op": "wave",
-			"enemy": "herald",
-			"formation": "single",
-			"count": 1,
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
 			"x": 0.5,
 			"path": "stop_go",
 			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"spacing": 70,
+			"from_depth": true,
+			"t": 69.58
+		},
+		{
+			"op": "blessing",
+			"t": 71.64
+		},
+		{
+			"op": "miniboss",
+			"id": "forge",
+			"t": 75.14
+		},
+		{
+			"op": "wall_warn",
+			"t": 78.14
+		},
+		{
+			"op": "wall",
+			"duration": 9.0,
+			"t": 81.14
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 81.19
+		},
+		{
+			"op": "wave",
+			"enemy": "hunter",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 60,
+				"freq": 0.2,
+				"speed": 40
+			},
+			"wall": true,
+			"spacing": 110,
+			"t": 82.19
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 70,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 83.19
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 84.19
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 85.19
+		},
+		{
+			"op": "wave",
+			"enemy": "hunter",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 60,
+				"freq": 0.2,
+				"speed": 40
+			},
+			"wall": true,
+			"spacing": 110,
+			"t": 86.19
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 70,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 87.19
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 88.19
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 89.19
+		},
+		{
+			"op": "section",
+			"index": 3,
+			"name_key": "section.c4m2.4",
+			"t": 93.13
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"interval": 6,
+			"drop_last": "capsule",
+			"t": 93.14
+		},
+		{
+			"op": "checkpoint",
+			"t": 93.15
+		},
+		{
+			"op": "wave",
+			"enemy": "herald",
+			"formation": "single",
+			"count": 1,
+			"x": 0.25,
+			"path": "stop_go",
+			"params": {
 				"speed": 60,
 				"stop_y": 120,
 				"hold": 4
 			},
 			"marked": true,
-			"t": 91.83
+			"t": 95.18
+		},
+		{
+			"op": "wall_warn",
+			"t": 98.76
+		},
+		{
+			"op": "wall",
+			"duration": 10.0,
+			"t": 101.76
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 101.81
+		},
+		{
+			"op": "wave",
+			"enemy": "hunter",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 60,
+				"freq": 0.2,
+				"speed": 40
+			},
+			"wall": true,
+			"spacing": 110,
+			"t": 102.81
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 70,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 103.81
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 104.81
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 105.81
+		},
+		{
+			"op": "wave",
+			"enemy": "hunter",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 60,
+				"freq": 0.2,
+				"speed": 40
+			},
+			"wall": true,
+			"spacing": 110,
+			"t": 106.81
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": 1,
+				"amp": 70,
+				"speed": 70
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 107.81
+		},
+		{
+			"op": "wave",
+			"enemy": "spark_swarm",
+			"formation": "column",
+			"count": 10,
+			"x": 0.75,
+			"path": "sine",
+			"params": {
+				"amp": 70,
+				"freq": 0.6,
+				"speed": 110
+			},
+			"wall": true,
+			"interval": 6,
+			"t": 108.81
+		},
+		{
+			"op": "wave",
+			"enemy": "magma_larva",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 70,
+				"stop_y": 150,
+				"hold": 2.5
+			},
+			"wall": true,
+			"spacing": 70,
+			"from_depth": true,
+			"t": 109.81
+		},
+		{
+			"op": "wave",
+			"enemy": "hunter",
+			"formation": "line",
+			"count": 2,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 60,
+				"freq": 0.2,
+				"speed": 40
+			},
+			"wall": true,
+			"spacing": 110,
+			"t": 110.81
 		},
 		{
 			"op": "end",
-			"t": 94.56
+			"t": 112.26
 		}
 	],
 	"weather": "ash",
@@ -522,24 +804,10 @@
 			"t": 35.5
 		},
 		{
-			"type": "sabotage",
-			"count": 3,
-			"seconds": 12.1,
-			"reinforce": {
-				"op": "wave",
-				"enemy": "tide_wasp",
-				"formation": "v",
-				"count": 6,
-				"x": 0.5,
-				"path": "dive",
-				"params": {
-					"side": 1,
-					"amp": 70,
-					"speed": 70
-				},
-				"spacing": 40,
-				"mirror": true
-			},
+			"type": "intercept",
+			"x": 0.25,
+			"speed": 86,
+			"hold": 3.15,
 			"t": 61.0
 		}
 	]

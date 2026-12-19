@@ -19,6 +19,9 @@ static func of(sim: Sim) -> String:
 				obj.results.size(), obj.orichalcum])
 		for s: Dictionary in obj.survivors + obj.relics:
 			parts.append("%.2f,%.2f" % [(s["pos"] as Vector2).x, (s["pos"] as Vector2).y])
+	var sec := sim.stage.sections
+	if sec.enabled:
+		parts.append("s%d:%d:%d:%d:%d" % [sec.index, sec.spawned, sec.killed, sec.wall_end, sec.bonus_total])
 	for e: SimEnemy in sim.enemies:
 		parts.append("%s:%.2f,%.2f:%.2f" % [e.id, e.pos.x, e.pos.y, e.hp])
 	var sum := Vector2.ZERO

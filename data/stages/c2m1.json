@@ -10,8 +10,14 @@
 		"type": "secret",
 		"text_key": "objective.secret"
 	},
-	"length_s": 129.8,
+	"length_s": 136.4,
 	"events": [
+		{
+			"op": "section",
+			"index": 0,
+			"name_key": "section.c2m1.1",
+			"t": 0.0
+		},
 		{
 			"op": "dialogue",
 			"id": "c2_intro",
@@ -36,16 +42,20 @@
 		},
 		{
 			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
-			"x": 0.75,
-			"path": "straight",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
 			"params": {
-				"speed": 28
+				"side": -1,
+				"amp": 80,
+				"speed": 66
 			},
-			"marked": true,
-			"t": 6.0
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 7.96
 		},
 		{
 			"op": "wave",
@@ -62,35 +72,37 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 11.2
+			"t": 13.49
 		},
 		{
 			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
-			"x": 0.35,
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 66
+			},
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 18.67
+		},
+		{
+			"op": "wave",
+			"enemy": "skiff",
+			"formation": "v",
+			"count": 7,
+			"x": 0.5,
 			"path": "straight",
 			"params": {
-				"speed": 28
+				"speed": 82
 			},
-			"marked": true,
-			"t": 15.2
-		},
-		{
-			"op": "wave",
-			"enemy": "prism_jelly",
-			"formation": "line",
-			"count": 3,
-			"x": 0.5,
-			"path": "sine",
-			"params": {
-				"amp": 40,
-				"freq": 0.25,
-				"speed": 34
-			},
-			"spacing": 80,
-			"t": 20.4
+			"spacing": 36,
+			"t": 23.57
 		},
 		{
 			"op": "wave",
@@ -114,11 +126,21 @@
 			"t": 24.95
 		},
 		{
+			"op": "section",
+			"index": 1,
+			"name_key": "section.c2m1.2",
+			"t": 24.99
+		},
+		{
 			"op": "current",
 			"dx": 1,
 			"strength": 34,
 			"duration": 8.0,
 			"t": 25.0
+		},
+		{
+			"op": "checkpoint",
+			"t": 25.01
 		},
 		{
 			"op": "wave",
@@ -134,11 +156,26 @@
 			"t": 27.0
 		},
 		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
+			},
+			"spacing": 80,
+			"t": 33.0
+		},
+		{
 			"op": "weather",
 			"to": "thermocline",
 			"warn": 2.0,
 			"ramp": 4.0,
-			"t": 32.45
+			"t": 34.11
 		},
 		{
 			"op": "wave",
@@ -153,49 +190,39 @@
 				"hold": 2.0
 			},
 			"spacing": 54,
-			"t": 33.0
+			"t": 37.29
 		},
 		{
 			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
-			"x": 0.35,
-			"path": "straight",
-			"params": {
-				"speed": 28
-			},
-			"marked": true,
-			"t": 36.6
-		},
-		{
-			"op": "wave",
-			"enemy": "squid_probe",
-			"formation": "column",
-			"count": 4,
-			"x": 0.25,
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
 			"path": "sine",
 			"params": {
-				"amp": 50,
-				"freq": 0.3,
-				"speed": 70
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
 			},
-			"interval": 14,
-			"from_depth": true,
-			"t": 41.28
+			"spacing": 80,
+			"t": 41.43
 		},
 		{
 			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
-			"x": 0.75,
-			"path": "straight",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
 			"params": {
-				"speed": 28
+				"side": -1,
+				"amp": 80,
+				"speed": 66
 			},
-			"marked": true,
-			"t": 44.88
+			"mirror": true,
+			"drop_last": "orb",
+			"spacing": 36,
+			"t": 45.45
 		},
 		{
 			"op": "blessing",
@@ -255,9 +282,8 @@
 				"stop_y": 120,
 				"hold": 2.0
 			},
-			"escort": true,
 			"spacing": 54,
-			"t": 66.5
+			"t": 67.1
 		},
 		{
 			"op": "wave",
@@ -273,12 +299,51 @@
 			},
 			"escort": true,
 			"spacing": 54,
-			"t": 66.7
+			"t": 67.63
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 80,
+				"stop_y": 120,
+				"hold": 2.0
+			},
+			"escort": true,
+			"spacing": 54,
+			"t": 67.83
 		},
 		{
 			"op": "miniboss",
 			"id": "mid_pearl_oracle",
-			"t": 67.05
+			"t": 68.18
+		},
+		{
+			"op": "section",
+			"index": 2,
+			"name_key": "section.c2m1.3",
+			"t": 68.23
+		},
+		{
+			"op": "checkpoint",
+			"t": 68.24
+		},
+		{
+			"op": "wave",
+			"enemy": "sea_submarine",
+			"formation": "single",
+			"count": 1,
+			"x": 0.25,
+			"path": "scroll",
+			"params": {
+				"speed": 34
+			},
+			"from_depth": true,
+			"t": 70.47
 		},
 		{
 			"op": "wave",
@@ -293,7 +358,7 @@
 				"hold": 2.0
 			},
 			"spacing": 54,
-			"t": 67.1
+			"t": 71.56
 		},
 		{
 			"op": "wave",
@@ -310,7 +375,36 @@
 			"mirror": true,
 			"drop_last": "orb",
 			"spacing": 36,
-			"t": 70.7
+			"t": 75.14
+		},
+		{
+			"op": "current",
+			"dx": -1,
+			"strength": 38,
+			"duration": 8.0,
+			"t": 77.45
+		},
+		{
+			"op": "wave",
+			"enemy": "sea_submarine",
+			"formation": "single",
+			"count": 1,
+			"x": 0.4,
+			"path": "scroll",
+			"params": {
+				"speed": 34
+			},
+			"from_depth": true,
+			"t": 85.07
+		},
+		{
+			"op": "log",
+			"x": 0.4,
+			"t": 85.45
+		},
+		{
+			"op": "blessing",
+			"t": 88.95
 		},
 		{
 			"op": "wave",
@@ -325,34 +419,166 @@
 				"speed": 34
 			},
 			"spacing": 80,
-			"t": 74.3
+			"t": 92.45
+		},
+		{
+			"op": "wall_warn",
+			"t": 94.16
+		},
+		{
+			"op": "weather",
+			"to": "plankton",
+			"warn": 2.0,
+			"ramp": 4.0,
+			"t": 95.51
+		},
+		{
+			"op": "wall",
+			"duration": 9.0,
+			"t": 97.16
 		},
 		{
 			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 80,
+				"stop_y": 120,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 97.21
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 98.21
+		},
+		{
+			"op": "wave",
+			"enemy": "skiff",
+			"formation": "v",
+			"count": 7,
 			"x": 0.5,
 			"path": "straight",
 			"params": {
-				"speed": 28
+				"speed": 82
 			},
-			"marked": true,
-			"t": 77.9
+			"wall": true,
+			"spacing": 36,
+			"t": 99.21
 		},
 		{
 			"op": "wave",
-			"enemy": "coral_turret",
-			"formation": "single",
-			"count": 1,
+			"enemy": "squid_probe",
+			"formation": "column",
+			"count": 4,
 			"x": 0.75,
-			"path": "scroll",
+			"path": "sine",
 			"params": {
-				"speed": 22
+				"amp": 50,
+				"freq": 0.3,
+				"speed": 70
 			},
-			"y": -20,
-			"marked": true,
-			"t": 82.58
+			"wall": true,
+			"interval": 14,
+			"from_depth": true,
+			"t": 100.21
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 66
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 101.21
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 80,
+				"stop_y": 120,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 102.21
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 103.21
+		},
+		{
+			"op": "wave",
+			"enemy": "skiff",
+			"formation": "v",
+			"count": 7,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 82
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 104.21
+		},
+		{
+			"op": "wave",
+			"enemy": "squid_probe",
+			"formation": "column",
+			"count": 4,
+			"x": 0.25,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.3,
+				"speed": 70
+			},
+			"wall": true,
+			"interval": 14,
+			"from_depth": true,
+			"t": 105.21
 		},
 		{
 			"op": "wave",
@@ -368,48 +594,36 @@
 			},
 			"escort": true,
 			"spacing": 54,
-			"t": 87.2
+			"t": 108.56
 		},
 		{
 			"op": "miniboss",
 			"id": "elite_siren_drone_c2",
-			"t": 87.75
+			"t": 109.11
 		},
 		{
-			"op": "current",
-			"dx": -1,
-			"strength": 38,
-			"duration": 8.0,
-			"t": 87.8
+			"op": "section",
+			"index": 3,
+			"name_key": "section.c2m1.4",
+			"t": 109.16
+		},
+		{
+			"op": "checkpoint",
+			"t": 109.17
 		},
 		{
 			"op": "wave",
-			"enemy": "sea_submarine",
+			"enemy": "coral_turret",
 			"formation": "single",
 			"count": 1,
-			"x": 0.25,
+			"x": 0.75,
 			"path": "scroll",
 			"params": {
-				"speed": 34
+				"speed": 22
 			},
-			"from_depth": true,
-			"t": 90.47
-		},
-		{
-			"op": "weather",
-			"to": "plankton",
-			"warn": 2.0,
-			"ramp": 4.0,
-			"t": 90.86
-		},
-		{
-			"op": "log",
-			"x": 0.4,
-			"t": 95.8
-		},
-		{
-			"op": "blessing",
-			"t": 99.3
+			"y": -20,
+			"marked": true,
+			"t": 112.83
 		},
 		{
 			"op": "wave",
@@ -425,7 +639,48 @@
 			},
 			"interval": 14,
 			"from_depth": true,
-			"t": 102.8
+			"t": 116.5
+		},
+		{
+			"op": "wall_warn",
+			"t": 118.95
+		},
+		{
+			"op": "wall",
+			"duration": 10.0,
+			"t": 121.95
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 80,
+				"stop_y": 120,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 122.0
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 123.0
 		},
 		{
 			"op": "wave",
@@ -437,64 +692,26 @@
 			"params": {
 				"speed": 82
 			},
+			"wall": true,
 			"spacing": 36,
-			"t": 106.07
+			"t": 124.0
 		},
 		{
 			"op": "wave",
-			"enemy": "tide_wasp",
-			"formation": "v",
-			"count": 5,
-			"x": 0.5,
-			"path": "dive",
-			"params": {
-				"side": -1,
-				"amp": 80,
-				"speed": 66
-			},
-			"mirror": true,
-			"drop_last": "orb",
-			"spacing": 36,
-			"t": 109.35
-		},
-		{
-			"op": "wave",
-			"enemy": "skiff",
-			"formation": "v",
-			"count": 7,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 82
-			},
-			"spacing": 36,
-			"t": 112.62
-		},
-		{
-			"op": "wave",
-			"enemy": "skiff",
-			"formation": "v",
-			"count": 7,
-			"x": 0.5,
-			"path": "straight",
-			"params": {
-				"speed": 82
-			},
-			"spacing": 36,
-			"t": 115.89
-		},
-		{
-			"op": "wave",
-			"enemy": "trawler",
-			"formation": "single",
-			"count": 1,
+			"enemy": "squid_probe",
+			"formation": "column",
+			"count": 4,
 			"x": 0.75,
-			"path": "straight",
+			"path": "sine",
 			"params": {
-				"speed": 28
+				"amp": 50,
+				"freq": 0.3,
+				"speed": 70
 			},
-			"marked": true,
-			"t": 119.16
+			"wall": true,
+			"interval": 14,
+			"from_depth": true,
+			"t": 125.0
 		},
 		{
 			"op": "wave",
@@ -508,14 +725,94 @@
 				"amp": 80,
 				"speed": 66
 			},
+			"wall": true,
 			"mirror": true,
-			"drop_last": "orb",
 			"spacing": 36,
-			"t": 123.42
+			"t": 126.0
+		},
+		{
+			"op": "wave",
+			"enemy": "gold_lance",
+			"formation": "line",
+			"count": 4,
+			"x": 0.5,
+			"path": "stop_go",
+			"params": {
+				"speed": 80,
+				"stop_y": 120,
+				"hold": 2.0
+			},
+			"wall": true,
+			"spacing": 54,
+			"t": 127.0
+		},
+		{
+			"op": "wave",
+			"enemy": "prism_jelly",
+			"formation": "line",
+			"count": 3,
+			"x": 0.5,
+			"path": "sine",
+			"params": {
+				"amp": 40,
+				"freq": 0.25,
+				"speed": 34
+			},
+			"wall": true,
+			"spacing": 80,
+			"t": 128.0
+		},
+		{
+			"op": "wave",
+			"enemy": "skiff",
+			"formation": "v",
+			"count": 7,
+			"x": 0.5,
+			"path": "straight",
+			"params": {
+				"speed": 82
+			},
+			"wall": true,
+			"spacing": 36,
+			"t": 129.0
+		},
+		{
+			"op": "wave",
+			"enemy": "squid_probe",
+			"formation": "column",
+			"count": 4,
+			"x": 0.25,
+			"path": "sine",
+			"params": {
+				"amp": 50,
+				"freq": 0.3,
+				"speed": 70
+			},
+			"wall": true,
+			"interval": 14,
+			"from_depth": true,
+			"t": 130.0
+		},
+		{
+			"op": "wave",
+			"enemy": "tide_wasp",
+			"formation": "v",
+			"count": 5,
+			"x": 0.5,
+			"path": "dive",
+			"params": {
+				"side": -1,
+				"amp": 80,
+				"speed": 66
+			},
+			"wall": true,
+			"mirror": true,
+			"spacing": 36,
+			"t": 131.0
 		},
 		{
 			"op": "end",
-			"t": 125.8
+			"t": 132.45
 		}
 	],
 	"secret": {
@@ -533,22 +830,11 @@
 			"t": 35.0
 		},
 		{
-			"type": "sabotage",
-			"count": 3,
-			"seconds": 12.7,
-			"reinforce": {
-				"op": "wave",
-				"enemy": "skiff",
-				"formation": "v",
-				"count": 6,
-				"x": 0.5,
-				"path": "straight",
-				"params": {
-					"speed": 82
-				},
-				"spacing": 40
-			},
-			"t": 101.0
+			"type": "intercept",
+			"x": 0.75,
+			"speed": 78,
+			"hold": 3.45,
+			"t": 111.0
 		}
 	]
 }

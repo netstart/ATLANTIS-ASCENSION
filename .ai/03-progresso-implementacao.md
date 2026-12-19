@@ -846,3 +846,17 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   passar do teto `lit`, raios e cáusticas crescem, neve marinha vira bolhas; contraste das balas testado em 0, 0,5 e 1.
   Dica do tutorial menor, no meio do campo (≤ 8%). Testes: `tests/ascent_tests.gd`, `tests/ascent_view_tests.gd`,
   `flow_tests` e `layout_tests`. A Sim não muda (mesmo hash).
+- ✅ `1.40.0` A fase vira uma subida em 4 trechos (plano `.ai/09`, Pilares B2, B3, C e itens H, I e M). Gerador
+  (`tools/gen_missions.py`): trechos Descida, Escalada, Virada e Rompimento com curva de intensidade, níveis de inimigo,
+  respiros, duas Muralhas com aviso e ops `section`, `wall` e `checkpoint`; nomes próprios de cada trecho por missão
+  (`tools/i18n/sections.py`, 160 chaves). Sim (`scripts/sim/sim_sections.gd`, `SimRevision` 11; revisão 10 e antes
+  sem eventos nem bônus): nota e bônus por trecho, bônus de formação com medalha, Muralha com chuva de pérolas e
+  retorno limpo no checkpoint (2 s de proteção, relógio segue). HUD (`scripts/game/hud_sections.gd`): faixa com nome
+  do trecho e altura, "% abatidos · nota", bônus e parciais contra o Fantasma ou o recorde salvo (`ascent_record`
+  guarda 4 parciais), "+FORMAÇÃO", aviso e quebra da Muralha, "DE VOLTA!" com o trecho; profundímetro com marcas de
+  trecho, bandeiras de Muralha e marcador do Fantasma; som `fx_section`. Cenário (`scripts/view/ascent_pace.gd`,
+  `section_landmarks.gd`, `ascent_overlay.gd`): 3 marcos por cenário nas viradas de trecho, rompimento da superfície ou
+  das nuvens só no fim do capítulo (cXm3) com sons `fx_breach_*`, sprint 1,6× no trecho IV e deriva 0,45× após o
+  chefe intermediário (menos com movimento reduzido). Remix e modos ignoram ondas de Muralha. Testes:
+  `tests/section_tests.gd`, `tests/section_view_tests.gd`, réplica rev-10 em `tests/fixtures/`, `flow_tests`,
+  `layout_tests`, `glory_tests` e `sea_tests`. Pontuações não comparáveis com placares anteriores.

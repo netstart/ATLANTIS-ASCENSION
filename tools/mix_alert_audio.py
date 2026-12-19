@@ -20,7 +20,15 @@ são os mais agudos ou "8 bits" que tocam na partida (medidas em tools/mix_alert
                   de 4 kHz): bolha subindo uma oitava e um sino macio;
   - fx_power_up   melhora de arma, captura, clima dominado e as telas (era o powerUp10, 8 bits, centro em 3,6 kHz):
                   arpejo de sinos macios Sol-Si-Ré (o acorde do medidor) com um Sol grave por baixo;
-  - fx_graze      raspão (era o highUp, quadrada 8 bits subindo): sopro de ar curto caindo de 1,6 kHz a 700 Hz.
+  - fx_graze      raspão (era o highUp, quadrada 8 bits subindo): sopro de ar curto caindo de 1,6 kHz a 700 Hz;
+  - fx_section    trecho vencido e Muralha rompida (1.40, plano .ai/09 Pilar C): três sinos subindo Ré5-Fá#5-Lá5 em
+                  ~90 ms (outra tríade e mais alta que a melhora, Sol-Si-Ré, para não confundir) sobre o Ré4 com a
+                  quinta, a "trompa" da Muralha resolvida em maior;
+  - fx_breach_surface  rompimento da superfície na vitória da última missão do capítulo (1.40, Pilar B3): baque
+                  sub de 70 a 32 Hz, o "splash" de ruído que abre de 300 Hz a 2,2 kHz e fecha, e bolhas graves
+                  subindo na cauda de sala; 1,4 s;
+  - fx_breach_cloud    rompimento da nuvem (céu, espaço, circuito): rajada de vento que abre de 250 Hz a 1,8 kHz e
+                  volta, com um Ré2 que sobe uma quinta por baixo (o "chegamos"); 1,4 s.
 
 Tudo é síntese do projeto (MIT, a mesma entrada atlantis_power_sfx do registro de licenças): usa os osciladores,
 filtros, reverberação e limitador de tools/mix_power_audio.py, com sementes fixas (rodar de novo gera o mesmo som).
@@ -45,6 +53,9 @@ Resultado (duração, pico, RMS ativo, centro espectral, acima de 4 kHz, nível 
   fx_orb          447 ms  -1.0  -14.0  1040 Hz  0.0%  -16.1   (powerUp1: centro 2518 Hz, 39% acima de 4 kHz)
   fx_power_up     823 ms  -1.1  -14.5   661 Hz  0.0%  -18.6   (powerUp10: centro 3564 Hz, 23% acima de 4 kHz)
   fx_graze        197 ms  -1.2  -16.7  1399 Hz  0.3%  -18.6   (highUp: quadrada, A -12.4)
+  fx_section      947 ms  -1.0  -15.6   930 Hz  0.0%  -18.4
+  fx_breach_surface 1400 ms  -1.1  -14.5   190 Hz  0.0%  -25.1
+  fx_breach_cloud   1396 ms  -1.2  -13.1   390 Hz  0.0%  -20.3
 """
 import argparse
 import os
@@ -235,6 +246,16 @@ def power_up() -> np.ndarray:
     return mix([(reverb(y, 0.5, 0.15, 871, 3000.0), 0.0)], 800.0, 150.0, 1.0)
 
 
+def section() -> np.ndarray:
+    notes = (587.3, 740.0, 880.0)
+    layers = [(soft_bell(f, 0.7 if k == 2 else 0.35, 0.3 if k == 2 else 0.14), -2.0 if k == 2 else -4.0, 0.09 * k)
+              for k, f in enumerate(notes)]
+    pad = (tone(293.7, 0.8, (1.0, 0.3, 0.1)) + 0.5 * tone(440.0, 0.8, (1.0, 0.2))) * env(0.8, 0.03, 0.3)
+    layers.append((pad, -10.0, 0.18))
+    y = fft_filter(bus(layers), hi=3000.0)
+    return mix([(reverb(y, 0.6, 0.15, 891, 2500.0), 0.0)], 950.0, 180.0, 1.0)
+
+
 def graze() -> np.ndarray:
     total = 0.2
     t = times(total)
@@ -244,9 +265,49 @@ def graze() -> np.ndarray:
     return mix([(fft_filter(y, hi=4000.0), 0.0)], total * 1000.0, 40.0, 1.0)
 
 
+def breach_surface() -> np.ndarray:
+    total = 1.4
+    t = times(total)
+    # O splash: duas camadas de ruído largo (q baixo), a água que se abre (corte sobe em 80 ms) e a que cai de
+    # volta (chiado grave que fecha devagar), mais um borbulhar denso de bolhas graves na cauda.
+    cut = np.where(t < 0.08, 400.0 * (2400.0 / 400.0) ** (t / 0.08), 2400.0 * np.exp(-(t - 0.08) / 0.45) + 300.0)
+    burst = svf(noise(total, 911), cut, 0.5) * env(total, 0.004, 0.22)
+    wash = svf(noise(total, 915), cut * 0.7, 0.5) * env(total, 0.06, 0.5, 0.1)
+    pops = np.zeros(n_of(total))
+    rng = np.random.default_rng(912)
+    for k in range(26):
+        d = 0.04
+        start = 0.08 + rng.uniform(0.0, 1.0) ** 1.5 * 1.0
+        f = rng.uniform(180.0, 420.0)
+        pop = osc(glide(f, f * 1.8, d, 0.6), d) * env(d, 0.002, 0.012) * rng.uniform(0.3, 1.0)
+        i = n_of(start)
+        end = min(len(pops), i + len(pop))
+        pops[i:end] += pop[:end - i]
+    pops = svf(pops, 900.0, 0.7)
+    y = bus([(boom(total, 60.0, 30.0, 0.35, 913), -7.0), (burst, 0.0), (wash, -3.0), (pops, -12.0)])
+    y = fft_filter(y, hi=3200.0)
+    return mix([(reverb(y, 0.9, 0.2, 914, 2200.0), 0.0)], total * 1000.0, 220.0, 3.0)
+
+
+def breach_cloud() -> np.ndarray:
+    total = 1.4
+    t = times(total)
+    # Rajada de vento: ruído largo que abre e fecha (sem tom), um sopro grave por baixo e o Ré2 bem baixo, só de
+    # cor, subindo uma quinta.
+    swell = np.sin(np.pi * np.minimum(t / total, 1.0)) ** 1.2
+    cut = 300.0 + 1500.0 * np.sin(np.pi * np.minimum(t / 1.1, 1.0)) ** 2
+    gust = svf(noise(total, 921), cut, 0.6) * swell * (0.8 + 0.2 * np.sin(2.0 * np.pi * 3.0 * t))
+    body = svf(noise(total, 924), 220.0, 0.6) * swell
+    low = osc(glide(73.4, 110.0, total, 0.8), total) * env(total, 0.3, 0.5, 0.3)
+    y = bus([(gust, 0.0), (body, -4.0), (low, -14.0)])
+    y = fft_filter(y, hi=2500.0)
+    return mix([(reverb(y, 1.0, 0.2, 923, 2000.0), 0.0)], total * 1000.0, 220.0, 3.0)
+
+
 SOUNDS = {
     "beam_warn": beam_warn, "beam_fire": beam_fire, "duel": duel, "sonar": sonar, "horn": horn, "alarm": alarm,
-    "orb": orb, "power_up": power_up, "graze": graze,
+    "orb": orb, "power_up": power_up, "graze": graze, "section": section,
+    "breach_surface": breach_surface, "breach_cloud": breach_cloud,
 }
 
 

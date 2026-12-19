@@ -136,8 +136,12 @@ func run_sim(check: Callable) -> void:
 	var sim := Sim.new()
 	sim.setup(Sim.load_mission(&"c1m1"), tables, Sim.default_loadout(&"falcon"), 7)
 	var idle := SimInput.new()
+	var pick := SimInput.new()
+	pick.choice = 0
+	# A bênção pausa a fase até a escolha: com a Descida (1.40) só de inimigos leves a nave parada chega viva à
+	# primeira oferta, então escolhe a primeira e segue parada.
 	while not sim.finished and sim.frame < 60 * 240:
-		sim.step(idle)
+		sim.step(pick if not sim.offer.is_empty() else idle)
 	var r := sim.result()
 	check.call(not bool(r["cleared"]), "Quase lá: parado no lugar a nave cai na 1-1")
 	check.call(float(r["progress"]) > 0.0 and float(r["progress"]) < 1.0,

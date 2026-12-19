@@ -138,15 +138,21 @@ func _old_replay(check: Callable) -> void:
 	stripped["events"] = (stripped["events"] as Array).filter(func(ev: Variant) -> bool:
 		return not String((ev as Dictionary).get("enemy", "")).begins_with("sea_"))
 	var sea_waves := (mission["events"] as Array).size() - (stripped["events"] as Array).size()
-	var a := _run(mission, SecondaryFire.SEA_REVISION - 1)
-	var b := _run(stripped, SecondaryFire.SEA_REVISION - 1)
-	var now := _run(mission, SimRevision.CURRENT)
+	# Até 30 s de fase depois da primeira onda do mar (o roteiro dos trechos, 1.40, a pôs mais tarde): o navio já passou.
+	var seconds := 50.0
+	for ev: Variant in mission["events"]:
+		if String((ev as Dictionary).get("enemy", "")).begins_with("sea_"):
+			seconds = maxf(50.0, float((ev as Dictionary)["t"]) + 30.0)
+			break
+	var a := _run(mission, SecondaryFire.SEA_REVISION - 1, seconds)
+	var b := _run(stripped, SecondaryFire.SEA_REVISION - 1, seconds)
+	var now := _run(mission, SimRevision.CURRENT, seconds)
 	check.call(sea_waves > 0 and a["hashes"] == b["hashes"] and int(a["sea"]) == 0,
 			"Mar: replay de revisão 7 da c1m2 igual, passo a passo, ao de antes do mar")
 	check.call(int(now["sea"]) > 0 and now["hashes"] != a["hashes"], "Mar: a revisão atual põe navios na c1m2")
 
 
-func _run(mission: Dictionary, rev: int) -> Dictionary:
+func _run(mission: Dictionary, rev: int, seconds: float) -> Dictionary:
 	var sim := Sim.new()
 	var load := Sim.default_loadout(&"falcon")
 	load["rev"] = rev
@@ -154,7 +160,8 @@ func _run(mission: Dictionary, rev: int) -> Dictionary:
 	var bot := BotPilot.new()
 	var hashes := PackedStringArray()
 	var sea := 0
-	while sim.frame < 60 * 50 and not sim.finished:
+	# Tempo de fase (parado nas lutas de chefe), com teto no tempo de jogo.
+	while sim.stage.frame < 60 * seconds and sim.frame < 60 * 600 and not sim.finished:
 		sim.step(bot.decide(sim))
 		for ev: Dictionary in sim.take_events():
 			if ev["type"] == &"sea_contact":

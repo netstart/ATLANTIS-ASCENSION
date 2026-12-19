@@ -3,9 +3,10 @@ extends RefCounted
 ## Roteiro de uma missão (plano mestre 10.6; data/stages/<id>.json): eventos por tempo de missão.
 ## O tempo da fase para enquanto um chefe ou mini-chefe luta, para a fase nunca "andar" debaixo dele.
 ##
-## Eventos: wave, dialogue, ocean_shift, scroll_speed, music_layer, miniboss, boss, checkpoint,
-## secret_trigger, end. Ondas: enemy, formation (single | line | v | column), count, x (0..1),
-## spacing, interval (passos entre membros), path, params, from_depth, drop_last, marked.
+## Eventos: wave, dialogue, ocean_shift, scroll_speed, music_layer, miniboss, boss, secret_trigger, end e, da
+## revisão 11 em diante, section, checkpoint, wall_warn e wall (SimSections). Ondas: enemy, formation (single | line |
+## v | column), count, x (0..1), spacing, interval (passos entre membros), path, params, from_depth, drop_last, marked,
+## wall (da muralha), escort (entra com um chefe).
 
 var mission: Dictionary = {}
 var events: Array = []
@@ -14,11 +15,16 @@ var index: int = 0
 var frame: int = 0
 var waiting_boss: bool = false
 var ended: bool = false
+## Trechos, formações, muralhas e checkpoints (revisão 11).
+var sections := SimSections.new()
 var _pending: Array[Dictionary] = []
 
 
-func setup(p_mission: Dictionary) -> void:
+## `sim`: a partida (liga os trechos pela revisão dela); null nos testes que só leem o roteiro.
+func setup(p_mission: Dictionary, sim: Sim = null) -> void:
 	mission = p_mission
+	if sim != null:
+		sections.setup(sim)
 	events = (mission.get("events", []) as Array).duplicate()
 	events.sort_custom(func(a: Variant, b: Variant) -> bool:
 		return float((a as Dictionary).get("t", 0.0)) < float((b as Dictionary).get("t", 0.0)))
@@ -30,6 +36,7 @@ func step(sim: Sim) -> void:
 			return
 		waiting_boss = false
 	frame += 1
+	sections.step(sim)
 	while index < events.size() and float((events[index] as Dictionary).get("t", 0.0)) * 60.0 <= frame:
 		_run(events[index], sim)
 		index += 1
@@ -39,7 +46,7 @@ func step(sim: Sim) -> void:
 	while i < _pending.size():
 		var p := _pending[i]
 		if int(p["at"]) <= frame:
-			sim.spawn_enemy(p["spec"], int(p["member"]))
+			sim.spawn_enemy(p["spec"], int(p["member"]), p["group"])
 			_pending.remove_at(i)
 		else:
 			i += 1
@@ -60,15 +67,19 @@ func _run(ev: Dictionary, sim: Sim) -> void:
 		&"wave":
 			var count := maxi(1, int(ev.get("count", 1)))
 			var interval := int(ev.get("interval", 0))
+			# Contador da formação (bônus de formação): um dicionário novo, nunca escrito no evento (vai no replay).
+			var group := sections.group_for(ev, count)
 			for m: int in range(count):
 				if interval <= 0:
-					sim.spawn_enemy(ev, m)
+					sim.spawn_enemy(ev, m, group)
 				else:
-					_pending.append({"at": frame + interval * m, "spec": ev, "member": m})
+					_pending.append({"at": frame + interval * m, "spec": ev, "member": m, "group": group})
 		&"miniboss", &"boss":
 			sim.spawn_boss(StringName(String(ev.get("id", ""))), String(ev.get("op")) == "boss")
 			waiting_boss = true
 		&"end":
 			ended = true
+		&"section", &"checkpoint", &"wall_warn", &"wall":
+			sections.on_event(sim, ev)
 		_:
 			sim.on_stage_event(ev)

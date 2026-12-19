@@ -40,8 +40,7 @@ const DIFFICULTY := {
 }
 const TABLES: Array[String] = ["enemies", "patterns", "bosses", "weapons", "ships", "blessings", "wings", "weather",
 		"powers"]
-## Ids dos alvos do chefe para as balas perfurantes (os inimigos usam o id da instância, que nunca cai
-## nessa faixa pequena; 0 é "nenhum").
+## Ids dos alvos do chefe das balas perfurantes (inimigo usa o id da instância, nunca nessa faixa; 0 é "nenhum").
 const BOSS_BODY_ID := 1
 const BOSS_PART_ID := 2
 
@@ -145,8 +144,7 @@ var _finish_timer: int = -1
 var _miniboss_start: int = -1
 var _boss_start: int = -1
 var _columns: Array = []
-## Alvos do chefe para as balas do jogador (ver _collide_player_bullets): partes que podem ser
-## atingidas, na ordem de boss.parts, com posição e raio, e o corpo.
+## Alvos do chefe das balas do jogador (_collide_player_bullets): partes atingíveis (ordem de boss.parts) e o corpo.
 var _boss_parts: Array[Dictionary] = []
 var _boss_part_pos := PackedVector2Array()
 var _boss_part_radius := PackedFloat64Array()
@@ -156,7 +154,7 @@ var _boss_body_radius: float = 0.0
 var _abyss_points: float = 1.0
 
 
-## Lê as tabelas de data/ sem depender do autoload DB (roda nos testes sem autoloads).
+## Tabelas de data/ sem o autoload DB (roda nos testes sem autoloads).
 static func load_tables() -> Dictionary:
 	var out := {}
 	for name: String in TABLES:
@@ -233,7 +231,7 @@ func setup(p_mission: Dictionary, p_tables: Dictionary, p_loadout: Variant, seed
 	_bubble_timer = mods.bubble_recharge
 	_abyss_points = scoring.point_mult
 	outro.setup(loadout)
-	stage.setup(mission)
+	stage.setup(mission, self)
 	objectives.setup(self)
 	weather.setup(mission, tables.get("weather", {}), rng)
 	for c: int in range(COLUMNS):
@@ -257,8 +255,8 @@ func _setup_wing(ship_id: StringName) -> void:
 		wing.weapon = player.weapon_lock
 
 
-## Reviver (anúncio recompensado ou grátis na Steam): volta com 1 de casco, balas apagadas e 3 s de
-## invulnerabilidade. Só depois de uma derrota e uma vez por missão (o App controla).
+## Reviver (anúncio recompensado ou grátis na Steam): volta com 1 de casco, balas apagadas e 3 s sem dano (2 s no
+## ponto de partida depois de um checkpoint, revisão 11, SimSections). Uma vez por missão (o App controla).
 func revive() -> void:
 	if not finished or cleared:
 		return
@@ -270,7 +268,8 @@ func revive() -> void:
 	revives += 1
 	pearls_from(enemy_bullets.cancel_all())
 	beams.clear()
-	emit(&"revive", {"pos": player.pos})
+	stage.sections.on_revive(self)
+	emit(&"revive", {"pos": player.pos, "checkpoint": stage.sections.checkpoints})
 
 
 func take_events() -> Array[Dictionary]:
@@ -524,7 +523,8 @@ func choose_blessing(id: StringName) -> void:
 
 # --- Inimigos e chefes ---------------------------------------------------------------------------
 
-func spawn_enemy(spec: Dictionary, member: int) -> void:
+## `group`: contador da formação do roteiro (StageScript; {} = onda sem bônus); null = fora do roteiro (objetivos).
+func spawn_enemy(spec: Dictionary, member: int, group: Variant = null) -> void:
 	var def: Dictionary = (tables["enemies"] as Dictionary).get(StringName(String(spec.get("enemy", ""))), {})
 	# Inimigos do mar só nascem a partir da revisão do mar: replays antigos das missões de água jogam sem eles.
 	if def.is_empty():
@@ -559,6 +559,7 @@ func spawn_enemy(spec: Dictionary, member: int) -> void:
 	if spec.has("glyph"):
 		e.glyph = int(spec["glyph"])
 	enemies.append(e)
+	stage.sections.on_spawn(e, group)
 	if e.sea:
 		# Contato no sonar (aviso sonoro do Game) antes de ele subir do fundo e atirar.
 		emit(&"sea_contact", {"pos": e.pos, "id": e.id})
@@ -976,6 +977,7 @@ func _kill_enemy(e: SimEnemy) -> void:
 	ShipTraits.on_kill(self, e)
 	powers.on_kill(self, e)
 	objectives.on_kill(self, e)
+	stage.sections.on_kill(self, e)
 	if e.glyph >= 0:
 		_glyph(e.glyph)
 	var drop := e.drop

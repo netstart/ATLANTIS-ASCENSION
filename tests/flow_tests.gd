@@ -7,11 +7,14 @@ extends RefCounted
 
 const LayoutTests := preload("res://tests/layout_tests.gd")
 const DeviceProfiles := preload("res://tests/device_profiles.gd")
+const GAME := preload("res://scenes/game/Game.tscn")
 
 
 func run(host: Node, check: Callable) -> void:
 	_contrast(check)
 	_ascent(check)
+	_pace(check)
+	await _pace_view(host, check)
 	for i: int in range(HangarStage.FACTORS.size() - 1):
 		check.call(HangarStage.FACTORS[i] < HangarStage.FACTORS[i + 1], "Parallax: camadas do hub em ordem de profundidade")
 	for i: int in range(MapScreen.FACTORS.size() - 1):
@@ -193,6 +196,15 @@ func _contrast(check: Callable) -> void:
 				var tones := OceanBackdrop.tones(palette, p)
 				waters.append_array([tones["deep"], tones["mid"]])
 			waters.append_array([palette["shoal"], palette["lit"]])
+			# Marcos de trecho (1.40): todas as cores dos papéis, antes da neblina (a mais clara).
+			waters.append_array(SectionLandmarks.colors(palette))
+		# Rompimento das m3 (1.40): a paleta misturada com a do capítulo seguinte, no começo, no meio e no fim.
+		for pair: Array in _breach_pairs():
+			for u: float in [0.0, 0.5, 1.0]:
+				var mixed := AscentPace.blend(OceanBackdrop.palette_of(pair[0]), OceanBackdrop.palette_of(pair[1]), u)
+				var tones := OceanBackdrop.tones(mixed, 1.0)
+				waters.append_array([tones["deep"], tones["mid"], mixed["shoal"], mixed["lit"]])
+				waters.append_array(SectionLandmarks.colors(mixed))
 		for palette: String in ["off"] + BulletRenderer.COLORBLIND.keys():
 			var tint: Color = (BulletRenderer.COLORBLIND.get(palette, {}) as Dictionary).get(k["id"], Color(1, 1, 1))
 			for water: Color in waters:
@@ -219,6 +231,102 @@ func _ascent(check: Callable) -> void:
 				"Subida: %s em 0 é a paleta de antes" % kind)
 		check.call(_luminance(end["mid"]) > _luminance(start["mid"]) and _luminance(end["deep"]) > _luminance(start["deep"]),
 				"Subida: %s clareia no fim da fase" % kind)
+
+
+## Ritmo na partida: sprint no trecho IV, deriva depois do chefe intermediário e rompimento só na vitória da m3.
+func _pace_view(host: Node, check: Callable) -> void:
+	for id: StringName in [&"c1m3", &"c1m1"]:
+		var game := GAME.instantiate() as Game
+		game.configure(id, &"falcon", 7, true)
+		game.screen = Vector2(305, 678)
+		host.add_child(game)
+		await host.get_tree().process_frame
+		var bd := game.get("_backdrop") as OceanBackdrop
+		var length := float(game.sim.mission["length_s"])
+		game.sim.stage.frame = floori(0.9 * length * 60.0)
+		# O ritmo anda pelo tempo real (1,6x em ~1,2 s): espera por tempo, não por quadros.
+		var warm := 0.0
+		while bd.scroll_mult() <= 1.15 and warm < 3.0:
+			await host.get_tree().create_timer(0.1).timeout
+			warm += 0.1
+		check.call(bd.scroll_mult() > 1.15, "Sprint: %s acelera a rolagem visual no trecho IV (%.2fx)" % [id,
+				bd.scroll_mult()])
+		game.sim.boss = null
+		game.sim.bosses_killed += 1
+		# A deriva dura 2 s: confere dentro dela, assim que a rolagem passar abaixo de 1x (até 1,8 s).
+		var waited := 0.0
+		while bd.scroll_mult() >= 1.0 and waited < 1.8:
+			await host.get_tree().create_timer(0.1).timeout
+			waited += 0.1
+		check.call(bd.scroll_mult() < 1.0, "Deriva: %s desacelera depois do chefe intermediário (%.2fx)" % [id,
+				bd.scroll_mult()])
+		check.call(bd.breach_progress() < 0.0, "Rompimento: %s não rompe antes da vitória" % id)
+		game.sim.boss = null
+		game.sim.outro.frames = 0
+		await host.get_tree().create_timer(0.2).timeout
+		check.call((bd.breach_progress() > 0.0) == (id == &"c1m3"),
+				"Rompimento: %s %s na vitória" % [id, "rompe" if id == &"c1m3" else "não rompe (só clareia)"])
+		game.queue_free()
+		await host.get_tree().process_frame
+
+
+## Cenário de cada última missão de capítulo e o do rompimento (todas as de data/stages com alvo).
+static func _breach_pairs() -> Array:
+	var out: Array = []
+	for file: String in DirAccess.get_files_at("res://data/stages"):
+		if file.ends_with(".json"):
+			var mission := Sim.load_mission(StringName(file.get_basename()))
+			var target := AscentPace.breach_target(mission)
+			if target != &"":
+				out.append([StringName(String(mission.get("backdrop", "ocean"))), target])
+	return out
+
+
+## Ritmo da subida (1.40, Pilar B2 e B3 e item M): rompimento só nas últimas missões de capítulo, trechos pelas ops
+## `section` (ou 20/50/80%), sprint só no trecho IV, deriva depois do chefe intermediário, marcos para todo cenário.
+func _pace(check: Callable) -> void:
+	for file: String in DirAccess.get_files_at("res://data/stages"):
+		if not file.ends_with(".json"):
+			continue
+		var id := file.get_basename()
+		var mission := Sim.load_mission(StringName(id))
+		var target := AscentPace.breach_target(mission)
+		var is_end := RegEx.create_from_string("^c\\d+m3[as]?$").search(id) != null
+		check.call((target != &"") == is_end, "Rompimento: %s %s" % [id, "rompe para " + String(target) if is_end
+				else "não rompe (só a última missão do capítulo)"])
+		if is_end:
+			var chapter := AscentPace.chapter_end(id)
+			var next := Sim.load_mission(StringName("c%dm1" % (chapter + 1)))
+			check.call(target == StringName(String(next.get("backdrop", "ocean"))),
+					"Rompimento: %s vai para o cenário do capítulo %d" % [id, chapter + 1])
+		var bounds := AscentPace.section_bounds(mission)
+		check.call(bounds.size() == 3 and bounds[0] > 0.0 and bounds[0] < bounds[1] and bounds[1] < bounds[2]
+				and bounds[2] < 1.0, "Trechos: %s tem 3 fronteiras crescentes %s" % [id, str(bounds)])
+	check.call(AscentPace.breach_target(Modes.boss_only(&"kraken_engine", 0)) == &"",
+			"Rompimento: luta avulsa (revanche) não rompe")
+	var synthetic := {"id": "c1m3", "length_s": 100.0, "events": [{"op": "section", "index": 0, "t": 0.0},
+			{"op": "section", "index": 2, "t": 50.0}, {"op": "section", "index": 1, "t": 25.0},
+			{"op": "section", "index": 3, "t": 75.0}]}
+	check.call(AscentPace.section_bounds(synthetic) == ([0.25, 0.5, 0.75] as Array[float]),
+			"Trechos: as ops section viram fronteiras t / length_s")
+	check.call(AscentPace.section_bounds({"length_s": 100.0, "events": []}) == AscentPace.FALLBACK,
+			"Trechos: sem ops, 20/50/80%")
+	var b := AscentPace.FALLBACK
+	check.call(AscentPace.target_mult(0.5, b, 0.0, false) == 1.0, "Sprint: antes do trecho IV a rolagem é 1x")
+	check.call(AscentPace.target_mult(0.85, b, 0.0, false) == AscentPace.SPRINT, "Sprint: trecho IV a 1,6x")
+	check.call(AscentPace.target_mult(0.85, b, 0.0, true) < AscentPace.SPRINT, "Sprint: menor com movimento reduzido")
+	check.call(AscentPace.target_mult(0.85, b, 1.0, false) < 1.0, "Deriva: depois do chefe intermediário desacelera")
+	check.call(AscentPace.target_mult(1.0, b, 0.0, false) == 1.0, "Sprint: acaba no fim da fase")
+	check.call(not AscentPace.has_ascent({"abyss": true, "length_s": 300.0}), "Trechos: o Abismo Infinito não tem arco")
+	for kind: StringName in OceanBackdrop.PALETTES:
+		var names := SectionLandmarks.catalog(kind)
+		check.call(names.size() == 3, "Marcos: %s tem 3 marcos" % kind)
+		for n: StringName in names:
+			check.call(not SectionLandmarks.shape(n).is_empty(), "Marcos: %s tem caixas" % n)
+	for id: String in ["fx_breach_surface", "fx_breach_cloud"]:
+		var stream := load(AudioManager.SFX_DIR + id + ".ogg") as AudioStream
+		check.call(stream != null and stream.get_length() > 0.5 and stream.get_length() <= 1.5,
+				"Áudio: %s carrega e dura até 1,5 s" % id)
 
 
 static func contrast(a: Color, b: Color) -> float:

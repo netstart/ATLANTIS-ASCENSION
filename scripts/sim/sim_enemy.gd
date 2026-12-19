@@ -29,6 +29,10 @@ var glyph: int = -1
 ## encostar fere a nave (falso nos alvos no chão e nas jaulas: data/enemies.json "contact").
 var objective: StringName = &""
 var contact: bool = true
+## Trecho em que nasceu (-1 = fora de trecho) e o contador da formação do roteiro (vazio = sem bônus de formação);
+## SimSections, revisão 11.
+var section: int = -1
+var formation: Dictionary = {}
 ## Na água, abaixo da nave (data/enemies.json "layer": "sea"; submarino, navio): tiro, feixe e estilhaço passam por
 ## cima; só mísseis teleguiados, bomba e explosões de área o ferem (Sim.nearest_target o procura primeiro).
 var sea: bool = false

@@ -19,9 +19,12 @@ extends RefCounted
 ##  10: secundária com nível na fase (SecondaryFire.phased): a Oficina dá o nível inicial, cada orbe sobe 1 até 5 e
 ##      cada dano tira 1; 2, 4 e 6 mísseis (1 a 3 drones), Ogiva I (+50%) e Ogiva II (2x e estilhaço). O lançador
 ##      do mar segue fixo (1 par de 5).
+##  11: trechos (SimSections): ops section, checkpoint, wall_warn e wall do roteiro, bônus de fim de trecho, de
+##      formação e de muralha (com chuva de pérolas), e o reviver depois de um checkpoint volta ao ponto de partida com
+##      2 s sem dano. Replays guardam a missão inteira, então os antigos seguem com o roteiro da época.
 ## A saída da fase continua na marca "outro" da carga, anterior a este número (SimOutro).
 
-const CURRENT := 10
+const CURRENT := 11
 
 
 ## Revisão das regras de uma partida com esta carga.

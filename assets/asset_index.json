@@ -2748,6 +2748,18 @@
   "sha256": "d6b3b9ad70319dedcc10a8e736ed4c5e920f170e049260ebcb24c92ce40138a3"
  },
  {
+  "file": "assets/audio/sfx/fx_breach_cloud.ogg",
+  "source": "atlantis-mix/alerts/fx_breach_cloud.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "0f1e385455b51f1b1bf3e4a9e22702a352e5e302e33c6189a2778aece3fb44cf"
+ },
+ {
+  "file": "assets/audio/sfx/fx_breach_surface.ogg",
+  "source": "atlantis-mix/alerts/fx_breach_surface.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "0aa562e7e412a0c82465c03b60d3e8035760c32c1fbaaa1773fe69da32cd11cb"
+ },
+ {
   "file": "assets/audio/sfx/fx_duel.ogg",
   "source": "atlantis-mix/alerts/fx_duel.ogg",
   "license_id": "atlantis_power_sfx",
@@ -2776,6 +2788,12 @@
   "source": "atlantis-mix/alerts/fx_power_up.ogg",
   "license_id": "atlantis_power_sfx",
   "sha256": "bbbcbd072dbf5b16ec32a33e2cc560c13f3db3bf4619ae5501d1db1ddc2b78b3"
+ },
+ {
+  "file": "assets/audio/sfx/fx_section.ogg",
+  "source": "atlantis-mix/alerts/fx_section.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "3bb8f8feaf4ba11dea6ab989689f55f6221713cc34f5f1f3fe3ba0b5e1b7dad0"
  },
  {
   "file": "assets/audio/sfx/fx_sonar.ogg",

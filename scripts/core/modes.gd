@@ -80,7 +80,9 @@ static func waves_of(mission: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for ev: Variant in mission.get("events", []):
 		var e := ev as Dictionary
-		if String(e.get("op", "")) == "wave" and String(e.get("enemy", "")) != "glyph":
+		# Sem glifos nem as ondas das Muralhas (1.40, "wall"): a muralha é o pico escrito de um trecho, com aviso;
+		# solta num remix, viraria uma parede sem aviso.
+		if String(e.get("op", "")) == "wave" and String(e.get("enemy", "")) != "glyph" and not bool(e.get("wall", false)):
 			out.append(e)
 	return out
 
