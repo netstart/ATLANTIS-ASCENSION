@@ -56,6 +56,13 @@ var _sheet: CommandSheet
 var _sheet_id: String = ""
 var _shelves: Array[GridContainer] = []
 var _packs: GridContainer
+## Compras desta visita (pintura ou produto): ganham o selo "NOVO" e o brilho até equipar ou sair da tela.
+var _fresh: Array[String] = []
+## Última compra com pérolas feita no painel ({id, spent}); a cena roda depois que a tela remonta.
+var _last_buy: Dictionary = {}
+## Compras da Play em andamento: {done: Callable -> bool, make: Callable -> Dictionary}; a cena roda quando a
+## Play confirma (a tela remonta por Iap.on_changed).
+var _pending: Dictionary = {}
 
 
 func title_key() -> String:
@@ -87,6 +94,7 @@ func _build() -> void:
 func on_show(app: Node) -> void:
 	_sheet.visible = false
 	_sheet_id = ""
+	_fresh.clear()
 	if next_tab != &"":
 		_tab = next_tab
 		next_tab = &""
@@ -166,6 +174,7 @@ func _set_tabs() -> void:
 func _fill() -> void:
 	_shelves.clear()
 	var profile := SaveManager.data
+	_flush_pending()
 	var now := int(Time.get_unix_time_from_system())
 	_tabs.set_notice(TAB_CHEST, Notices.free_chest_ready(profile, now))
 	if Store.simulated():
@@ -205,9 +214,10 @@ func _fill_chest(profile: Dictionary, now: int) -> void:
 	ready.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	banner.body.add_child(ready)
 	var open := button(banner.actions, tr("shop.chest_open"), func() -> void:
+		var snap := _snap(find_child("Chest", true, false) as Control)
 		LiveOps.open_chest(SaveManager.data, now)
-		AudioManager.play_ui("kenney_ui_confirm")
-		SaveManager.save_profile(), true, "Chest", true)
+		SaveManager.save_profile()
+		_queue_fx(_chest_spec(snap)), true, "Chest", true)
 	open.custom_minimum_size.y = 44.0
 	# Baú em dobro só com o anúncio carregado (sem ele o botão some; a tela volta quando ele carrega).
 	Ads.on_ready_changed(refill)
@@ -309,6 +319,8 @@ func _paint_cell(shelf: GridContainer, p: Dictionary, profile: Dictionary) -> vo
 	tile.selected = bool(p["equipped"])
 	tile.locked = bool(p["rare"]) and not bool(p["owned"])
 	tile.tooltip_text = String(p["name"])
+	if bool(p["owned"]) and _fresh.has(id):
+		tile.material = UiGlint.material()  # Comprada agora: o reflexo do ouro passa por ela.
 	tile.pressed.connect(func() -> void:
 		AudioManager.play_ui("kenney_ui_click")
 		_open(id))
@@ -334,6 +346,10 @@ func _state_row(p: Dictionary, profile: Dictionary) -> Control:
 		color = UiTheme.MINT
 		value = tr("hangar.equipped")
 		kind = &"check"
+	elif bool(p["owned"]) and _fresh.has(String(p["id"])):
+		color = UiTheme.GOLD
+		value = tr("store.new")
+		kind = &"star"
 	elif bool(p["owned"]):
 		value = tr("store.owned")
 	elif bool(p["rare"]):
@@ -403,7 +419,9 @@ func _show_sheet() -> void:
 		on.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(on)
 	elif bool(p["owned"]):
-		main = _sheet_button(row, tr("hangar.equip"), func() -> void: Store.equip(SaveManager.data, id),
+		main = _sheet_button(row, tr("hangar.equip"), func() -> void:
+			_fresh.erase(id)
+			Store.equip(SaveManager.data, id),
 				"Equip_" + (id if not id.is_empty() else "default"), true)
 	elif bool(p["rare"]):
 		var how := text(box, String(p["how"]), UiTheme.VIOLET)
@@ -436,8 +454,14 @@ func _play_buy(box: VBoxContainer, product: String) -> void:
 	var price := Iap.price(product)
 	var b := _sheet_button(box, tr("store.buy_price") % price if not price.is_empty() else tr("store.buy_money"),
 			func() -> void:
+				var paint := _sheet_id
 				if Iap.buy(SaveManager.data, product):
-					AudioManager.play_ui("kenney_ui_confirm"), "BuyPlay_" + product, false)
+					_fresh.append(paint)
+					_last_buy = {"id": paint, "spent": 0}
+				elif Iap.mode() == "play":
+					_pending[product] = {"done": func() -> bool: return Store.owned(SaveManager.data, paint),
+							"make": func() -> Dictionary: return _paint_spec(paint, 0, {})},
+			"BuyPlay_" + product, false)
 	b.disabled = waiting
 	var or_line := text(box, tr("store.or_pearls"), UiTheme.TEXT_DIM, UiTheme.SMALL_SIZE)
 	or_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -456,12 +480,16 @@ func _buy_button(box: VBoxContainer, row_box: HBoxContainer, p: Dictionary, prof
 	var short := price - int(profile["wallet"]["pearls"])
 	if short > 0:
 		var miss := text(box, tr("store.short") % Locale.format_number(short), SHORT_COLOR)
+		miss.name = "Missing"
 		miss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var id := String(p["id"])
 	var b := _sheet_button(row_box, "", func() -> void:
 		if Store.buy(SaveManager.data, id):
-			AudioManager.play_ui("kenney_ui_confirm"), "Buy_" + id, true)
+			_fresh.append(id)
+			_last_buy = {"id": id, "spent": price}, "Buy_" + id, true)
 	b.disabled = short > 0
+	if short > 0:
+		_deny_on(b, box.find_child("Missing", false, false) as Control)
 	b.tooltip_text = tr("shop.buy") % [String(p["name"]), price]
 	var ink := UiTheme.GOLD_DARK if short <= 0 else UiTheme.GOLD
 	var row := HBoxContainer.new()
@@ -501,13 +529,152 @@ func _sheet_button(box: Container, value: String, action: Callable, button_name:
 		if button_name == "Close":
 			action.call()
 			return
-		AudioManager.play_ui("kenney_ui_click")
+		var buying := button_name.begins_with("Buy")
+		var snap := _snap(b) if buying else {}
+		if not buying:
+			AudioManager.play_ui("kenney_ui_click")
 		action.call()
 		SaveManager.save_profile()
 		refill()
-		_show_sheet())
+		_show_sheet()
+		if buying and _last_buy.is_empty():
+			AudioManager.play_ui("kenney_ui_click")
+		elif not _last_buy.is_empty():
+			var made := _last_buy
+			_last_buy = {}
+			_queue_fx(_paint_spec(String(made["id"]), int(made["spent"]), snap)))
 	box.add_child(b)
 	return b
+
+
+# --- Emoção da compra (PurchaseFx) -------------------------------------------------------------------
+
+## Onde o botão está antes de a compra rodar (a remontagem o destrói): o centro e o retângulo globais.
+func _snap(b: Control) -> Dictionary:
+	if b == null or not b.is_inside_tree():
+		return {}
+	return {"from": Celebrate.global_center(b), "rect": b.get_global_rect()}
+
+
+## A cena roda no quadro seguinte, com a tela já remontada e organizada (a compra já está gravada).
+func _queue_fx(spec: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	get_tree().process_frame.connect(func() -> void: PurchaseFx.play(self, spec), CONNECT_ONE_SHOT)
+
+
+## Botão desabilitado por falta de pérolas: o toque nele recusa com som, tremida e o "Faltam N" piscando.
+func _deny_on(b: Button, note: Control) -> void:
+	b.gui_input.connect(func(event: InputEvent) -> void:
+		var tap := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
+				or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+		var now := Time.get_ticks_msec()
+		if tap and now - int(b.get_meta(&"deny_at", -1000)) > 250:
+			b.set_meta(&"deny_at", now)
+			PurchaseFx.deny(b, note))
+
+
+## Pintura comprada: o item é o retrato dela no painel (ou o ladrilho), na cor da raridade.
+func _paint_spec(id: String, spent: int, snap: Dictionary) -> Dictionary:
+	var rarity := paint_rarity(Store.cosmetic(id))
+	var spec := snap.duplicate()
+	spec.merge({"color": PurchaseFx.color_of(rarity), "tier": PurchaseFx.tier_of(rarity), "spent": spent,
+			"title": tr("cosmetic." + id), "subtitle": "%s · %s" % [tr("store.new"), _rarity_name(rarity)],
+			"target": func() -> Control:
+				var preview := _sheet.find_child("PaintPreview", true, false) as Control
+				return preview if preview != null and _sheet.is_open() \
+						else _list.find_child("Paint_" + id, true, false) as Control,
+			"also": func() -> Control: return _list.find_child("Paint_" + id, true, false) as Control})
+	return spec
+
+
+## Baú grátis: a arca estoura em ouro e as recompensas voam, uma após a outra, até a carteira.
+func _chest_spec(snap: Dictionary) -> Dictionary:
+	var gains: Array[Dictionary] = []
+	for kind: String in ["credits", "pearls"]:
+		gains.append({"kind": kind, "amount": int(LiveOps.CHEST_REWARD[kind])})
+	var spec := snap.duplicate()
+	spec.merge({"color": UiTheme.GOLD, "tier": 2, "gains": gains, "title": tr("shop.chest"),
+			"subtitle": tr("store.fx_chest"),
+			"target": func() -> Control: return _list.find_child("Banner", true, false) as Control})
+	return spec
+
+
+## Compra com dinheiro (Iap): cartão `card` estala, com o selo do que chegou. `gain` {kind, amount}: pacote de moeda.
+func _money_spec(snap: Dictionary, card: String, color: Color, tier: int, title: String, subtitle: String,
+		gain: Dictionary = {}) -> Dictionary:
+	var spec := snap.duplicate()
+	var gains: Array[Dictionary] = []
+	if not gain.is_empty():
+		gains.append(gain)
+	spec.merge({"color": color, "tier": tier, "gains": gains, "title": title, "subtitle": subtitle,
+			"target": func() -> Control: return _list.find_child(card, true, false) as Control,
+			"on_reveal": func() -> void: _flare(card)})
+	return spec
+
+
+## Compra com dinheiro de um cartão (`spec` do _iap_actions): grava na hora (simulado) ou espera a Play confirmar.
+func _buy_money(spec: Dictionary) -> void:
+	var id := String(spec["id"])
+	var snap := _snap(find_child(String(spec["node"]) + "Buy", true, false) as Control)
+	var premium := bool(spec.get("premium", false))
+	var color: Color = spec.get("color", UiTheme.GOLD)
+	var title := String(spec["title"])
+	var subtitle := (tr("store.new") + " · " + tr("store.premium_badge")) if premium \
+			else String(spec.get("owned", tr("store.owned")))
+	var make := func(at: Dictionary) -> Dictionary:
+		return _money_spec(at, String(spec.get("card", "")), color, 4 if premium else 3, title, subtitle)
+	if Iap.buy(SaveManager.data, id):
+		SaveManager.save_profile()
+		_fresh.append(id)
+		_queue_fx(make.call(snap) as Dictionary)
+	elif Iap.mode() == "play":
+		_pending[id] = {"done": func() -> bool: return Iap.owns(SaveManager.data, id) \
+				or (id == Turbo.PRODUCT and Turbo.owned(SaveManager.data)),
+				"make": func() -> Dictionary: return make.call({}) as Dictionary}
+		_fresh.append(id)
+
+
+## Compra de um pacote de moeda: a pilha estoura, o número "+N" aparece e as moedas voam até a carteira.
+func _buy_pack(id: String, kind: String, tier: int, qty: int, accent: Color) -> void:
+	var snap := _snap(find_child("PackBuy_" + id, true, false) as Control)
+	var before := int(SaveManager.data["wallet"][kind])
+	var make := func(at: Dictionary) -> Dictionary:
+		return _money_spec(at, "Pack_" + id, accent, tier, "+%s %s" % [Locale.format_number(qty),
+				tr("currency." + kind)], tr("store.fx_wallet"), {"kind": kind, "amount": qty})
+	if Iap.buy(SaveManager.data, id):
+		SaveManager.save_profile()
+		_queue_fx(make.call(snap) as Dictionary)
+	elif Iap.mode() == "play":
+		_pending[id] = {"done": func() -> bool: return int(SaveManager.data["wallet"][kind]) > before,
+				"make": func() -> Dictionary: return make.call({}) as Dictionary}
+
+
+## Acende o fundo do cartão e a vitrine dele.
+func _flare(card: String) -> void:
+	var node := _list.find_child(card, true, false)
+	if node == null:
+		return
+	var back := node.find_child("Backdrop", true, false) as StoreBanner.Backdrop
+	if back != null:
+		back.flare()
+	var showcase := node.find_child("Showcase", true, false) as PremiumShowcase
+	if showcase != null:
+		showcase.celebrate()
+
+
+## Roda as cenas das compras da Play que acabaram de ser confirmadas (e esquece as canceladas).
+func _flush_pending() -> void:
+	for key: String in _pending.keys():
+		var entry: Dictionary = _pending[key]
+		if (entry["done"] as Callable).call():
+			_pending.erase(key)
+			_queue_fx(((entry["make"] as Callable).call() as Dictionary))
+		else:
+			var status := Iap.status(key)
+			if not status.is_empty() and status != "busy" and status != "pending":
+				_pending.erase(key)
 
 
 func _on_sheet_closed() -> void:
@@ -634,6 +801,7 @@ func _product_card(profile: Dictionary, spec: Dictionary) -> StoreBanner:
 	var banner := StoreBanner.new(spec["color"], String(spec["title"]), String(spec["speaker"]),
 			String(spec.get("mood", "smile")))
 	banner.name = node + "Banner"
+	spec["card"] = banner.name
 	_list.add_child(banner)
 	text(banner.body, String(spec["desc"]), UiTheme.WHITE)
 	if spec.has("extra"):
@@ -652,6 +820,14 @@ func _iap_actions(actions: VBoxContainer, profile: Dictionary, spec: Dictionary)
 		on.name = node + "Owned"
 		on.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		actions.add_child(on)
+		if _fresh.has(id):
+			# Comprado agora: o selo dourado "NOVO" com o reflexo do ouro, ao lado do "Possuída".
+			var fresh := badge(tr("store.new"), UiTheme.GOLD, &"star")
+			fresh.name = node + "New"
+			fresh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			for label: Node in fresh.find_children("*", "Label", true, false):
+				(label as Label).material = UiGlint.material()
+			actions.add_child(fresh)
 		return
 	var status := Iap.status(id)
 	var waiting := status == "busy" or status == "pending"
@@ -665,10 +841,7 @@ func _iap_actions(actions: VBoxContainer, profile: Dictionary, spec: Dictionary)
 	var price := Iap.price(id)
 	var label := String(spec.get("buy", tr("store.buy_price"))) % price if not price.is_empty() \
 			else String(spec.get("buy_plain", tr("store.buy")))
-	var buy := button(actions, label, func() -> void:
-		if Iap.buy(SaveManager.data, id):
-			AudioManager.play_ui("kenney_ui_confirm")
-			SaveManager.save_profile(), not waiting, node + "Buy", true)
+	var buy := button(actions, label, func() -> void: _buy_money(spec), not waiting, node + "Buy", true)
 	buy.custom_minimum_size.y = 44.0
 	if bool(spec.get("restore", false)) and Iap.mode() == "play":
 		var restore := button(actions, tr("store.restore"), Iap.restore, status != "busy", node + "Restore")
@@ -757,8 +930,10 @@ func _premium_card(profile: Dictionary, id: String, node: String, title: String,
 	actions.name = "Actions"
 	actions.add_theme_constant_override("separation", 6)
 	col.add_child(actions)
+	var back_owned := _fresh.has(id) and Iap.owns(profile, id)
+	back.seal = back_owned
 	_iap_actions(actions, profile, {"id": id, "node": node, "owned": tr("store.premium_owned"),
-			"note": tr("store.premium_note")})
+			"note": tr("store.premium_note"), "card": card.name, "title": title, "color": accent, "premium": true})
 	_list.add_child(card)
 	return card
 
@@ -882,9 +1057,7 @@ func _pack_card(id: String, tier: int, kind: String) -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var price := Iap.price(id)
 	var buy := button(col, price if not price.is_empty() else tr("store.buy"), func() -> void:
-		if Iap.buy(SaveManager.data, id):
-			AudioManager.play_ui("kenney_ui_confirm")
-			SaveManager.save_profile(), not waiting, "PackBuy_" + id, true)
+		_buy_pack(id, kind, tier, qty, accent), not waiting, "PackBuy_" + id, true)
 	buy.custom_minimum_size.y = 40.0
 	buy.tooltip_text = tr("store.%s_buy" % kind) % [Locale.format_number(qty),
 			price if not price.is_empty() else tr("store.buy")]

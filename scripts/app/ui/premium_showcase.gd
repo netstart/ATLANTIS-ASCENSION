@@ -15,6 +15,9 @@ const SWEEP_TIME := 0.8
 ## Altura da vitrine em pontos lógicos (uma nave; o pacote usa a mesma, com as naves menores).
 const HEIGHT := 112.0
 const SPARKS := 6
+## Duração e quantidade extra das centelhas de uma compra.
+const BURST_SECONDS := 1.4
+const BURST_SPARKS := 14
 
 var ships: Array[String] = []
 var accent := UiTheme.GOLD
@@ -23,6 +26,8 @@ var _arts: Array[Dictionary] = []
 var _glow: Texture2D
 var _time: float = 0.0
 var _wait: float = 0.0
+## Segundos que faltam da chuva de centelhas de uma compra (celebrate).
+var _burst: float = 0.0
 
 
 func _init(p_ships: Array[String] = [], p_accent: Color = UiTheme.GOLD) -> void:
@@ -45,10 +50,20 @@ func _ready() -> void:
 	_time = float(get_index()) * 0.9
 
 
+## Compra feita: a faixa de luz cruza agora e uma chuva de centelhas acende a vitrine por um instante.
+func celebrate() -> void:
+	if UiFx.reduced():
+		return
+	_burst = BURST_SECONDS
+	_time = SWEEP_PERIOD * ceilf(_time / SWEEP_PERIOD)
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or UiFx.reduced() or TouchScroll.busy():
 		return
 	_time += delta
+	_burst = maxf(0.0, _burst - delta)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = 1.0 / REDRAW_HZ
@@ -81,6 +96,8 @@ func _draw() -> void:
 	if not calm:
 		_sweep()
 		_sparks(slot)
+		if _burst > 0.0:
+			_shower()
 
 
 ## Foco de luz atrás da nave e o filete do pedestal embaixo, na cor do destaque.
@@ -127,3 +144,17 @@ func _sparks(slot: float) -> void:
 				Color(accent.lightened(0.6), 0.8 * beat))
 		draw_rect(Rect2(at.x - s * 0.5, at.y - 0.25, s, 0.5), Color(1, 1, 1, 0.7 * beat))
 		draw_rect(Rect2(at.x - 0.25, at.y - s * 0.5, 0.5, s), Color(1, 1, 1, 0.7 * beat))
+
+
+## Chuva de centelhas da compra: sobem de baixo em volta das naves e se apagam com o tempo que resta.
+func _shower() -> void:
+	if _glow == null:
+		return
+	var k := _burst / BURST_SECONDS
+	for i: int in range(BURST_SPARKS):
+		var key := float(i) * 1.618
+		var drift := fposmod(key + (1.0 - k) * (0.6 + 0.4 * sin(key * 4.0)), 1.0)
+		var at := Vector2(size.x * fposmod(key * 0.37 + 0.11, 1.0), size.y * (1.0 - drift))
+		var s := 4.0 + 5.0 * sin(drift * PI)
+		draw_texture_rect(_glow, Rect2(at - Vector2(s, s) * 0.5, Vector2(s, s)), false,
+				Color(accent.lightened(0.5), 0.9 * k * sin(drift * PI)))

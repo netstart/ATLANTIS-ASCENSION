@@ -1,0 +1,19 @@
+{
+	"pack_root": "atlantis-mix",
+	"license_id": "atlantis_power_sfx",
+	"note": "Síntese de tools/mix_ui_audio.py (obra do projeto, MIT): sons de emoção dos menus (comprar, melhorar, nível máximo, escolher e desbloquear nave, recusa, hover, moedas voando, revelação) (1.46).",
+	"files": {
+		"ui/ui_buy.ogg": "audio/sfx/ui_buy.ogg",
+		"ui/ui_buy_big.ogg": "audio/sfx/ui_buy_big.ogg",
+		"ui/ui_coin_fly_1.ogg": "audio/sfx/ui_coin_fly_1.ogg",
+		"ui/ui_coin_fly_2.ogg": "audio/sfx/ui_coin_fly_2.ogg",
+		"ui/ui_coin_fly_3.ogg": "audio/sfx/ui_coin_fly_3.ogg",
+		"ui/ui_deny.ogg": "audio/sfx/ui_deny.ogg",
+		"ui/ui_hover.ogg": "audio/sfx/ui_hover.ogg",
+		"ui/ui_reveal.ogg": "audio/sfx/ui_reveal.ogg",
+		"ui/ui_select_ship.ogg": "audio/sfx/ui_select_ship.ogg",
+		"ui/ui_unlock.ogg": "audio/sfx/ui_unlock.ogg",
+		"ui/ui_upgrade.ogg": "audio/sfx/ui_upgrade.ogg",
+		"ui/ui_upgrade_max.ogg": "audio/sfx/ui_upgrade_max.ogg"
+	}
+}

@@ -28,6 +28,8 @@ const TAB_ACTIVE := Color("a5fbf2")
 ## Preço que ainda não dá: rosa claro, legível no vidro escuro.
 const SHORT := Color("ff9db0")
 const GAP := 6.0
+## Botões de compra com carga ao segurar (e recusa quando falta saldo).
+const UPGRADE_BUTTONS: Array[String] = ["UpgradeShip", "UpgradePart", "UpgradeSecondary", "BuySecondary"]
 const WIDE_MAX := 760.0
 ## Abaixo desta altura útil o palco encolhe (encaixes menores, sem legenda, nave em 2x).
 const COMPACT_HEIGHT := 420.0
@@ -38,6 +40,8 @@ const STAGE_CHROME := 20.0
 
 ## Nível recém-comprado: a próxima montagem da tela revela a peça dele.
 var _revealed: int = 0
+## Martelo pendente (UpgradeFx): o que a última compra pede para a remontagem tocar (nave ou upgrade menor).
+var _fx: Dictionary = {}
 var _tab: StringName = &"ship"
 ## Ladrilho aberto no cartão de detalhe: {"kind", "id"} ou vazio.
 var _detail: Dictionary = {}
@@ -110,6 +114,19 @@ func refill() -> void:
 	var target := _find_key(key)
 	if target != null:
 		FocusNav.focus(target)
+	_play_fx()
+
+
+## Toca a comemoração da compra que acabou de remontar a tela (uma vez só; nunca atrasa nem muda a conta).
+func _play_fx() -> void:
+	if _fx.is_empty():
+		return
+	var req := _fx
+	_fx = {}
+	if req["kind"] == &"ship":
+		UpgradeFx.ship(self, req)
+	else:
+		UpgradeFx.small(self, int(req["tier"]), int(req["cost"]))
 
 
 func default_focus() -> Control:
@@ -400,6 +417,8 @@ func _fill_strip(parent: Container, profile: Dictionary) -> void:
 	if _stage_width() >= 300.0:
 		chips.add_child(CommandKit.stat_chip(&"star", tr("workshop.parts"),
 				"%d/%d" % [ShipLivery.parts_at(level).size(), ShipLivery.parts().size()], UiTheme.GOLD))
+	parent.add_child(UpgradeFx.power_bar(Economy.power(profile),
+			UpgradeFx.power_at(profile, ship, Economy.SHIP_MAX_LEVEL)))
 	if level >= Economy.SHIP_MAX_LEVEL:
 		var done := badge(tr("hangar.ascended") + " · " + tr("hangar.max"), UiTheme.GOLD, &"star")
 		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -414,20 +433,23 @@ func _fill_strip(parent: Container, profile: Dictionary) -> void:
 	var b := _action(parent, tr("workshop.upgrade"), {"credits": cost}, Economy.can_pay(profile, {"credits": cost}),
 			"UpgradeShip", true, _upgrade_ship.bind(ship), gain)
 	b.set_meta(&"focus_key", "upgrade")
+	if Economy.can_pay(profile, {"credits": cost}):
+		UpgradeFx.invite(b)
 	b.tooltip_text = "%s · %s" % [tr("hangar.upgrade") % Locale.format_number(cost),
 			tr("hangar.livery_next") % tr("livery." + String(part["id"]))]
 
 
 ## Poder a mais com a nave um nível acima (mesma conta da barra de cima).
 func _power_gain(profile: Dictionary, ship: StringName) -> int:
-	var next := {"selected": profile["selected"], "hangar": {"ship_levels": {String(ship):
-			Economy.ship_level(profile, ship) + 1}, "modules": profile["hangar"]["modules"]}}
-	return Economy.power(next) - Economy.power(profile)
+	return UpgradeFx.power_at(profile, ship, Economy.ship_level(profile, ship) + 1) - Economy.power(profile)
 
 
 func _upgrade_ship(ship: StringName) -> void:
+	var before := UpgradeFx.ship_snapshot(SaveManager.data, ship)
+	var cost := Economy.ship_level_cost(int(before["level"]), SaveManager.data)
 	if Economy.upgrade_ship(SaveManager.data, ship):
 		_revealed = Economy.ship_level(SaveManager.data, ship)
+		_fx = {"kind": &"ship", "before": before, "after": UpgradeFx.ship_snapshot(SaveManager.data, ship), "cost": cost}
 		SaveManager.save_profile()
 
 
@@ -455,6 +477,7 @@ func _fill_tabs(profile: Dictionary) -> void:
 		_tab_buttons.append(b)
 		if bool(notices.get(tab, false)):
 			CommandKit.notice_dot(b)
+			UpgradeFx.breathe(b)
 		b.pressed.connect(func() -> void:
 			AudioManager.play_ui("kenney_ui_tab")
 			_select_tab(tab))
@@ -854,6 +877,7 @@ func _detail_weapon(box: VBoxContainer, profile: Dictionary, entry: Dictionary) 
 					if Economy.upgrade_secondary(SaveManager.data, kind):
 						SaveManager.data["selected"]["secondary"] = String(kind)
 						AudioManager.play_ui("kenney_part_clamp")
+						_fx = {"kind": &"small", "tier": 2, "cost": int(cost["credits"])}
 						SaveManager.save_profile())
 		buy.tooltip_text = tr("hangar.buy") % Locale.format_number(int(cost["credits"]))
 		return
@@ -867,6 +891,8 @@ func _detail_weapon(box: VBoxContainer, profile: Dictionary, entry: Dictionary) 
 				func() -> void:
 					if Economy.upgrade_secondary(SaveManager.data, kind):
 						AudioManager.play_ui("kenney_part_clamp")
+						_fx = {"kind": &"small", "tier": 2 if level + 1 >= Economy.SECONDARY_MAX_LEVEL else 1,
+								"cost": int(cost["credits"])}
 						SaveManager.save_profile())
 		up.tooltip_text = tr("hangar.upgrade_both") % [Locale.format_number(int(cost["credits"])),
 				int(cost["orichalcum"])]
@@ -891,6 +917,8 @@ func _detail_wing(box: VBoxContainer, profile: Dictionary, entry: Dictionary) ->
 	_action(row, tr("workshop.remove") if on else tr("hangar.equip"), {}, not full, "EquipWing", not on,
 			func() -> void:
 				Economy.toggle_wing(SaveManager.data, id, DB.rows("wings"))
+				if not on:
+					_fx = {"kind": &"small", "tier": 1, "cost": 0}
 				SaveManager.save_profile())
 
 
@@ -952,6 +980,7 @@ func _stat(box: VBoxContainer, label: String, before: String, after: String) -> 
 		row.add_child(a)
 		row.add_child(UiTheme.label("→", 12, UiTheme.TEXT_DIM))
 	var b := UiTheme.label(after, 12, UiTheme.MINT)
+	b.name = "StatAfter"
 	_bold(b)
 	row.add_child(b)
 	box.add_child(row)
@@ -964,13 +993,19 @@ func _status(box: VBoxContainer, value: String, color: Color, icon_kind: StringN
 
 ## Quanto falta para pagar `cost` (linha rosa clara), se faltar.
 func _short(box: VBoxContainer, profile: Dictionary, cost: Dictionary) -> void:
+	var missing := _missing_text(profile, cost)
+	if not missing.is_empty():
+		_status(box, missing, SHORT, &"lock")
+
+
+## "Faltam 1.200 créditos" (vazio se o saldo cobre `cost`).
+func _missing_text(profile: Dictionary, cost: Dictionary) -> String:
 	var missing: PackedStringArray = []
 	for kind: String in cost:
 		var gap := int(cost[kind]) - int((profile["wallet"] as Dictionary).get(kind, 0))
 		if gap > 0:
 			missing.append("%s %s" % [Locale.format_number(gap), tr("currency." + kind)])
-	if not missing.is_empty():
-		_status(box, tr("workshop.short") % ", ".join(missing), SHORT, &"lock")
+	return "" if missing.is_empty() else tr("workshop.short") % ", ".join(missing)
 
 
 ## Fileira de ações: lado a lado; empilha quando não cabe (_place_panel).
@@ -1038,6 +1073,11 @@ func _action(parent: Container, title: String, cost: Dictionary, enabled: bool, 
 					b.size.x - 16.0, UiTheme.scaled(10), 7)))
 	b.tooltip_text = title
 	b.custom_minimum_size.x = col.get_combined_minimum_size().x + 20.0
+	if button_name in UPGRADE_BUTTONS and not cost.is_empty():
+		if enabled:
+			UpgradeFx.charge(b)
+		else:
+			UpgradeFx.deny_on(b, _missing_text(SaveManager.data, cost))
 	return b
 
 

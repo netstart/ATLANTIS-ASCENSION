@@ -1002,7 +1002,7 @@
     "name": "Atlantis Ascension — sons dos poderes das naves e de alerta (mistura e síntese)",
     "category": "audio",
     "author": "Clayton K. N. Passos",
-    "version": "tools/mix_power_audio.py, tools/mix_alert_audio.py",
+    "version": "tools/mix_power_audio.py, tools/mix_alert_audio.py, tools/mix_ui_audio.py",
     "source_url": "https://github.com/netstart/ATLANTIS-ASCENSION",
     "license_id": "MIT",
     "license_url": "https://raw.githubusercontent.com/netstart/ATLANTIS-ASCENSION/main/LICENSE",
@@ -1011,11 +1011,12 @@
     "attribution_required": false,
     "commercial_use": true,
     "ai_generated": false,
-    "modifications": "Camadas sintetizadas pelo projeto (varreduras de ruído, sub-graves, sinos, metais, coro, zumbido, estalos, bolhas, reverberação) misturadas por tools/mix_power_audio.py com sons CC0 de kenney_audio, junkala_512_sfx, rubberduck_100_cc0_sfx, rubberduck_100_cc0_sfx_2, rubberduck_creature_sfx e faxcorp_electricity_sfx; cada fonte está creditada na própria entrada; sons de alerta e de coleta fx_* (aviso e disparo do feixe, duelo, sonar, trompa, sirene, esfera, melhora de arma, raspão) só sintetizados por tools/mix_alert_audio.py; música que sobe junto (1.42.0, tools/mix_music_layers.py): percussão em laço layer_perc_* no BPM e no tom de cada trilha, stingers de trecho vencido fx_stinger_* e notas afinadas do abate fx_note_kill_*.",
+    "modifications": "Camadas sintetizadas pelo projeto (varreduras de ruído, sub-graves, sinos, metais, coro, zumbido, estalos, bolhas, reverberação) misturadas por tools/mix_power_audio.py com sons CC0 de kenney_audio, junkala_512_sfx, rubberduck_100_cc0_sfx, rubberduck_100_cc0_sfx_2, rubberduck_creature_sfx e faxcorp_electricity_sfx; cada fonte está creditada na própria entrada; sons de alerta e de coleta fx_* (aviso e disparo do feixe, duelo, sonar, trompa, sirene, esfera, melhora de arma, raspão) só sintetizados por tools/mix_alert_audio.py; música que sobe junto (1.42.0, tools/mix_music_layers.py): percussão em laço layer_perc_* no BPM e no tom de cada trilha, stingers de trecho vencido fx_stinger_* e notas afinadas do abate fx_note_kill_*; sons de emoção dos menus ui_* (compra, melhora, nave, recusa, moedas; 1.46, tools/mix_ui_audio.py), só sintetizados.",
     "files": [
       "assets/audio/sfx/power_*",
       "assets/audio/sfx/outro_afterburner.ogg",
       "assets/audio/sfx/fx_*",
+      "assets/audio/sfx/ui_*",
       "assets/audio/sfx/layer_*"
     ],
     "verified_at": "2026-11-02",

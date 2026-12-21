@@ -16,6 +16,9 @@ extends ListScreen
 
 ## Largura mínima de cada coluna da grade (pontos lógicos).
 const CELL := 60.0
+## "Quase lá" na nave fechada: faltam poucos fragmentos ou já há esta fração deles.
+const ALMOST_LEFT := 3
+const ALMOST_SHARE := 0.8
 
 ## Nave a pôr no palco na próxima abertura ("" = a nova ou a escolhida).
 static var next_focus: String = ""
@@ -24,6 +27,13 @@ var _focus_id: String = ""
 var _fresh: Array[String] = []
 var _shelves: Array[GridContainer] = []
 var _refocus: String = ""
+var _order: Array[String] = []
+## Efeitos do próximo palco (consumidos em _stage): decolagem de quem acabou de ser escolhida, recusa de
+## quem está fechada, e a nave de onde o palco veio (troca suave) com o lado para onde ela sai.
+var _launch_next: bool = false
+var _deny_next: bool = false
+var _swap_from: String = ""
+var _swap_dir: float = 1.0
 
 
 func title_key() -> String:
@@ -42,13 +52,34 @@ func max_width() -> float:
 ## bolinha enquanto a tela está aberta, para o jogador achar qual chegou.
 func on_show(app: Node) -> void:
 	_fresh = Notices.unseen_ships(SaveManager.data)
-	if Notices.mark_ships_seen(SaveManager.data):
+	var reveal_id := ShipReveal.pending(SaveManager.data)
+	var dirty := Notices.mark_ships_seen(SaveManager.data)
+	dirty = ShipReveal.mark_done(SaveManager.data) or dirty
+	if dirty:
 		SaveManager.save_profile()
 	_focus_id = _fresh[0] if not _fresh.is_empty() else ""
+	if not reveal_id.is_empty():
+		_focus_id = reveal_id
 	if not next_focus.is_empty():
 		_focus_id = next_focus
 		next_focus = ""
+	_swap_from = ""
 	super(app)
+	if not reveal_id.is_empty():
+		_begin_reveal.call_deferred(reveal_id)
+
+
+## Cerimônia de nave nova (ShipReveal): uma vez por nave, por cima da tela; tocar pula. O save já foi gravado.
+func _begin_reveal(id: String) -> void:
+	if not is_inside_tree():
+		return
+	for row: Variant in DB.rows("ships"):
+		if String((row as Dictionary)["id"]) == id:
+			var reveal := ShipReveal.new()
+			reveal.name = "ShipReveal"
+			add_child(reveal)
+			reveal.start(id, row as Dictionary)
+			return
 
 
 func refill() -> void:
@@ -73,6 +104,7 @@ func _fill() -> void:
 	var defs: Array[Dictionary] = []
 	var premium: Array[Dictionary] = []
 	var owned_count := 0
+	_order.clear()
 	for row: Variant in DB.rows("ships"):
 		var def := row as Dictionary
 		if def.has("premium"):
@@ -85,6 +117,7 @@ func _fill() -> void:
 	if (defs + premium).filter(func(d: Dictionary) -> bool: return String(d["id"]) == _focus_id).is_empty():
 		_focus_id = selected
 	for def: Dictionary in defs + premium:
+		_order.append(String(def["id"]))
 		if String(def["id"]) == _focus_id:
 			_stage(profile, def, selected)
 	_shelf("Collection", tr("ships.collection") % [owned_count, defs.size()], defs, profile, selected)
@@ -168,8 +201,20 @@ func _stage(profile: Dictionary, def: Dictionary, selected: String) -> void:
 	col.add_child(row)
 	var cosmetic := String(profile["selected"].get("cosmetic", "")) if on else ""
 	var view := ship_view(id, paint_of(cosmetic), 2, not owned, level)
-	view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(view)
+	view.name = "ShipView"
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var holder := Control.new()
+	holder.name = "ShipHolder"
+	holder.custom_minimum_size = Vector2(ShipView.SIZE * 2.0 + 24.0, ShipView.SIZE * 2.0 + 12.0)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	holder.clip_contents = false
+	var fx := ShipStageFx.new()
+	fx.name = "StageFx"
+	fx.rarity = rarity if owned else CommandKit.COMMON
+	fx.view = view if owned else null
+	holder.add_child(view)
+	holder.add_child(fx)
+	row.add_child(holder)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 5)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -183,15 +228,26 @@ func _stage(profile: Dictionary, def: Dictionary, selected: String) -> void:
 		pips(info, level, Economy.SHIP_MAX_LEVEL)
 		text(info, tr("hangar.level") % level, UiTheme.GOLD, UiTheme.SMALL_SIZE)
 	if on:
-		var mark := badge(tr("ships.selected"), UiTheme.MINT, &"check")
+		var mark := badge(tr("ships.in_use"), UiTheme.GOLD, &"check")
+		mark.name = "InUse"
+		mark.material = UiGlint.material()
 		mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		info.add_child(mark)
-	col.add_child(_chips(def))
+	var chips := _chips(def)
+	col.add_child(chips)
 	if def.has("trait"):
 		text(col, tr("trait." + String(def["trait"])), UiTheme.TEXT)
 	_powers(col, id, owned)
 	_stage_action(col, profile, def, owned, on, level)
 	_list.add_child(stage)
+	var launch := _launch_next and on
+	var deny := _deny_next and not owned
+	var from := _swap_from
+	_launch_next = false
+	_deny_next = false
+	_swap_from = ""
+	if not UiFx.reduced():
+		_stage_intro(holder, view, from, launch, deny, chips, def, accent)
 
 
 ## Atributos em placas compactas (ícone, nome pequeno em cima e valor em negrito): casco, velocidade,
@@ -202,11 +258,15 @@ func _chips(def: Dictionary) -> GridContainer:
 	grid.columns = 3 if NavShell.wide(safe) else 2
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
-	grid.add_child(_stat(&"diamond", tr("ships.stat_hull"), str(int(def.get("hull", 3))), UiTheme.MINT))
-	grid.add_child(_stat(&"play", tr("ships.stat_speed"), "%d%%" % roundi(float(def.get("speed", 1.0)) * 100.0),
-			UiTheme.CYAN))
-	grid.add_child(_stat(&"bolt", tr("ships.stat_rate"), "%d%%" % roundi(float(def.get("fire_rate", 1.0)) * 100.0),
-			UiTheme.GOLD))
+	var hull := float(def.get("hull", 3))
+	var speed := float(def.get("speed", 1.0))
+	var rate := float(def.get("fire_rate", 1.0))
+	grid.add_child(_stat(&"diamond", tr("ships.stat_hull"), str(int(hull)), UiTheme.MINT,
+			{"to": hull, "fmt": "%d", "fill": clampf(hull / 6.0, 0.05, 1.0)}))
+	grid.add_child(_stat(&"play", tr("ships.stat_speed"), "%d%%" % roundi(speed * 100.0), UiTheme.CYAN,
+			{"to": speed * 100.0, "fmt": "%d%%", "fill": clampf((speed - 0.6) / 0.8, 0.05, 1.0)}))
+	grid.add_child(_stat(&"bolt", tr("ships.stat_rate"), "%d%%" % roundi(rate * 100.0), UiTheme.GOLD,
+			{"to": rate * 100.0, "fmt": "%d%%", "fill": clampf((rate - 0.6) / 0.8, 0.05, 1.0)}))
 	grid.add_child(_stat(&"ring", tr("ships.stat_hitbox"), String.num(float(def.get("hitbox", 3.0)), 1),
 			UiTheme.TEXT_DIM))
 	grid.add_child(_stat(&"star", tr("ships.weapon"), tr("weapon." + String(def["signature"])), UiTheme.CYAN))
@@ -215,7 +275,8 @@ func _chips(def: Dictionary) -> GridContainer:
 	return grid
 
 
-func _stat(icon_kind: StringName, label: String, value: String, color: Color) -> PanelContainer:
+## `meter` (opcional): {"to": valor, "fmt": formato, "fill": 0..1} — barrinha fina embaixo e a contagem da decolagem.
+func _stat(icon_kind: StringName, label: String, value: String, color: Color, meter: Dictionary = {}) -> PanelContainer:
 	var pill := PanelContainer.new()
 	var box := UiTheme.pill_box(color)
 	box.bg_color = Color(UiTheme.ABYSS, 0.72)
@@ -241,6 +302,11 @@ func _stat(icon_kind: StringName, label: String, value: String, color: Color) ->
 	number.clip_text = true
 	number.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(number)
+	if not meter.is_empty():
+		var fill := bar(col, float(meter["fill"]), 1.0, color)
+		fill.name = "Fill"
+		fill.custom_minimum_size.y = 3.0
+		pill.set_meta(&"meter", meter)
 	row.add_child(col)
 	pill.add_child(row)
 	return pill
@@ -298,7 +364,8 @@ func _stage_action(col: VBoxContainer, profile: Dictionary, def: Dictionary, own
 		if not on:
 			var pick := button(col, tr("ships.select") + " · " + tr("hangar.level") % level, func() -> void:
 				SaveManager.data["selected"]["ship"] = id
-				AudioManager.play_ui("kenney_ui_confirm")
+				_launch_next = true
+				_sfx("ui_select_ship", "kenney_ui_confirm")
 				SaveManager.save_profile(), true, "Select_" + id, true)
 			pick.custom_minimum_size.y = 42.0
 		return
@@ -319,10 +386,20 @@ func _stage_action(col: VBoxContainer, profile: Dictionary, def: Dictionary, own
 	var sources := PackedStringArray()
 	for m: Variant in def.get("sources", []):
 		sources.append(MapScreen.node_label(Economy.node(StringName(String(m)))))
-	bar(col, float(have), float(int(def["fragments"])), UiTheme.CORAL)
+	var frag_bar := bar(col, float(have), float(int(def["fragments"])), UiTheme.CORAL)
+	frag_bar.name = "FragmentBar"
 	var need := title_row(col, tr("ships.fragments") % [have, int(def["fragments"]), ", ".join(sources)],
 			Color("ff8fa3"), UiTheme.FONT_SIZE, &"lock", Color("ff8fa3"))
 	need.name = "Requirement"
+	var missing := int(def["fragments"]) - have
+	if missing > 0 and (missing <= ALMOST_LEFT or float(have) >= float(int(def["fragments"])) * ALMOST_SHARE):
+		var almost := text(col, tr("ships.almost") % missing, UiTheme.GOLD, UiTheme.FONT_SIZE)
+		almost.name = "Almost"
+		_bold(almost)
+		if not UiFx.reduced():
+			var pulse := frag_bar.create_tween().set_loops()
+			pulse.tween_property(frag_bar, "modulate", Color(1.7, 1.5, 1.2), 0.5).set_trans(Tween.TRANS_SINE)
+			pulse.tween_property(frag_bar, "modulate", Color.WHITE, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 # --- Grade -------------------------------------------------------------------------------------------
@@ -343,9 +420,15 @@ func _cell(shelf: GridContainer, profile: Dictionary, def: Dictionary, selected:
 	tile.locked = not owned
 	tile.tooltip_text = tr(String(def["name_key"]))
 	tile.pressed.connect(func() -> void:
-		if _focus_id == id:
+		if _focus_id == id and owned:
 			return
-		AudioManager.play_ui("kenney_ui_tab")
+		if not owned:
+			_sfx("ui_deny", "kenney_ui_tab")
+			_deny_next = true
+		else:
+			_sfx("ui_hover", "kenney_ui_tab")
+		_swap_from = _focus_id if _focus_id != id else ""
+		_swap_dir = 1.0 if _order.find(id) >= _order.find(_focus_id) else -1.0
 		_focus_id = id
 		_fresh.erase(id)
 		_refocus = "Ship_" + id if FocusNav.pad else ""
@@ -368,3 +451,79 @@ func _cell(shelf: GridContainer, profile: Dictionary, def: Dictionary, selected:
 func _rarity_name(rarity: int) -> String:
 	return [tr("store.rarity_common"), tr("store.rarity_rare"), tr("store.rarity_epic"),
 			tr("store.rarity_legendary")][clampi(rarity, 0, 3)]
+
+
+# --- Efeitos do palco --------------------------------------------------------------------------------
+
+## Toca o som por id; sem arquivo (os sons novos vêm de outro gerador) cai no `fallback`, sem erro.
+func _sfx(id: String, fallback: String = "") -> void:
+	if not AudioManager.play_ui(id) and not fallback.is_empty():
+		AudioManager.play_ui(fallback)
+
+
+## Entrada do palco recém-montado: troca suave de nave (a anterior some deslizando e a nova entra com leve
+## parallax), decolagem de quem foi escolhida (barras enchendo com contagem, explosão ciano e faixa pequena) e
+## a recusa de quem está fechada (tremida e a barra de fragmentos pulsando). A lógica já mudou; isto é só enfeite.
+func _stage_intro(holder: Control, view: Control, from: String, launch: bool, deny: bool, chips: GridContainer,
+		def: Dictionary, accent: Color) -> void:
+	if not from.is_empty() and not launch:
+		var ghost := TextureRect.new()
+		ghost.name = "Ghost"
+		ghost.texture = ShipIcon.texture(from)
+		ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ghost.offset_left = 14.0
+		ghost.offset_right = -14.0
+		ghost.offset_top = 10.0
+		ghost.offset_bottom = -10.0
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ghost.texture_filter = SpriteBank.HD_FILTER
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(ghost)
+		var out := ghost.create_tween().set_parallel(true)
+		out.tween_property(ghost, "modulate:a", 0.0, 0.22)
+		out.tween_property(ghost, "position:x", -_swap_dir * 26.0, 0.22).set_trans(Tween.TRANS_SINE)
+		out.chain().tween_callback(ghost.queue_free)
+		view.modulate.a = 0.0
+		view.position.x = _swap_dir * 22.0
+		var enter := view.create_tween().set_parallel(true)
+		enter.tween_property(view, "modulate:a", 1.0, 0.26).set_delay(0.06)
+		enter.tween_property(view, "position:x", 0.0, 0.3).set_delay(0.06).set_trans(Tween.TRANS_BACK) \
+				.set_ease(Tween.EASE_OUT)
+	if launch:
+		_launch_stage(holder, chips, def, accent)
+	if deny:
+		Celebrate.shake(view, 5.0, 0.28)
+		var frag := _list.find_child("FragmentBar", true, false) as Control
+		if frag != null:
+			var pulse := frag.create_tween()
+			for i: int in range(2):
+				pulse.tween_property(frag, "modulate", Color(2.0, 1.4, 1.4), 0.12)
+				pulse.tween_property(frag, "modulate", Color.WHITE, 0.12)
+
+
+func _launch_stage(holder: Control, chips: GridContainer, def: Dictionary, accent: Color) -> void:
+	var fx := holder.get_node_or_null("StageFx") as ShipStageFx
+	if fx != null:
+		fx.launch()
+	# Barras e números dos atributos sobem de zero até o valor.
+	for pill: Node in chips.get_children():
+		if not pill.has_meta(&"meter"):
+			continue
+		var meter: Dictionary = pill.get_meta(&"meter")
+		var fill := pill.find_child("Fill", true, false) as ProgressBar
+		var value := pill.find_child("Value", true, false) as Label
+		if fill == null or value == null:
+			continue
+		var target := fill.value
+		fill.value = 0.0
+		var tween := fill.create_tween().set_parallel(true)
+		tween.tween_property(fill, "value", target, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_method(func(u: float) -> void:
+			value.text = String(meter["fmt"]) % roundi(float(meter["to"]) * u), 0.0, 1.0, 0.6)
+	await get_tree().process_frame
+	if not is_instance_valid(holder) or not holder.is_inside_tree():
+		return
+	var at := Celebrate.global_center(holder)
+	Celebrate.burst(at, UiTheme.CYAN, 2)
+	Celebrate.banner(tr(String(def["name_key"])), tr("role." + String(def["role"])), accent, 1)

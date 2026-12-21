@@ -50,7 +50,13 @@ var _wait: float = 0.0
 var _pointer := Vector2.ZERO
 var _parallax := Vector2.ZERO
 var _colors: Array = MOODS[&"default"].duplicate()
+var _mood: Array = MOODS[&"default"].duplicate()
 var _tween: Tween
+## Capítulo do jogador (0 = sem tinta) e hora do dia: a água fica mais funda e muda de leve (AbyssTint).
+var _chapter: int = 0
+var _hour: float = 12.0
+## Empurrão da troca de tela (parallax): decai sozinho (nudge).
+var _kick := Vector2.ZERO
 
 
 func _init() -> void:
@@ -94,7 +100,8 @@ func _fit() -> void:
 
 ## Troca o humor da água com transição de 0,6 s (título, mapa, recompensa, perigo...).
 func set_mood(mood: StringName) -> void:
-	var target: Array = MOODS.get(mood, MOODS[&"default"])
+	_mood = (MOODS.get(mood, MOODS[&"default"]) as Array).duplicate()
+	var target: Array = AbyssTint.apply(_mood, _chapter, _hour)
 	if _tween != null:
 		_tween.kill()
 	var from: Array = _colors.duplicate()
@@ -103,6 +110,29 @@ func set_mood(mood: StringName) -> void:
 		for i: int in range(3):
 			_colors[i] = (from[i] as Color).lerp(target[i] as Color, w)
 		_apply_colors(), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+## Capítulo e hora do jogador: a cor do mar muda de leve, com transição (chamado a cada tela de menu).
+func set_world(chapter: int, hour: float) -> void:
+	if chapter == _chapter and is_equal_approx(hour, _hour):
+		return
+	_chapter = chapter
+	_hour = hour
+	var from: Array = _colors.duplicate()
+	var target: Array = AbyssTint.apply(_mood, _chapter, _hour)
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_method(func(w: float) -> void:
+		for i: int in range(3):
+			_colors[i] = (from[i] as Color).lerp(target[i] as Color, w)
+		_apply_colors(), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+
+
+## Troca de tela: o fundo escorrega para o lado da tela que chega e volta, em paralaxe (x: -1..1).
+func nudge(push: Vector2) -> void:
+	if not reduce_motion:
+		_kick = push.limit_length(1.6)
 
 
 func _apply_colors() -> void:
@@ -134,7 +164,8 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	var target := (_pointer + drift).limit_length(1.4)
+	_kick = _kick.lerp(Vector2.ZERO, minf(1.0, delta * 1.6))
+	var target := (_pointer + drift + _kick).limit_length(1.8)
 	if OS.has_feature("mobile") and bool(Settings.get_value("tilt_parallax")):
 		var acc := Input.get_accelerometer()
 		target += Vector2(clampf(acc.x / 4.0, -1.0, 1.0), clampf((acc.y + 6.0) / 6.0, -1.0, 1.0)) * 0.6
@@ -149,11 +180,14 @@ func _process(delta: float) -> void:
 	_wait = 1.0 / REDRAW_HZ
 	_material.set_shader_parameter("parallax", _parallax)
 	_material.set_shader_parameter("scroll", scroll)
-	_material.set_shader_parameter("rays_strength", 0.55 * clampf(ruins + 0.3, 0.0, 1.0))
+	# Os raios respiram bem devagar (um ciclo a cada ~40 s), entre 80 % e 110 % da força.
+	var breath := 0.95 + 0.15 * sin(_clock * 0.16)
+	_material.set_shader_parameter("rays_strength", 0.55 * breath * clampf(ruins + 0.3, 0.0, 1.0))
 	_material.set_shader_parameter("clock", _clock)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_motes.clock = _clock
 	_motes.parallax = _parallax
+	_motes.scroll = scroll
 	_motes.queue_redraw()
 
 

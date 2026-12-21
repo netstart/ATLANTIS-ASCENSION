@@ -251,6 +251,10 @@ class Pulse:
 class Marker:
 	extends Control
 
+	const BUBBLES := 7
+	const MAX_LEAN := 0.42
+	const REDRAW_HZ := 30.0
+
 	## Nave e pintura equipadas (a miniatura HD de ShipIcon).
 	var ship: String = "falcon":
 		set(value):
@@ -264,6 +268,12 @@ class Marker:
 			queue_redraw()
 	var _ship: Texture2D
 	var _glow: Texture2D
+	var _clock: float = 0.0
+	var _wait: float = 0.0
+	## Inclinação atual (rad) e impulso dos jatos (1 = parado; sobe ao toque e decai).
+	var _lean: float = 0.0
+	var _boost: float = 0.0
+	var _aim := Vector2.ZERO
 
 	func _init() -> void:
 		name = "Marker"
@@ -272,14 +282,79 @@ class Marker:
 		_ship = ShipIcon.texture(ship)
 		_glow = SpriteBank.generated("fx/glow_32")
 		size = Vector2(28, 30)
+		pivot_offset = Vector2(14, 14)
+
+	## Inclinação para um toque a `offset` do centro da nave: para o lado do dedo, até MAX_LEAN.
+	static func lean_for(offset: Vector2) -> float:
+		return clampf(offset.x / 70.0, -1.0, 1.0) * MAX_LEAN
+
+	## Um toque (ou clique) perto ou longe: a nave inclina para o dedo e os jatos acendem.
+	func _input(event: InputEvent) -> void:
+		var at := Vector2.INF
+		var press := false
+		if event is InputEventScreenTouch:
+			at = (event as InputEventScreenTouch).position
+			press = (event as InputEventScreenTouch).pressed
+		elif event is InputEventMouseButton:
+			at = (event as InputEventMouseButton).position
+			press = (event as InputEventMouseButton).pressed
+		elif event is InputEventMouseMotion:
+			at = (event as InputEventMouseMotion).position
+		elif event is InputEventScreenDrag:
+			at = (event as InputEventScreenDrag).position
+		if at == Vector2.INF or not is_visible_in_tree():
+			return
+		_aim = get_global_transform_with_canvas().affine_inverse() * at - size * 0.5
+		if press:
+			_boost = 1.0
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree() or UiFx.reduced():
+			return
+		_clock += delta
+		_boost = maxf(0.0, _boost - delta * 1.6)
+		var target := lean_for(_aim) * (0.35 + 0.65 * _boost)
+		_lean = lerpf(_lean, target, minf(1.0, delta * 7.0))
+		rotation = _lean
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait = 1.0 / REDRAW_HZ
+			queue_redraw()
 
 	func _draw() -> void:
+		var calm := UiFx.reduced()
+		var boost := 0.0 if calm else _boost
+		# Poça de luz e reflexo na água, embaixo da nave.
+		draw_texture_rect(_glow, Rect2(Vector2(1, 24), Vector2(26, 12)), false, Color(UiTheme.CYAN, 0.30))
+		if _ship != null:
+			var k := 24.0 / maxf(1.0, maxf(_ship.get_width(), _ship.get_height()))
+			var s := Vector2(_ship.get_size()) * k
+			draw_set_transform(Vector2(14.0, 33.0), 0.0, Vector2(1.0, -0.5))
+			draw_texture_rect(_ship, Rect2(-s * 0.5 + Vector2(0.0, -s.y * 0.5), s), false, Color(1, 1, 1, 0.16))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not calm:
+			_draw_trail(boost)
+		# Jatos: o brilho tremula e cresce com o toque.
+		var flick := 1.0 if calm else 0.82 + 0.18 * sin(_clock * 31.0)
+		var flame := (7.0 + 6.0 * boost) * flick
+		for x: float in [10.5, 17.5]:
+			draw_texture_rect(_glow, Rect2(Vector2(x - 3.5, 21.0), Vector2(7.0, flame)), false,
+					Color(1.0, 0.8, 0.45, 0.55 + 0.3 * boost))
 		draw_texture_rect(_glow, Rect2(Vector2(4, 16), Vector2(20, 16)), false, Color(UiTheme.CYAN, 0.5))
 		if _ship != null:
 			# Cabe na caixa de 24 (a miniatura vem recortada na parte opaca), proporção mantida.
-			var k := 24.0 / maxf(1.0, maxf(_ship.get_width(), _ship.get_height()))
-			var s := Vector2(_ship.get_size()) * k
-			draw_texture_rect(_ship, Rect2(Vector2(14.0, 12.0) - s * 0.5, s), false)
+			var k2 := 24.0 / maxf(1.0, maxf(_ship.get_width(), _ship.get_height()))
+			var s2 := Vector2(_ship.get_size()) * k2
+			draw_texture_rect(_ship, Rect2(Vector2(14.0, 12.0) - s2 * 0.5, s2), false)
+
+	## Rastro de bolhas que ficam para trás (para baixo) e se abrem; o toque solta mais e mais rápido.
+	func _draw_trail(boost: float) -> void:
+		for i: int in range(BUBBLES):
+			var u := fposmod(_clock * (0.7 + 0.8 * boost) + float(i) / float(BUBBLES), 1.0)
+			var sway := sin(_clock * 3.0 + float(i) * 2.1) * 2.5 * u
+			var at := Vector2(14.0 + sway - _lean * 18.0 * u, 24.0 + u * 30.0)
+			var r := 1.6 * (1.0 - u * 0.45) + 0.5
+			draw_arc(at, r, 0.0, TAU, 8, Color(0.82, 0.96, 1.0, 0.55 * (1.0 - u)), 1.0)
 
 
 ## Atalho: ícone grande no alto e rótulo curto embaixo, num vidro chanfrado; bolinha de aviso no canto.

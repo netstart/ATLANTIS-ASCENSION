@@ -498,7 +498,6 @@ STRINGS = {
     "ships.weapon": ["Arma", "Weapon", "Arma", "Waffe", "Arme", "Оружие", "Senjata", "武器", "무기", "武器", "武器"],
     "ships.special": ["Especial", "Special", "Especial", "Spezial", "Spéciale", "Спецприём", "Jurus", "必殺", "필살", "特技", "特技"],
     "ships.select": ["Escolher", "Select", "Elegir", "Wählen", "Choisir", "Выбрать", "Pilih", "選ぶ", "선택", "選擇", "选择"],
-    "ships.selected": ["Na missão", "In use", "En uso", "Im Einsatz", "En service", "В строю", "Dipakai", "出撃中", "출격 중", "出擊中", "出击中"],
     "ships.fragments": [
         "Fragmentos %d de %d · em %s", "Fragments %d of %d · from %s", "Fragmentos %d de %d · en %s", "Fragmente %d von %d · in %s",
         "Fragments %d sur %d · dans %s", "Фрагменты %d из %d · в %s", "Fragmen %d dari %d · di %s", "欠片 %d/%d・入手: %s",

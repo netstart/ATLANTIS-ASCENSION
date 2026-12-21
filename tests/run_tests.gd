@@ -27,7 +27,9 @@ const ResonanceTests := preload("res://tests/resonance_tests.gd")
 const GoldenCurrentTests := preload("res://tests/golden_current_tests.gd")
 const BestMomentTests := preload("res://tests/best_moment_tests.gd")
 const ForkTests := preload("res://tests/fork_tests.gd")
-const ScriptGate := preload("res://tests/script_gate.gd")
+const UiAudioTests := preload("res://tests/ui_audio_tests.gd")
+const CelebrateTests := preload("res://tests/celebrate_tests.gd")
+const ScriptGate :=preload("res://tests/script_gate.gd")
 const SEMVER := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
 
 var _count: int = 0
@@ -92,7 +94,8 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: Sim básica", "weight": 6.7, "run": sim.run_basics},
 		{"name": "Regras: parallax", "weight": 0.05, "run": func(c: Callable) -> void: ParallaxTests.new().run_unit(c)},
 		{"name": "Regras: efeitos", "weight": 0.3, "run": func(c: Callable) -> void: VfxTests.new().run_unit(c)},
-		{"name": "Regras: clima", "weight": 0.4, "run": func(c: Callable) -> void: WeatherTests.new().run_unit(c)},
+		{"name": "Regras: comemoração", "weight": 0.2, "run": func(c: Callable) -> void: CelebrateTests.new().run_unit(c)},
+		{"name": "Regras: clima","weight": 0.4, "run": func(c: Callable) -> void: WeatherTests.new().run_unit(c)},
 		{"name": "Regras: poderes", "weight": 6.5, "run": func(c: Callable) -> void: PowerTests.new().run_unit(c)},
 		{"name": "Regras: objetivos", "weight": 2.1, "run": func(c: Callable) -> void: ObjectiveTests.new().run_unit(c)},
 		{"name": "Regras: colisão", "weight": 1.9, "run": func(c: Callable) -> void: HitboxTests.new().run_unit(c)},
@@ -113,6 +116,7 @@ func _rule_units(sim: SimTests) -> Array[Dictionary]:
 		{"name": "Regras: melhor momento", "weight": 2.0,
 				"run": func(c: Callable) -> void: BestMomentTests.new().run_unit(c)},
 		{"name": "Regras: Bifurcação", "weight": 3.0, "run": func(c: Callable) -> void: ForkTests.new().run_unit(c)},
+		{"name": "Regras: sons dos menus", "weight": 0.1, "run": func(c: Callable) -> void: UiAudioTests.new().run_unit(c)},
 	]
 
 

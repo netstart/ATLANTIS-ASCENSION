@@ -223,7 +223,7 @@ func _go(target: StringName) -> void:
 
 ## Jogar: a cena de história pendente (prólogo, fim de ato) vem antes; senão começa a próxima missão.
 func _on_play() -> void:
-	AudioManager.play_ui("kenney_ui_confirm")
+	MenuSound.dive()
 	if not StoryScreen.pending(SaveManager.data).is_empty():
 		navigate.emit(&"story")
 		return
@@ -466,7 +466,7 @@ func node_button(id: StringName) -> CampaignParts.TrailNode:
 func open_card(id: StringName) -> void:
 	if not Economy.mission_unlocked(SaveManager.data, id):
 		return
-	AudioManager.play_ui("kenney_ui_click")
+	MenuSound.open_panel()
 	_card.show_mission(id, Economy.power(SaveManager.data))
 	_card.visible = true
 	_dim.visible = true
@@ -481,6 +481,7 @@ func close_card() -> void:
 	var id := _card.mission
 	_card.visible = false
 	_dim.visible = false
+	MenuSound.close_panel()
 	var node := node_button(id)
 	if FocusNav.pad and node != null:
 		node.grab_focus()
@@ -590,9 +591,18 @@ func _rebuild() -> void:
 		s.queue_redraw()
 	_shortcuts[2].set_notice(Notices.season_reward_ready(p, today))
 	_daily_button.set_notice(Notices.daily_event_open(p, today))
+	_refresh_invites(p, today)
 	_marker.ship = String(p["selected"].get("ship", "falcon"))
 	_marker.paint = ListScreen.paint_of(String(p["selected"].get("cosmetic", "")))
 	relayout()
+
+
+## Convites (UiInvite): o JOGAR respira em dourado enquanto há missão e algo novo; o Desafio e a Temporada
+## acendem quando há recompensa à espera.
+func _refresh_invites(p: Dictionary, today: String) -> void:
+	UiInvite.attach(_play, UiInvite.play_strength(p, today))
+	UiInvite.attach(_daily_button, 0.75 if Notices.daily_event_open(p, today) else 0.0)
+	UiInvite.attach(_shortcuts[2], 0.75 if Notices.season_reward_ready(p, today) else 0.0)
 
 
 ## Poder compacto das telas estreitas: raio e número em menta (alcança o recomendado) ou coral (falta)

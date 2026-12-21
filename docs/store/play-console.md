@@ -396,7 +396,11 @@ mostra "O ranking ainda não está disponível".
 - Projeto do Play Games **publicado** em 28/11/2026 (descrição, categoria Arcade, ícone 512x512 e destaque
   `build/store/play/en/feature_graphic.png`).
 
-Falta 👤:
+- Tela OAuth **em produção** e Segurança dos dados atualizada (Nome e IDs de usuário opcionais, Interações no app
+  com Funcionalidade do app; login com conta criada fora do app: "Outro", conta do Google Play Games), enviada para
+  revisão em 28/11/2026.
+
+Feito (era 👤):
 
 1. **Tela OAuth em produção.** Google Cloud → Google Auth Platform → Branding: página inicial
    `https://netstart.github.io/`, política `https://netstart.github.io/atlantis/privacy-policy.html`, domínio

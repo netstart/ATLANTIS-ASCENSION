@@ -27,6 +27,12 @@ func run(check: Callable) -> void:
 		var physical := side * scale
 		crisp = crisp and side <= 100.0 + 0.01 and is_equal_approx(fmod(physical, float(StoreBanner.PORTRAIT_SOURCE)), 0.0)
 	check.call(crisp, "Destaque: retrato em múltiplo inteiro de pixel físico em toda escala")
+	check.call(PurchaseFx.tier_of(CommandKit.COMMON) == 1 and PurchaseFx.tier_of(CommandKit.RARE) == 2
+			and PurchaseFx.tier_of(CommandKit.EPIC) == 3 and PurchaseFx.tier_of(CommandKit.LEGENDARY) == 4,
+			"Compra: camada do efeito pela raridade (comum 1 a lendária 4)")
+	check.call(not PurchaseFx.sound("id_que_nao_existe", ""), "Compra: som que não existe não quebra nem toca")
+	check.call(PurchaseFx.coin_count(0) == 3 and PurchaseFx.coin_count(100000) == 10,
+			"Compra: quantidade de moedas que voam fica entre 3 e 10")
 
 
 func run_view(host: Node, check: Callable) -> void:
@@ -37,6 +43,7 @@ func run_view(host: Node, check: Callable) -> void:
 	await host.get_tree().process_frame
 	LayoutTests.fit(app, Vector2(270, 480))
 	await _shop(app, host, check)
+	await _chest(host, check)
 	await _ships(app, host, check)
 	await _events(app, host, check)
 	app.queue_free()
@@ -84,6 +91,15 @@ func _shop(app: App, host: Node, check: Callable) -> void:
 	var ink := buy.find_children("*", "Label", true, false)
 	check.call(not ink.is_empty() and _light((ink[0] as Label).get_theme_color("font_color")),
 			"Loja: Comprar desabilitado com texto claro")
+	# Recusa: tocar no Comprar desabilitado treme o botão e pisca o "Faltam N", sem comprar nada.
+	var missing := shop.find_child("Missing", true, false) as Label
+	check.call(missing != null, "Loja: sem pérolas, o painel mostra o 'Faltam N' nomeado")
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	buy.gui_input.emit(tap)
+	check.call(buy.has_meta(&"deny_at") and not Store.owned(p, "tint_storm") and int(p["wallet"]["pearls"]) == 0,
+			"Loja: toque no Comprar sem pérolas recusa e não compra")
 	var safe := DeviceProfiles.safe_rect(Vector2(270, 480), Vector4.ZERO)
 	var controls: Array[Control] = shop.layout_controls()
 	LayoutTests.check_screen_controls(controls, safe, check, "Loja: painel de detalhe em 270x480")
@@ -98,6 +114,14 @@ func _shop(app: App, host: Node, check: Callable) -> void:
 	(shop.find_child("Buy_tint_kelp", true, false) as Button).pressed.emit()
 	await LayoutTests.settle(host)
 	check.call(Store.owned(p, "tint_kelp") and int(p["wallet"]["pearls"]) == 40, "Loja: Comprar no painel compra")
+	check.call(shop.find_child("Paint_tint_kelp", true, false).get_parent().find_child("StateText", true, false)
+			.get("text") == TranslationServer.translate("store.new"),
+			"Loja: pintura recém-comprada ganha o selo NOVO no ladrilho")
+	var fx_run := shop.get_meta(PurchaseFx.META) as PurchaseFx.Run if shop.has_meta(PurchaseFx.META) else null
+	check.call(fx_run != null and is_instance_valid(fx_run), "Loja: a compra dispara a cena de recompensa")
+	if fx_run != null and is_instance_valid(fx_run):
+		fx_run.skip()
+		check.call(fx_run.finished and fx_run.skipped, "Loja: um toque pula a cena")
 	var equip := shop.find_child("Equip_tint_kelp", true, false) as Button
 	check.call(equip != null, "Loja: depois de comprar, o painel oferece Equipar")
 	if equip != null:
@@ -109,6 +133,26 @@ func _shop(app: App, host: Node, check: Callable) -> void:
 	shop.back()
 	await LayoutTests.settle(host)
 	check.call(not (shop.find_child("Sheet", true, false) as Control).visible, "Loja: voltar fecha o painel")
+
+
+## Arca da Maré em três tempos: gira, racha, estoura; pular (finish) mostra todas as recompensas de uma vez.
+func _chest(host: Node, check: Callable) -> void:
+	var panel := TideChestPanel.new()
+	host.add_child(panel)
+	var roll := TideChest.roll("c1m1", 7, 3, Grade.S)
+	panel.setup(roll)
+	panel.spin()
+	check.call(panel.spinning(), "Arca: a abertura começa girando")
+	await host.get_tree().create_timer(0.3).timeout
+	panel.finish()
+	check.call(not panel.spinning(), "Arca: pular encerra a abertura")
+	var prizes := panel.find_child("Prizes", true, false) as Container
+	var shown := prizes != null and prizes.get_child_count() > 0
+	for label: Node in prizes.get_children():
+		shown = shown and (label as Label).modulate.a >= 0.99
+	check.call(shown, "Arca: pulado, todas as recompensas aparecem")
+	check.call(is_zero_approx(panel.rotation_degrees), "Arca: pulado, a arca para de tremer")
+	panel.queue_free()
 
 
 func _ships(app: App, host: Node, check: Callable) -> void:

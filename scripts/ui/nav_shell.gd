@@ -180,7 +180,7 @@ func layout_controls() -> Array[Control]:
 
 
 func _pick(tab: StringName) -> void:
-	AudioManager.play_ui("kenney_ui_tab")
+	MenuSound.tab(TABS.find(tab))
 	if tab != current:
 		tab_selected.emit(tab)
 
@@ -411,9 +411,22 @@ class CurrencyPill:
 		tween.tween_method(func(v: float) -> void:
 			_shown = v
 			queue_redraw(), from, float(value), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if float(value) > from:
+			_pop()
 		tween.tween_method(func(v: float) -> void:
 			_flash = v
 			queue_redraw(), 1.0, 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+
+	## Saldo que sobe: a pílula dá um "pop" (cresce e volta) quando a contagem termina, com um tique.
+	func _pop() -> void:
+		if UiFx.reduced() or not is_inside_tree():
+			return
+		pivot_offset = size * 0.5
+		var tween := create_tween()
+		tween.tween_interval(0.55)
+		tween.tween_callback(MenuSound.play.bind(["ui_tick", "kenney_pearl"] as Array[String], 1.3, -14.0))
+		tween.tween_property(self, "scale", Vector2.ONE * 1.16, 0.09).set_trans(Tween.TRANS_QUAD)
+		tween.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _draw() -> void:
 		var color: Color = CURRENCY_COLORS.get(kind, UiTheme.GOLD)
@@ -496,6 +509,7 @@ class TabButton:
 	func set_notice(on: bool) -> void:
 		if _dot != null:
 			_dot.visible = on
+		UiInvite.attach(self, 0.55 if on else 0.0)
 
 	func has_notice() -> bool:
 		return _dot != null and _dot.visible

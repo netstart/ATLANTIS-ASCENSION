@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANGS = ["pt_BR", "en", "es", "de", "fr", "ru", "id", "ja", "ko", "zh_TW", "zh_CN"]
-MODULES = ["ui", "game", "alpha", "beta", "launch", "post", "bosses", "glory", "weather", "command", "command_campaign", "command_store", "command_hangar", "powers", "command_iap", "objectives", "ranking", "command_premium", "lan", "ascent", "sections", "sections_hud", "power_feel", "radio_react", "sea", "live_gain", "results_climb", "hangar_rise", "carta", "arrival_tally", "mastery", "resonance", "golden_current", "best_moment", "fork"]
+MODULES = ["ui", "game", "alpha", "beta", "launch", "post", "bosses", "glory", "weather", "command", "command_campaign", "command_store", "command_hangar", "powers", "command_iap", "objectives", "ranking", "command_premium", "lan", "ascent", "sections", "sections_hud", "power_feel", "radio_react", "sea", "live_gain", "results_climb", "hangar_rise", "carta", "arrival_tally", "mastery", "resonance", "golden_current", "best_moment", "fork", "upgrade_feel", "ship_feel", "purchase_fx"]
 PLACEHOLDER = re.compile(r"%[sd]")
 
 

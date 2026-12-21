@@ -13,7 +13,7 @@ const BACKUP_PATH := "user://save.bak"
 const TEMP_PATH := "user://save.tmp"
 ## Arquivos dos testes (use_test_files): o save do jogador nunca é tocado.
 const TEST_PATHS := ["user://test_save.json", "user://test_save.bak", "user://test_save.tmp"]
-const VERSION := 6
+const VERSION := 7
 ## Moedas do jogo (plano mestre 4.9). Pérolas de Maré só compram cosméticos.
 const CURRENCIES: Array[String] = ["credits", "orichalcum", "pearls"]
 
@@ -55,7 +55,8 @@ static func default_profile() -> Dictionary:
 		"launches": 0,
 		# Avisos dos menus (Notices): aeronaves que o jogador já viu na coleção (as outras abertas acendem "!").
 		# "nodes": nós da Carta que o jogador já viu abrir (MapFlight: o voo até um nó novo toca uma vez só).
-		"seen": {"ships": ["falcon"], "nodes": []},
+		# "reveals": naves cuja cerimônia de desbloqueio (ShipReveal) já passou: toca uma vez só por nave.
+		"seen": {"ships": ["falcon"], "nodes": [], "reveals": ["falcon"]},
 		# Profundímetro (AscentRecord): melhor progresso e o da última derrota por missão e modo.
 		"ascent": {},
 		# Maestria da arma (WeaponMastery): abates de cada arma principal, para sempre ({"pulsar": 340, ...}).
@@ -95,9 +96,15 @@ func load_profile() -> void:
 ## toda arma começa no nível 1 (o total de abates da carreira em "stats" continua o mesmo).
 ## v5 -> v6: "forks" (lados da Bifurcação já feitos em cada m2, ForkRecord), vazio: a bifurcação é nova, nenhum lado
 ## foi feito antes dela; entrada que não seja dicionário de listas é limpa por ForkRecord.clean.
+## v6 -> v7: "seen.reveals" (naves cuja cerimônia de desbloqueio já passou, ShipReveal) com todas as naves já abertas:
+## quem já jogava não revê a cerimônia das naves antigas, só das que abrirem daqui em diante.
 static func migrate(old: Dictionary) -> Dictionary:
 	var seen_nodes: bool = old.get("seen") is Dictionary and (old["seen"] as Dictionary).has("nodes")
+	var seen_reveals: bool = old.get("seen") is Dictionary and (old["seen"] as Dictionary).has("reveals")
 	_fill_missing(old, default_profile())
+	if not seen_reveals:
+		old["seen"]["reveals"] = ((old["unlocked"]["ships"] as Array) if old["unlocked"]["ships"] is Array
+				else []).duplicate()
 	if not seen_nodes:
 		old["seen"]["nodes"] = MapFlight.open_nodes(old)
 	if not old["mastery"] is Dictionary:

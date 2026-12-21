@@ -115,8 +115,23 @@ func _build() -> void:
 	pad.add_child(_list)
 
 
-func on_show(_app: Node) -> void:
+func on_show(app: Node) -> void:
+	_follow_scroll(app)
 	refresh_texts()
+
+
+## A lista rolando empurra o fundo (as camadas andam em profundidade); ligado uma vez por tela.
+func _follow_scroll(app: Node) -> void:
+	if _scroll == null or has_meta(&"backdrop_scroll") or not app.has_method("backdrop"):
+		return
+	set_meta(&"backdrop_scroll", app.call("backdrop"))
+	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+
+
+func _on_scrolled(value: float) -> void:
+	var backdrop: Variant = get_meta(&"backdrop_scroll", null)
+	if is_visible_in_tree() and is_instance_valid(backdrop):
+		(backdrop as AbyssBackdrop).scroll = -value
 
 
 func refreshes_on_show() -> bool:

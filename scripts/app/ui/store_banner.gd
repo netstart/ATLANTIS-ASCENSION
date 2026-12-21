@@ -125,6 +125,16 @@ class Backdrop:
 	var rays: bool = false
 	var emblem: Texture2D = null
 	var dim: bool = false
+	## Comprado: filete grosso em ouro claro e véu de luz (o cartão fica visivelmente "teu").
+	var seal: bool = false:
+		set(value):
+			seal = value
+			queue_redraw()
+	## Clarão da compra (0 a 1), que se apaga sozinho em `flare()`.
+	var glow: float = 0.0:
+		set(value):
+			glow = value
+			queue_redraw()
 
 	func _init() -> void:
 		name = "Backdrop"
@@ -158,7 +168,20 @@ class Backdrop:
 		var closed := pts.duplicate()
 		closed.append(pts[0])
 		draw_polyline(closed, Color(accent, 0.35 if dim else 0.9), 1.5, true)
+		if seal:
+			draw_colored_polygon(pts, Color(accent.lightened(0.4), 0.08))
+			draw_polyline(closed, Color(accent.lightened(0.5), 0.95), 3.0, true)
+		if glow > 0.0:
+			draw_colored_polygon(pts, Color(1, 1, 1, 0.4 * glow))
 		draw_line(Vector2(cut + 2.0, 2.0), Vector2(size.x * 0.6, 2.0), Color(1, 1, 1, 0.1 if dim else 0.35), 1.0, true)
+
+	## Clarão que cresce e se apaga (compra concluída). Parado com "reduzir movimento".
+	func flare() -> void:
+		if UiFx.reduced() or not is_inside_tree():
+			return
+		var tween := create_tween()
+		tween.tween_property(self, "glow", 1.0, 0.1)
+		tween.tween_property(self, "glow", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 	func _draw_rays(center: Vector2, radius: float) -> void:
 		for i: int in range(12):

@@ -23,6 +23,8 @@ const CASCADE_MAX := 8
 static func install(tree: SceneTree) -> void:
 	if UiSpark.instance == null:
 		tree.root.add_child.call_deferred(UiSpark.new())
+	if Celebrate.instance == null:
+		tree.root.add_child.call_deferred(Celebrate.new())
 	tree.node_added.connect(func(node: Node) -> void:
 		if node is BaseButton and not node.has_meta(META_KEY):
 			attach(node as BaseButton))

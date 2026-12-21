@@ -103,6 +103,7 @@ func _ready() -> void:
 			_shell.refresh())
 	Settings.changed.connect(_on_setting_changed)
 	Locale.language_changed.connect(_on_language_changed)
+	MenuSound.install(get_tree())
 	# Consentimento (UMP) e SDK do AdMob antes do primeiro pedido de anúncio; não espera nem trava a abertura.
 	Ads.start(self)
 	# Play Billing (só Android com o plugin): preços do catálogo (Iap) e restauração das compras (queryPurchases).
@@ -160,13 +161,21 @@ func go(screen_name: StringName, remember: bool = true) -> void:
 		# A casca fica sempre por cima das telas.
 		_root.move_child(_shell, -1)
 	var changed := current != screen_name
+	var previous := current
 	current = screen_name
 	_backdrop.set_mood(MOODS.get(screen_name, &"default"))
+	if game == null:
+		_backdrop.set_world(CampaignTrail.current_chapter(SaveManager.data), AbyssTint.current_hour())
+		if changed and not previous.is_empty():
+			var push := transition_push(previous, screen_name, remember)
+			_backdrop.nudge(Vector2(-push * 1.3, 0.0))
+			MenuSound.whoosh(push > 0.0)
 	_backdrop.scroll = 0.0
 	_backdrop.drift = Vector2.ZERO
 	_backdrop.ruins = 1.0
 	if game == null:
 		AudioManager.play_music(MENU_MUSIC)
+		MenuSound.enter(screen_name)
 	(_screens[screen_name] as Screen).present(self)
 	_shell.visible = NavShell.is_tab(screen_name)
 	if _shell.visible:
@@ -178,6 +187,16 @@ func go(screen_name: StringName, remember: bool = true) -> void:
 	if FocusNav.pad:
 		FocusNav.focus((_screens[screen_name] as Screen).default_focus())
 	Events.screen_changed.emit(screen_name)
+
+
+## Sentido da troca de tela para o fundo escorregar (e o sopro de água): +1 vai para a frente (aba à direita,
+## tela nova), -1 volta. Entre abas vale a posição na barra; nas outras, se a tela entrou no histórico.
+static func transition_push(from: StringName, to: StringName, remember: bool) -> float:
+	var a := NavShell.TABS.find(from)
+	var b := NavShell.TABS.find(to)
+	if a >= 0 and b >= 0:
+		return signf(float(b - a))
+	return 1.0 if remember else -1.0
 
 
 ## Jogar pedido por uma tela: "Tentar de novo" no resultado de um modo recomeça o modo; o resto é campanha.
@@ -326,6 +345,7 @@ func play_mission(mission: Dictionary, bot: bool = false, seed: int = -1, loadou
 	if game != null:
 		game.queue_free()
 	_layer.visible = false
+	MenuSound.leave()
 	game = GAME_SCENE.instantiate() as Game
 	var run_seed := seed if seed >= 0 else int(Time.get_unix_time_from_system()) % 100000
 	var use_loadout := loadout if not loadout.is_empty() else Economy.loadout(SaveManager.data)

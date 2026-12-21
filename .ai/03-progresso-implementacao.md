@@ -923,3 +923,10 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   cartão com clipe de 4 s da maior corrente, golpe final, Corrente Dourada ou raspão, legenda, repetir e pular; toca
   só quando o cartão está visível. Sem mudar a Sim. Testes: `fork_tests`, `fork_view_tests`, `best_moment_tests`,
   `best_moment_view_tests`, `layout_tests`.
+- 🔄 Vida dos menus (ainda sem versão; fechar junto do commit do dono): fundo com bolhas em 3 camadas e cardumes
+  distantes (`abyss_motes.gd`), raios que respiram, cor do mar por capítulo e hora (`abyss_tint.gd`), empurrão de
+  parallax na troca de tela e lista que rola o fundo; convite dourado que respira com centelhas no JOGAR, no Desafio,
+  na Temporada e nas abas com aviso (`ui_invite.gd`); nave do hub com jatos, reflexo, rastro de bolhas e inclinação
+  ao toque (`Marker`); som dos menus (`menu_sound.gd`): água baixa, pad de água funda no mapa/história/créditos,
+  música abafada com painel aberto, mergulho no JOGAR, sopro na troca de tela, hover e pop da carteira ao subir.
+  Teste: `tests/menu_life_tests.gd` (integração).

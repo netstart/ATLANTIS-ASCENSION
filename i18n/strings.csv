@@ -1054,13 +1054,15 @@ ship.swarm,Enxame,Swarm,Enjambre,Schwarm,Essaim,Рой,Kawanan,スウォーム,�
 ship.tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest,Tempest
 ship.titan,Titã,Titan,Titán,Titan,Titan,Титан,Titan,タイタン,타이탄,泰坦,泰坦
 ship.trident,Tridente,Trident,Tridente,Dreizack,Trident,Трезубец,Trisula,トライデント,트라이던트,三叉戟,三叉戟
+ships.almost,Quase lá! Faltam %d,Almost there! %d to go,¡Casi! Faltan %d,Fast geschafft! Noch %d,Presque! Encore %d,Почти! Осталось %d,Hampir! Kurang %d,あと少し！残り%d,거의 다 왔어요! %d개 남음,快到了！還差 %d,快到了！还差 %d
 ships.collection,Coleção · %d de %d,Collection · %d of %d,Colección · %d de %d,Sammlung · %d von %d,Collection · %d sur %d,Коллекция · %d из %d,Koleksi · %d dari %d,コレクション · %d/%d,컬렉션 · %d/%d,收藏 · %d/%d,收藏 · %d/%d
 ships.ending_unlock,Abre com o %s,Unlocked by %s,Se abre con %s,Freigeschaltet durch %s,Débloqué par %s,Открывается: %s,Terbuka lewat %s,%sで解放,%s 달성 시 해금,達成%s後解鎖,达成%s后解锁
 ships.fragments,Fragmentos %d de %d · em %s,Fragments %d of %d · from %s,Fragmentos %d de %d · en %s,Fragmente %d von %d · in %s,Fragments %d sur %d · dans %s,Фрагменты %d из %d · в %s,Fragmen %d dari %d · di %s,欠片 %d/%d・入手: %s,조각 %d/%d · 획득처 %s,碎片 %d/%d・取得：%s,碎片 %d/%d・获取：%s
+ships.in_use,EM USO,IN USE,EN USO,IM EINSATZ,EN SERVICE,В СТРОЮ,DIPAKAI,使用中,사용 중,使用中,使用中
+ships.new_ship,NOVA NAVE,NEW SHIP,NUEVA NAVE,NEUES SCHIFF,NOUVEAU VAISSEAU,НОВЫЙ КОРАБЛЬ,KAPAL BARU,新しい機体,새 기체,新機體,新机体
 ships.premium_lock,Nave premium: à venda na Loja.,Premium ship: sold in the Shop.,Nave premium: a la venta en la Tienda.,Premium-Schiff: im Shop erhältlich.,Vaisseau premium : en vente dans la Boutique.,Премиум-корабль: продаётся в магазине.,Kapal premium: dijual di Toko.,プレミアム機：ショップで販売中。,프리미엄 기체: 상점에서 판매 중.,高級戰機：商店販售中。,高级战机：商店有售。
 ships.see_shop,Ver na Loja,See in the Shop,Ver en la Tienda,Im Shop ansehen,Voir dans la Boutique,Открыть в магазине,Lihat di Toko,ショップで見る,상점에서 보기,到商店查看,去商店查看
 ships.select,Escolher,Select,Elegir,Wählen,Choisir,Выбрать,Pilih,選ぶ,선택,選擇,选择
-ships.selected,Na missão,In use,En uso,Im Einsatz,En service,В строю,Dipakai,出撃中,출격 중,出擊中,出击中
 ships.special,Especial,Special,Especial,Spezial,Spéciale,Спецприём,Jurus,必殺,필살,特技,特技
 ships.stat_hitbox,Alvo,Hitbox,Hitbox,Trefferzone,Hitbox,Хитбокс,Hitbox,当たり判定,피격 판정,判定,判定
 ships.stat_hull,Casco,Hull,Casco,Rumpf,Coque,Корпус,Lambung,船体,선체,船體,船体
@@ -1147,6 +1149,9 @@ store.credits_buy,%s créditos · %s,%s credits · %s,%s créditos · %s,%s Cred
 store.credits_intro,Créditos sobem o nível da sua nave no hangar (casco e dano).,Credits raise your ship's level in the hangar (hull and damage).,Los créditos suben el nivel de tu nave en el hangar (casco y daño).,Credits erhöhen die Stufe deines Schiffs im Hangar (Rumpf und Schaden).,Les crédits montent le niveau de votre vaisseau au hangar (coque et dégâts).,Кредиты повышают уровень корабля в ангаре (корпус и урон).,Kredit menaikkan level kapal di hanggar (lambung dan kerusakan).,クレジットで格納庫の機体レベルを上げます（船体と攻撃力）。,크레딧으로 격납고에서 기체 레벨을 올립니다(선체와 공격력).,點數可在機庫提升戰機等級（船體與傷害）。,点数可在机库提升战机等级（船体与伤害）。
 store.credits_note,Créditos aceleram a progressão: sobem o nível da nave. Também saem jogando.,Credits speed up progression: they raise your ship's level. Also earned by playing.,Los créditos aceleran la progresión: suben el nivel de la nave. También se ganan jugando.,Credits beschleunigen den Fortschritt: Sie erhöhen die Schiffsstufe. Gibt es auch beim Spielen.,Les crédits accélèrent la progression : ils montent le niveau du vaisseau. Se gagnent aussi en jouant.,Кредиты ускоряют прогресс: повышают уровень корабля. Их можно добыть и в игре.,Kredit mempercepat progres: menaikkan level kapal. Juga didapat dari bermain.,クレジットは進行を早めます：機体レベルを上げます。プレイでも手に入ります。,크레딧은 성장을 앞당깁니다: 기체 레벨을 올립니다. 플레이로도 얻습니다.,點數加速養成：提升戰機等級。也能靠遊玩獲得。,点数加速养成：提升战机等级。也能靠游玩获得。
 store.credits_section,Moedas de ouro,Gold coins,Monedas de oro,Goldmünzen,Pièces d'or,Золотые монеты,Koin emas,ゴールドコイン,골드 코인,金幣,金币
+store.fx_chest,Baú aberto,Chest opened,Cofre abierto,Truhe geöffnet,Coffre ouvert,Сундук открыт,Peti terbuka,宝箱を開けた,상자 열림,寶箱已開,宝箱已开
+store.fx_wallet,Na sua carteira,In your wallet,En tu cartera,In deiner Börse,Dans ta bourse,В вашем кошельке,Masuk ke dompetmu,ウォレットに追加,지갑에 추가됨,已加入錢包,已加入钱包
+store.new,NOVO!,NEW!,¡NUEVO!,NEU!,NOUVEAU !,НОВОЕ!,BARU!,NEW!,신규!,新品!,新品!
 store.or_pearls,ou com Pérolas ganhas jogando:,or with Pearls earned by playing:,o con Perlas ganadas jugando:,oder mit erspielten Perlen:,ou avec des Perles gagnées en jouant :,или за жемчужины из игры:,atau dengan Mutiara dari bermain:,またはプレイで集めた真珠で：,또는 플레이로 모은 진주로:,或用遊玩獲得的珍珠：,或用游玩获得的珍珠：
 store.owned,Possuída,Owned,Tuya,Im Besitz,Possédée,Есть,Dimiliki,所持,보유,已擁有,已拥有
 store.paint_gives,"Pinta a nave e muda o rastro, a cor do tiro e o estouro. Só visual.","Paints the ship and changes its trail, shot color and burst. Looks only.","Pinta la nave y cambia la estela, el color del disparo y el estallido. Solo visual.","Lackiert das Schiff, ändert Spur, Schussfarbe und Explosion. Nur Optik.","Peint le vaisseau et change la traînée, la couleur du tir et l'explosion. Visuel seulement.","Красит корабль, меняет след, цвет выстрела и взрыв. Только внешний вид.","Mengecat kapal, mengubah jejak, warna tembakan, dan ledakan. Hanya tampilan.",機体を塗装し、航跡・弾の色・爆発を変えます。見た目だけです。,"기체를 도색하고 궤적, 탄 색, 폭발을 바꿉니다. 외형만 바뀝니다.",為機體塗裝，並改變尾跡、子彈顏色與爆炸。僅限外觀。,为机体涂装，并改变尾迹、子弹颜色与爆炸。仅限外观。
@@ -1281,6 +1286,8 @@ trait.crit,"1 em 5 tiros é crítico (dano x2,5)",1 in 5 shots is critical (x2.5
 trait.drones,2 drones fixos sempre ao lado,2 permanent drones at your side,2 drones fijos siempre a tu lado,2 feste Drohnen an deiner Seite,2 drones permanents à vos côtés,2 постоянных дрона рядом,2 drone tetap di sisimu,常に2機のドローンが随伴,항상 드론 2기 동행,兩架無人機常伴左右,两架无人机常伴左右
 trait.hybrid,Toda arma chega ao nível 4; a especial gira entre as 6,Every weapon reaches level 4; the special cycles through all 6,Toda arma llega al nivel 4; el especial rota entre los 6,Jede Waffe erreicht Stufe 4; das Spezial wechselt durch alle 6,Chaque arme atteint le niveau 4 ; le spécial alterne entre les 6,Любое оружие до 4 уровня; спецприём меняется по кругу из 6,Semua senjata sampai level 4; spesial bergilir dari 6,全武器がLv4到達、スペシャルは6種を順に使用,"모든 무기 4레벨 도달, 특수기는 6종 순환",所有武器可達4級；特技在6種間輪替,所有武器可达4级；特技在6种间轮替
 trait.pierce,Todo tiro atravessa mais um alvo,Every shot pierces one more target,Cada disparo atraviesa un objetivo más,Jeder Schuss durchschlägt ein Ziel mehr,Chaque tir traverse une cible de plus,Каждый выстрел пробивает ещё одну цель,Setiap tembakan menembus satu target lagi,全弾が敵をもう1体貫通,모든 탄이 적 하나를 더 관통,每發子彈多貫穿一個目標,每发子弹多贯穿一个目标
+upgrade.max,NÍVEL %d · MÁXIMO,LEVEL %d · MAX,NIVEL %d · MÁXIMO,STUFE %d · MAX,NIVEAU %d · MAX,УРОВЕНЬ %d · МАКС.,LEVEL %d · MAKS,Lv.%d · MAX,레벨 %d · 최대,等級 %d · 最高,等级 %d · 最高
+upgrade.milestone,NÍVEL %d,LEVEL %d,NIVEL %d,STUFE %d,NIVEAU %d,УРОВЕНЬ %d,LEVEL %d,Lv.%d,레벨 %d,等級 %d,等级 %d
 weapon.laser,Laser,Laser,Láser,Laser,Laser,Лазер,Laser,レーザー,레이저,雷射,激光
 weapon.plasma,Plasma,Plasma,Plasma,Plasma,Plasma,Плазма,Plasma,プラズマ,플라스마,電漿,等离子
 weapon.pulsar,Pulsar,Pulsar,Púlsar,Pulsar,Pulsar,Пульсар,Pulsar,パルサー,펄서,脈衝,脉冲

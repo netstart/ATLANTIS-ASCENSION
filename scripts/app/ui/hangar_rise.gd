@@ -4,7 +4,7 @@ extends Control
 ## se monta em câmera lenta — a MESMA peça que o jogador viu em holograma ciano durante a fase (Pilar D2, PowerFx.
 ## draw_holo com shaders/ship_hologram.gdshader, sem arte nova). Fecha o laço "vi, quis, conquistei".
 ##
-## Sequência (~2 s; a Ascendida, nível 10, ~3 s e em ouro):
+## Sequência (1,5 s; nível 5, 2 s; a Ascendida, nível 10, 2,5 s e em ouro; o UpgradeFx soma a martelada no encaixe):
 ##   1. a nave volta a mostrar o casco do nível anterior e a peça acende em holograma, um pouco afastada do casco, e
 ##      encaixa devagar enquanto uma linha de varredura desce pela nave (som power_hangar_holo);
 ##   2. a peça vira pintura de verdade: clarão branco na forma da peça, centelhas saindo dela, a onda da ShipView
@@ -17,17 +17,22 @@ extends Control
 ## Só apresentação: a compra e o débito continuam na Economy (HangarScreen._upgrade_ship), antes da cerimônia.
 ## Filha da ShipView do palco (mesmo retângulo e mesma flutuação da nave).
 
+## A peça virou pintura (o encaixe): o martelo do UpgradeFx dispara aqui. `animated` falso: pulou ou reduzir movimento.
+signal solidified(animated: bool)
+
 ## Fim da sequência e quando a peça vira pintura, encaixa o número e salta a legenda (s): comum e Ascendida.
-const TIME := 2.3
-const CROWN_TIME := 3.0
-const SOLID := 0.9
-const CROWN_SOLID := 1.25
+const TIME := 1.5
+const MILESTONE_TIME := 2.0
+const CROWN_TIME := 2.5
+const SOLID := 0.55
+const MILESTONE_SOLID := 0.7
+const CROWN_SOLID := 1.0
 const POP_DELAY := 0.12
 const CAPTION_DELAY := 0.22
 ## Holograma acende; a varredura desce de SCAN_FROM até a peça virar pintura; as legendas somem nos últimos FADE s.
 const HOLO_IN := 0.2
 const SCAN_FROM := 0.1
-const FADE := 0.35
+const FADE := 0.25
 ## Clarão branco da peça e voo das centelhas (s).
 const FLASH := 0.32
 const SPARK_TIME := 0.7
@@ -95,11 +100,15 @@ static func begin(p_view: ListScreen.ShipView, p_level: int, badge: Control, p_c
 
 ## Duração da sequência deste nível.
 static func duration(p_level: int) -> float:
-	return CROWN_TIME if p_level >= Economy.SHIP_MAX_LEVEL else TIME
+	if p_level >= Economy.SHIP_MAX_LEVEL:
+		return CROWN_TIME
+	return MILESTONE_TIME if p_level == UpgradeFx.MILESTONE else TIME
 
 
 static func solid_at(p_level: int) -> float:
-	return CROWN_SOLID if p_level >= Economy.SHIP_MAX_LEVEL else SOLID
+	if p_level >= Economy.SHIP_MAX_LEVEL:
+		return CROWN_SOLID
+	return MILESTONE_SOLID if p_level == UpgradeFx.MILESTONE else SOLID
 
 
 ## Tom do acorde: um semitom por nível acima do 2 (o ouvido conta os níveis, como na cerimônia da fase).
@@ -237,6 +246,7 @@ func _solidify(wave: bool) -> void:
 	if wave:
 		view.reveal()
 		_spawn_sparks()
+	solidified.emit(wave)
 	if _quiet:
 		return
 	AudioManager.play_ui("kenney_part_clamp")

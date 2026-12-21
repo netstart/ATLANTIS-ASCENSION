@@ -3576,6 +3576,78 @@
   "sha256": "59a8e6dc1269421a31ff4d46de76bc36d786f2dd6ad6d1796df2f0721af88d7e"
  },
  {
+  "file": "assets/audio/sfx/ui_buy.ogg",
+  "source": "atlantis-mix/ui/ui_buy.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "244a5eccd45223d9fabeca03d6f9e1875c08dd17b0997861676f83fa2e457d98"
+ },
+ {
+  "file": "assets/audio/sfx/ui_buy_big.ogg",
+  "source": "atlantis-mix/ui/ui_buy_big.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "395823a3763907330073c10166c08999334a6659a2c703997e02119f48b91403"
+ },
+ {
+  "file": "assets/audio/sfx/ui_coin_fly_1.ogg",
+  "source": "atlantis-mix/ui/ui_coin_fly_1.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "24b0d8e35072d7438af9bfd5da9165770e87624d4f628a9d2e2c396ee95fa492"
+ },
+ {
+  "file": "assets/audio/sfx/ui_coin_fly_2.ogg",
+  "source": "atlantis-mix/ui/ui_coin_fly_2.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "f5edac902b51a1716806ea5ae6e94dd370731a2e1f56d6ba2748c974b75c0408"
+ },
+ {
+  "file": "assets/audio/sfx/ui_coin_fly_3.ogg",
+  "source": "atlantis-mix/ui/ui_coin_fly_3.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "c11429a7710137abf068b8f342035ae71b72f7b8774f1021605582cd4527a435"
+ },
+ {
+  "file": "assets/audio/sfx/ui_deny.ogg",
+  "source": "atlantis-mix/ui/ui_deny.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "ba95940a262ed50f34f68972f034d7d4f60abafb56eef932ad0200b4b0c761bf"
+ },
+ {
+  "file": "assets/audio/sfx/ui_hover.ogg",
+  "source": "atlantis-mix/ui/ui_hover.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "17260c547c75fea626fad5538a5e2b28a04b9df38ae672dcae25db34a9197104"
+ },
+ {
+  "file": "assets/audio/sfx/ui_reveal.ogg",
+  "source": "atlantis-mix/ui/ui_reveal.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "7a38ec4b0754ba35094aa8b27ad478b395f5c7f5f9b9a9ccaf3f1e8634acd38c"
+ },
+ {
+  "file": "assets/audio/sfx/ui_select_ship.ogg",
+  "source": "atlantis-mix/ui/ui_select_ship.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "79b889f8ba4dc900bfd40e7583e1e0e227b75d74122d4e81cb35838a1cb936bc"
+ },
+ {
+  "file": "assets/audio/sfx/ui_unlock.ogg",
+  "source": "atlantis-mix/ui/ui_unlock.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "625bab0068e990c1104b163c0d393bb3790864bc4dfa72e5dd088a215cec204c"
+ },
+ {
+  "file": "assets/audio/sfx/ui_upgrade.ogg",
+  "source": "atlantis-mix/ui/ui_upgrade.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "26efef15b1db9f272b3fa69900c304decb3810db567839dd5084dafd3e3b411e"
+ },
+ {
+  "file": "assets/audio/sfx/ui_upgrade_max.ogg",
+  "source": "atlantis-mix/ui/ui_upgrade_max.ogg",
+  "license_id": "atlantis_power_sfx",
+  "sha256": "ce676f2f8c3d36c303242c14cf897bc6d6265db417e7a25eab918d9e17fa7906"
+ },
+ {
   "file": "assets/fonts/exo2_variable.ttf",
   "source": "google-fonts/exo2/Exo2[wght].ttf",
   "license_id": "exo2_font",
