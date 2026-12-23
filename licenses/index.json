@@ -308,9 +308,10 @@
     "category": "art",
     "downloaded_at": "2026-10-31",
     "verified_at": "2026-10-31",
+    "modifications": "Máscara circular na folha explosion-5 (192 px) para o clarão não preencher o quadro (tools/mask_explosions.py)",
     "source_url": "https://opengameart.org/content/animated-explosions",
     "license_file": "res://licenses/texts/CC0-1.0.txt",
-    "files_count": 3
+    "files_count": 2
   },
   {
     "id": "rubberduck_creature_sfx",

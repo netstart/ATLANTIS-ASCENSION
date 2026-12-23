@@ -22,6 +22,35 @@ func run_unit(check: Callable) -> void:
 	_test_energy_stream()
 	_test_hit_pulse()
 	_test_enemy_pulses()
+	_test_explosion_edges()
+
+
+## Nenhum quadro de explosão encosta na borda numa faixa opaca longa (na tela vira um corte reto ou um
+## quadrado). Usa o lado de quadro que o jogo usa; o quadro 9 da folha de 128 toca a borda em ~9 px.
+## O halo da supernova é somado à tela: até um alfa fraco na borda desenha um quadrado, então ela zera.
+func _test_explosion_edges() -> void:
+	for size: int in SpriteBank.BLAST_SHEETS:
+		_check_edges(SpriteBank.BLAST_SHEETS[size], size)
+	_check_edges("res://assets/art/generated/powers/supernova.png", 128, 2.0 / 255.0, 0)
+
+
+func _check_edges(path: String, size: int, faint := 0.05, longest := 12) -> void:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	_check.call(img != null and img.get_height() == size and img.get_width() % size == 0,
+			"%s: folha de quadros de %d px" % [path.get_file(), size])
+	if img == null:
+		return
+	var worst := 0
+	for f: int in range(img.get_width() / size):
+		var runs := [0, 0, 0, 0]
+		for i: int in range(mini(size, img.get_height())):
+			var edges := [Vector2i(i, 0), Vector2i(i, size - 1), Vector2i(0, i), Vector2i(size - 1, i)]
+			for side: int in range(4):
+				var p: Vector2i = edges[side] + Vector2i(f * size, 0)
+				var opaque: bool = p.y < img.get_height() and img.get_pixelv(p).a > faint
+				runs[side] = runs[side] + 1 if opaque else 0
+				worst = maxi(worst, runs[side])
+	_check.call(worst <= longest, "%s: borda limpa (faixa opaca de %d px)" % [path.get_file(), worst])
 
 
 func _field(capacity: int) -> ParticleField:

@@ -692,7 +692,7 @@ def sprite_supernova() -> np.ndarray:
         L = 0.35 + rng.random() * 0.45
         da = np.angle(np.exp(1j * (th - a0)))
         thin = np.maximum(thin, np.exp(-(da / 0.012) ** 2) * np.exp(-(r / L) ** 2) * (0.4 + 0.4 * rng.random()))
-    inten = np.clip(halo + flare * 0.9 + shock + rays + thin, 0, 1)
+    inten = np.clip(halo + flare * 0.9 + shock + rays + thin, 0, 1) * smoothstep(0.95, 0.45, r)  # zera antes da borda
     heat = np.clip(flare * 1.2 + rays * 0.5 + thin * 0.4, 0, 1)
     col = ramp(heat, [(0.0, (230, 70, 170)), (0.25, (255, 140, 70)), (0.55, (255, 230, 140)), (1.0, (255, 255, 255))])
     return paint(col, inten)

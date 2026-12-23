@@ -930,3 +930,6 @@ Legenda: ⬜ a fazer · 🔄 em andamento · ✅ feito e validado · ⚠️ limi
   ao toque (`Marker`); som dos menus (`menu_sound.gd`): água baixa, pad de água funda no mapa/história/créditos,
   música abafada com painel aberto, mergulho no JOGAR, sopro na troca de tela, hover e pop da carteira ao subir.
   Teste: `tests/menu_life_tests.gd` (integração).
+- ✅ Explosões sem borda quadrada (1.46.1): a folha de 80 (fatiada errado) saiu e a de 128 toca no lugar;
+  o clarão da folha de 192 ganhou máscara circular e ficou translúcido (`tools/mask_explosions.py`, original em `tools/art_src`) e o halo
+  da supernova zera antes da borda. Teste das bordas em `tests/vfx_tests.gd`.

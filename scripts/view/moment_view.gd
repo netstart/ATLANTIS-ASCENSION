@@ -61,8 +61,8 @@ func setup(p_clip: MomentClip) -> void:
 	_ring = SpriteBank.generated("fx/ring_32")
 	_glow = SpriteBank.generated("fx/glow_32")
 	if fx_level > 0:
-		for size: int in [80, 128, 192]:
-			_blasts[size] = SpriteBank.texture("res://assets/art/oga/explosions/ansimuz_explosion_%d.png" % size)
+		for size: int in SpriteBank.BLAST_SHEETS:
+			_blasts[size] = SpriteBank.texture(SpriteBank.BLAST_SHEETS[size])
 	_art = SpriteBank.player(clip.ship_id)
 	var paint := Store.tint_of(clip.cosmetic)
 	_paint = Color(paint) if not paint.is_empty() else Color(0, 0, 0, 0)
@@ -251,8 +251,7 @@ func _draw_fx(ci: CanvasItem) -> void:
 		match String(ev["type"]):
 			"kill":
 				if age <= KILL_TIME:
-					var size := 128 if bool(ev["big"]) else 80
-					_draw_blast(ci, size, at, age, 1.0)
+					_draw_blast(ci, 128, at, age, 1.0 if bool(ev["big"]) else 0.625)
 					_draw_ring(ci, at, age / 14.0, 34.0 if bool(ev["big"]) else 20.0, Color(1.0, 0.9, 0.75))
 			"boss":
 				if age <= BOSS_TIME:

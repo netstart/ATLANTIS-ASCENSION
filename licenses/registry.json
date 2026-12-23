@@ -669,13 +669,14 @@
     "category": "art",
     "commercial_use": true,
     "files": [
-      "assets/art/oga/explosions/ansimuz_*"
+      "assets/art/oga/explosions/ansimuz_*",
+      "assets/art/generated/explosions/ansimuz_*"
     ],
     "id": "ansimuz_animated_explosions",
     "license_file": "licenses/texts/CC0-1.0.txt",
     "license_id": "CC0-1.0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
-    "modifications": "",
+    "modifications": "Máscara circular na folha explosion-5 (192 px) para o clarão não preencher o quadro (tools/mask_explosions.py)",
     "name": "Animated Explosions",
     "snapshot_url": "https://opengameart.org/content/animated-explosions",
     "source_url": "https://opengameart.org/content/animated-explosions",

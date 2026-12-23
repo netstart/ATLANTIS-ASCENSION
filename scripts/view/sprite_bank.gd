@@ -15,6 +15,11 @@ extends RefCounted
 ##   destruction  tira de explosão da Void (null na HD: as mortes de CombatFx/WorldView a substituem).
 ## As texturas HD têm mipmaps no .import; quem as desenha usa filtro linear com mipmaps (HD_FILTER).
 
+## Folhas de explosão de peças, abates e chefes (lado do quadro quadrado: folha), usadas pelo WorldView e
+## pelo MomentView.
+const BLAST_SHEETS := {128: "res://assets/art/oga/explosions/ansimuz_explosion_128.png",
+		192: "res://assets/art/generated/explosions/ansimuz_explosion_192.png"}
+
 ## Id de sprite = "<frota>_<tipo>" (klaed, nairan, nautolan × scout, fighter, bomber, support, frigate,
 ## torpedo, battlecruiser, dreadnought).
 const HD_PATH := "res://assets/art/hd/%s/%s_%s.png"

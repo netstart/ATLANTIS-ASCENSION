@@ -150,6 +150,8 @@ D:\Programs\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://tests/scr
 D:\Programs\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://tests/game_bench.tscn -- --strict
 # Arte gerada pelo projeto (balas, coletáveis, efeitos, ícone)
 python -I tools\gen_sprites.py
+# Explosão de 192 px com máscara circular, a partir de tools\art_src (numpy e Pillow)
+python tools\mask_explosions.py
 # Retratos dos personagens, a partir do Cyberpunk Portraits (CC0) baixado (precisa de numpy; --preview DIR grava a folha)
 python tools\gen_portraits.py
 # Naves HD (jogador e frotas; numpy e Pillow; grava assets\art\hd e registra no asset_index; --preview DIR folhas)

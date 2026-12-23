@@ -112,7 +112,7 @@ var _enemy_bullets: BulletRenderer
 var _glow: Texture2D
 var _ring: Texture2D
 var _flare: Texture2D
-## Explosões em pixel art (ansimuz, CC0) para peças e quedas de chefe: 80, 128 e 192 px.
+## Explosões em pixel art (ansimuz, CC0) para peças e quedas de chefe.
 var _blasts: Dictionary = {}
 var _shock: Texture2D
 var _sparkle: Texture2D
@@ -176,8 +176,8 @@ func setup(p_sim: Sim) -> void:
 	_glow = SpriteBank.generated("fx/glow_32")
 	_ring = SpriteBank.generated("fx/ring_32")
 	_flare = SpriteBank.generated("fx/flare_64")
-	for size: int in [80, 128, 192]:
-		_blasts[size] = SpriteBank.texture("res://assets/art/oga/explosions/ansimuz_explosion_%d.png" % size)
+	for size: int in SpriteBank.BLAST_SHEETS:
+		_blasts[size] = SpriteBank.texture(SpriteBank.BLAST_SHEETS[size])
 	_shock = SpriteBank.generated("fx/shock_64")
 	_sparkle = SpriteBank.generated("fx/sparkle_9")
 	_beam = SpriteBank.generated("fx/beam")
@@ -377,7 +377,7 @@ func on_event(ev: Dictionary) -> void:
 			if sim.enemy_bullets.count * 2 < seen.size():
 				fx.cancel_wave(at, seen)
 		&"boss_part":
-			_blast(at, 80, 0.0, 1.0)
+			_blast(at, 128, 0.0, 0.625)
 			fx.explosion(at, 2.0, Color(0.85, 0.55, 1.0, 0.9))
 			fx.chain(at, Vector2(18, 14), 3, 0.3, 1.0)
 			_ring_at(at, 0.4, 60.0, Color(0.85, 0.6, 1.0))
@@ -1024,7 +1024,7 @@ func _blast(at: Vector2, size: int, delay: float, zoom: float) -> void:
 	if tex == null:
 		return
 	explosions.append({"tex": tex, "frames": maxi(1, tex.get_width() / size), "size": size, "pos": at, "t": delay,
-			"scale": zoom, "duration": 0.05 * tex.get_width() / size, "rot": 0.0})
+			"scale": zoom, "glow": maxf(zoom, 1.0), "duration": 0.05 * tex.get_width() / size, "rot": 0.0})
 
 
 func _draw_duel(ci: CanvasItem, b: SimBoss) -> void:
@@ -1093,7 +1093,8 @@ func _draw_fx_add(ci: CanvasItem) -> void:
 		var t := float(e["t"])
 		if t >= 0.0:
 			var u := t / float(e["duration"])
-			_tex_centered(ci, _flare, e["pos"], float(e["scale"]) * (1.2 + u), Color(1.0, 0.55, 0.2, 0.5 * (1.0 - u)))
+			_tex_centered(ci, _flare, e["pos"], float(e.get("glow", e["scale"])) * (1.2 + u),
+					Color(1.0, 0.55, 0.2, 0.5 * (1.0 - u)))
 	for b: Dictionary in sim.beams:
 		# Feixe dos padrões: o brilho é do HostileBeams; aqui só o do cenário (fora o raio).
 		if int(b["age"]) >= int(b["warn"]) and not HostileBeams.pattern(b) and String(b["kind"]) != "lightning":
